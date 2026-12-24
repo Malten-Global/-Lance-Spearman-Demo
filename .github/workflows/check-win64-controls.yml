@@ -1,0 +1,57 @@
+name: Windows control checks for UE5 v0.2.0
+on:
+  push:
+    branches: [ue5-v0.2.0-combat-mobility]
+    paths:
+      - '.github/workflows/check-win64-controls.yml'
+      - 'Tests/**'
+      - 'Source/**'
+      - 'Scripts/Validate-Windows.ps1'
+      - 'Config/**'
+permissions:
+  contents: read
+jobs:
+  controls:
+    name: MSVC combat rules and input mapping audit
+    if: github.event.repository.private == false
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Audit input configuration and native handlers in source
+        run: python -B Tests/CheckControlBindings.py
+      - name: Compile and run both engine-independent combat suites
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSROOT=%%i"
+          if not defined VSROOT exit /b 1
+          call "%VSROOT%\Common7\Tools\VsDevCmd.bat" -arch=amd64 -host_arch=amd64 || exit /b 1
+          cl /nologo /EHsc /std:c++17 /W4 /WX Tests\CombatRulesTest.cpp /Fo"%RUNNER_TEMP%\rules.obj" /Fe"%RUNNER_TEMP%\rules.exe" || exit /b 1
+          "%RUNNER_TEMP%\rules.exe" || exit /b 1
+          cl /nologo /EHsc /std:c++17 /W4 /WX Tests\CombatEdgeTests.cpp /Fo"%RUNNER_TEMP%\edges.obj" /Fe"%RUNNER_TEMP%\edges.exe" || exit /b 1
+          "%RUNNER_TEMP%\edges.exe" || exit /b 1
+      - name: Check Windows validation script and installed engine
+        id: engine
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $parseErrors = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile(
+            (Resolve-Path 'Scripts/Validate-Windows.ps1').Path, [ref]$null, [ref]$parseErrors)
+          if ($parseErrors) { throw ($parseErrors -join [Environment]::NewLine) }
+          $root = Join-Path $env:ProgramFiles 'Epic Games\UE_5.4'
+          $editor = Join-Path $root 'Engine\Binaries\Win64\UnrealEditor.exe'
+          if (Test-Path -LiteralPath $editor) {
+            'found=true' >> $env:GITHUB_OUTPUT
+          } else {
+            Write-Host '::warning::UE 5.4 is absent. Unreal compilation, packaging and gameplay were NOT RUN.'
+            'UE 5.4 was unavailable. Only standalone C++ and source checks ran.' >> $env:GITHUB_STEP_SUMMARY
+          }
+      - name: Build editor, game and Windows package only with preinstalled UE 5.4
+        if: steps.engine.outputs.found == 'true'
+        shell: pwsh
+        run: |
+          ./Scripts/Validate-Windows.ps1 -Output (Join-Path $env:RUNNER_TEMP 'LS-Win64')
+          'Built the package. Physical controls and gameplay still require a playtest.' >> $env:GITHUB_STEP_SUMMARY
