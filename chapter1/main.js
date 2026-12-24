@@ -1,0 +1,355 @@
+import * as THREE from './three.module.js';
+import {actor} from './actors.js';
+import {vehicle} from './vehicles.js';
+import {makeCity} from './city.js';
+import {newGame,missions,clamp,dist,angle,turn} from './simulation.js';
+import {bind} from './controls.js';
+
+const $=id=>document.getElementById(id);
+const {sin,cos,abs,PI,min,max}=Math;
+const view=$('view'),scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(60,1,.055,245);
+const renderer=new THREE.WebGLRenderer({canvas:view,antialias:true,alpha:false,powerPreference:'high-performance'});
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+scene.background=new THREE.Color('#f8d7a5');
+scene.fog=new THREE.Fog('#f9daba',29,181);
+const dome=new THREE.Mesh(new THREE.SphereGeometry(188,32,24),new THREE.ShaderMaterial({
+ side:THREE.BackSide,depthWrite:false,
+ vertexShader:'varying vec3 pos; void main(){pos=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+ fragmentShader:`varying vec3 pos;
+ void main(){
+  vec3 v=normalize(pos);
+  vec3 c=mix(vec3(1.,.79,.56),vec3(.18,.57,.78),smoothstep(.0,.48,v.y));
+  c=mix(c, vec3(.04,.28,.52),smoothstep(.42,.90,v.y));
+  float d=max(0.,dot(v, normalize(vec3(.32,.24,-1.))));
+  c+=vec3(1.,.62,.25)*pow(d,26.)*.48+vec3(1.,.96,.76)*pow(d,400.)*.83;
+  c+=vec3(.8,.8,.5)*smoothstep(.9989,.9992,d);
+  gl_FragColor=vec4(c,1.);
+  #include <colorspace_fragment>
+ }`
+}));
+dome.renderOrder=-10;scene.add(dome);
+scene.add(new THREE.HemisphereLight(0xfff8ee,0xd4bbb0,1.83));
+const sunlight=new THREE.DirectionalLight(0xffe0aa,2.12);
+sunlight.position.set(9,12,-6);
+const fill=new THREE.DirectionalLight(0xcbe7ff,.59);fill.position.set(-3,4,8);
+scene.add(sunlight,fill);
+const {blocks}=makeCity(scene);
+const hero=actor('hero'),cars=[vehicle('sedan'),vehicle('bike')];
+const guards=Array.from({length:4},()=>actor('guard')),boss=actor('boss'),contact=actor('contact');
+const cast=[hero,...guards,boss,contact];
+for(const item of [...cast,...cars])scene.add(item.root);
+const pedestrians=Array.from({length:6},(_,i)=>{
+ const npc=actor('civilian');scene.add(npc.root);
+ npc.root.scale.setScalar(.91+(i%3)*.04);return npc;
+});
+const traffic=[
+ [vehicle('matatu',0x06817a),-34,1],[vehicle('sedan',0x9b4232),34,-1],
+ [vehicle('matatu',0xcb5530),-68,-1],[vehicle('sedan',0xf0ecd5),68,1]
+];
+for(const [m] of traffic)scene.add(m.root);
+const gold=new THREE.MeshBasicMaterial({color:0xffc044});
+const footprints=Array.from({length:3},()=>{
+ const root=new THREE.Group();scene.add(root);
+ const ring=new THREE.Mesh(new THREE.RingGeometry(.84,1,36),gold);
+ ring.rotation.x=-PI/2;ring.position.y=.085;
+ const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.26),gold);
+ root.add(ring,gem);return {root,ring,gem};
+});
+function place(item,x,z,a,y=0){
+ item.root.position.set(x,y,z);item.root.rotation.y=-a;
+}
+function visible(obj,value){obj.root.visible=value;}
+const v3=new THREE.Vector3(),lookAt=new THREE.Vector3();
+let pitch=0,fogtime=0,last=performance.now(),saved=0,noticeUntil=0,description='',dialog='',beforeHelp='',was='',visualTime=0;
+try{saved=clamp(parseInt(localStorage.getItem('lance-level'),10)||0,0,6);}catch{}
+export const game=newGame(blocks,onEvent);
+const controls=bind(game,command,(dx,dy)=>{
+ if(game.status!=='playing')return;
+ game.cam+=dx;game.camAge=0;pitch=clamp(pitch+dy,-.28,.62);
+});
+function resize(){
+ const ratio=innerWidth/innerHeight;
+ camera.aspect=ratio;
+ renderer.setPixelRatio(min(devicePixelRatio||1,1.55,Math.sqrt(2250000/(innerWidth*innerHeight))));
+ renderer.setSize(innerWidth,innerHeight,false);
+ camera.updateProjectionMatrix();
+}
+addEventListener('resize',resize);resize();
+function title(){
+ controls.reset();game.status='title';document.body.dataset.screen='title';dialog='';
+ $('hud').hidden=true;$('panel').hidden=true;$('play').textContent=saved?'Continue 0'+(saved+1):'Start mission';
+ $('notice').textContent='';$('prompt').textContent='';$('pins').replaceChildren();$('pause').hidden=true;
+ scene.add(hero.root);
+ for(const obj of [...guards,boss,contact,...footprints])visible(obj,false);
+ for(const obj of [hero,...cars])visible(obj,true);
+ place(cars[0],.75,10.9,-2.24);place(cars[1],-4.2,8,2.7);
+ cars[0].update(0,0,false,.1);cars[1].update(0,0,false,.1);
+}
+function toast(msg,seconds=1.55){
+ $('notice').textContent=msg;noticeUntil=game.time+seconds;
+}
+function onEvent(e){
+ switch(e.type){
+  case 'start':
+   controls.reset();dialog='';pitch=0;was='';noticeUntil=0;
+   document.body.dataset.screen='play';$('hud').hidden=false;$('panel').hidden=true;$('pause').hidden=false;
+   $('notice').textContent='';$('pins').replaceChildren();
+   $('chapter').textContent=game.practice?'Nairobi CBD    /    Free practice':'Chapter 01    /    Mission 0'+(game.level+1)+' of 07';
+   $('mname').textContent=game.practice?'Combat & driving':missions[game.level][0];
+   $('task').textContent=game.practice?'Fight the guards, drive the 504 or ride the cruiser.':missions[game.level][1];
+   rideUI();view.focus({preventScroll:true});break;
+  case 'ride':controls.reset();pitch=0;rideUI();toast(game.riding?game.riding.name+'   /   Drive':'On foot');break;
+  case 'tip':toast(e.text,2.3);break;
+  case 'hit':toast((e.kind==='kick'?'Kick':e.kind==='punchL'?'Left punch':'Right punch')+'  −'+e.damage+' HP'+(e.guard.hp===0?'   /   Knockout':e.combo>1?'   /   '+e.combo+'× combo':''),1);break;
+  case 'hurt':toast(e.blocked?'Blocked   −4 HP':'Guard strike   −'+e.damage+' HP',.7);break;
+  case 'complete':
+   saved=game.status==='victory'?0:game.level+1;
+   try{localStorage.setItem('lance-level',String(saved));}catch{}
+   openDialog(game.status);break;
+  case 'down':openDialog('down');break;
+ }
+}
+function rideUI(){
+ const v=game.riding;
+ $('onfoot').hidden=!!v;$('inCar').hidden=!v;$('speed').hidden=!v;
+ visible(hero,!v||v.kind==='bike');
+ if(v?.kind==='bike'){cars[1].mount.add(hero.root);place(hero,0,0,0);hero.pose('ride',0,game.time,0);}
+ else scene.add(hero.root);
+}
+function start(practice=false){game.start(saved,practice);}
+function retry(){game.start(game.level,game.practice);}
+function command(action){
+ if(action==='help'){if(dialog==='help')closeDialog();else openDialog('help');return;}
+ if(action==='pause'){
+  if(dialog==='help'||dialog==='paused')closeDialog();
+  else if(game.status==='playing')openDialog('paused');
+  return;
+ }
+ if(action==='accept'){
+  if(dialog)closeDialog();else if(game.status==='title')start();return;
+ }
+ if(action==='practice'){if(!dialog)start(true);return;}
+ if(action==='restart'&&game.status!=='title'&&dialog!=='help'){retry();return;}
+ if(action==='center')pitch=0;
+ if(!dialog)game.action(action);
+}
+function openDialog(which){
+ if(which==='help')beforeHelp=dialog;
+ controls.reset();
+ if(game.status==='playing')game.status='paused';
+ dialog=which;
+ const settings={
+  help:['Field guide','Controls','', 'Back'],
+  paused:['Nairobi, Kenya','Paused','Pick up where you left off or restart this mission.','Resume'],
+  down:['Agent down','Mission failed','Block incoming strikes or dodge as the guard winds up.','Try again'],
+  complete:['Mission 0'+(game.level+1)+' complete','Case updated','Next mission — '+(missions[game.level+1]?.[0]||''),'Next mission'],
+  victory:['Chapter 01 complete','Kane defeated','The courier network is secure. All seven Nairobi missions are complete.','Play again']
+ }[which];
+ $('overline').textContent=settings[0];$('ptitle').textContent=settings[1];$('desc').textContent=settings[2];$('resume').textContent=settings[3];
+ $('helpcontent').hidden=which!=='help';$('retry').hidden=which!=='paused'&&which!=='complete';$('menu').hidden=which==='help';
+ $('panel').hidden=false;$('panel').querySelector('section').scrollTop=0;
+ $('resume').focus({preventScroll:true});
+}
+function closeDialog(){
+ if(dialog==='help'&&beforeHelp)return openDialog(beforeHelp);
+ if(dialog==='complete'||dialog==='victory')return start();
+ if(dialog==='down')return retry();
+ dialog='';$('panel').hidden=true;controls.reset();
+ if(game.status==='paused'){game.status='playing';view.focus({preventScroll:true});}
+}
+$('play').onclick=()=>start();$('practice').onclick=()=>start(true);
+$('help').onclick=()=>command('help');$('pause').onclick=()=>command('pause');
+$('resume').onclick=closeDialog;$('menu').onclick=title;$('retry').onclick=retry;
+if(!document.fullscreenEnabled&&!document.webkitFullscreenEnabled)$('full').hidden=true;
+$('full').onclick=async()=>{try{
+ if(document.fullscreenElement||document.webkitFullscreenElement)await (document.exitFullscreen||document.webkitExitFullscreen).call(document);
+ else await (document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen).call(document.documentElement);
+}catch{$('full').hidden=true;}};
+title();
+function ambience(dt){
+ for(let i=0;i<pedestrians.length;i++){
+  const npc=pedestrians[i],cycle=(visualTime*1.05+12*i)%28;
+  const z=[1,1,-33,-33,35,35][i]+(cycle<=14?cycle:28-cycle);
+  place(npc,i%2?7.65:-7.65,z,cycle<14?PI:0,.075);
+  npc.pose('walk',0,visualTime+i,1.1);
+ }
+ for(const [car,z,dir] of traffic){
+  const x=((visualTime*6+z*1.3+240)%150-75)*dir;
+  const visibleHere=game.status==='title'||Math.hypot(x-game.hero.x,z-game.hero.z)>5;
+  // Background traffic uses the outer lanes, yielding to the play area.
+  if(!visibleHere&&car.root.visible){car.update(0,0,true,dt);continue;}
+  place(car,x,z+dir*2,dir*PI/2);car.update(6,0,false,dt);
+ }
+}
+function intro(){
+ const portrait=camera.aspect<.8;
+ const a=sin(visualTime*.34)*.035;
+ const x=portrait?.39:camera.aspect*.67;
+ place(hero,x,14,PI+.41+a);hero.pose('idle',0,visualTime,0);
+ camera.fov=portrait?48:39;
+ camera.position.set(.05+sin(visualTime*.20)*.14,portrait?.92:1.20,17.25);
+ camera.lookAt(portrait?.09:0,portrait?.45:1.07,14);camera.updateProjectionMatrix();
+}
+function follow(){
+ const focus=game.riding||game.hero,wide=camera.aspect>.88;
+ const a=game.cam,h=game.riding?1.55:1.24;
+ const d=game.riding?(wide?7.3:8.2):wide?4.12:5.05;
+ const tilt=(game.riding?.345:.287)+pitch;
+ const cosA=cos(a),sinA=sin(a);
+ const offset=game.riding?0:wide?-.36:-.1;
+ const cx=focus.x+cosA*offset,cz=focus.z+sinA*offset;
+ let r=d;
+ for(let l=.4;l<=d;l+=.2){
+  const x=cx-sinA*l,z=cz+cosA*l;
+  if(blocks.some(b=>abs(x-b.x)<b.w/2+.28&&abs(z-b.z)<b.d/2+.28)){r=max(.42,l-.24);break;}
+ }
+ const shake=game.impact*.31;
+ camera.position.set(cx-sinA*r+sin(game.time*203)*shake,h+Math.tan(tilt)*r+.13+shake,cz+cosA*r);
+ camera.lookAt(cx+sinA*1.7,h+.12,cz-cosA*1.7);
+ camera.fov=(wide?58:69)+(game.riding?min(10,abs(focus.speed)*.44):0);
+ camera.updateProjectionMatrix();
+}
+function figure(item,o){
+ visible(item,true);
+ place(item,o.x,o.z,o.a,o.y);
+ item.pose(o.mode,clamp(o.t/o.duration,0,1),game.time,o.speed);
+}
+function world(dt){
+ if(!game.riding)figure(hero,game.hero);
+ for(let i=0;i<2;i++){
+  const v=game.cars[i];place(cars[i],v.x,v.z,v.a);
+  cars[i].update(v.speed,v.steer,v.braking,dt);
+ }
+ for(const g of [...guards,boss,contact,...footprints])visible(g,false);
+ game.guards.forEach((g,i)=>{if(g.hp||g.dead<2.7)figure(g.boss?boss:guards[i],g);});
+ game.targets.forEach((obj,i)=>{
+  if(obj.done||game.level===2&&game.progress!==i)return;
+  const m=footprints[i],agent=obj.label==='Contact'||obj.label==='Informant';
+  visible(m,true);place(m,obj.x,obj.z,0);
+  m.gem.visible=!agent&&game.level!==2;
+  m.gem.position.y=1.26+.13*sin(game.time*3);m.gem.rotation.y=game.time*1.35;
+  m.ring.scale.setScalar((game.level===2?3.8:1)+.04*sin(game.time*3));
+  if(agent){visible(contact,true);place(contact,obj.x,obj.z,angle(obj,game.hero));contact.pose('idle',0,game.time,0);}
+ });
+ follow();
+}
+const radar=$('map').getContext('2d');
+function map(){
+ const c=radar,p=game.hero,scale=game.riding?2.4:3.75;
+ c.clearRect(0,0,300,300);c.save();c.translate(150,150);c.rotate(-game.cam);
+ c.scale(scale,scale);c.translate(-p.x,-p.z);
+ c.fillStyle='#455361';c.fillRect(-73,-73,146,146);
+ for(const b of blocks){
+  c.fillStyle='#1a2a37';c.fillRect(b.x-b.w/2,b.z-b.d/2,b.w,b.d);
+ }
+ c.strokeStyle='#879198';c.lineWidth=.24;c.setLineDash([2,2]);
+ for(const n of [-68,-34,0,34,68]){
+  c.beginPath();c.moveTo(n,-73);c.lineTo(n,73);c.moveTo(-73,n);c.lineTo(73,n);c.stroke();
+ }
+ c.setLineDash([]);
+ function dot(o,r,col,diamond=false){
+  const d=dist(o,p)||1,k=min(1,130/(d*scale)),sz=r/scale;
+  c.save();c.translate(p.x+(o.x-p.x)*k,p.z+(o.z-p.z)*k);
+  c.fillStyle=col;c.lineWidth=2/scale;c.strokeStyle='#0a1929';c.beginPath();
+  if(diamond){c.rotate(PI/4);c.rect(-sz,-sz,2*sz,2*sz);}
+  else c.arc(0,0,sz,0,PI*2);
+  c.fill();c.stroke();c.restore();
+ }
+ for(const v of game.cars)if(v!==game.riding)dot(v,8,'#72d7ff');
+ for(const g of game.guards)if(g.hp)dot(g,g.boss?13:8,'#ff6055');
+ game.targets.forEach((t,i)=>{if(!t.done&&(game.level!==2||game.progress===i))dot(t,9,'#ffc247',true);});
+ c.restore();c.save();c.translate(150,150);c.rotate(p.a-game.cam);
+ c.fillStyle='#fff';c.strokeStyle='#081522';c.lineWidth=3;c.beginPath();c.moveTo(0,-18);c.lineTo(14,15);c.lineTo(0,10);c.lineTo(-14,15);c.closePath();c.fill();c.stroke();c.restore();
+ c.fillStyle='#f5f3eb';c.font='bold 24px Arial';c.textAlign='center';c.fillText('N',150-sin(game.cam)*125,158-cos(game.cam)*125);
+}
+function pin(o,y,label,type,pct,force=false){
+ let el=o.pin;
+ if(!el){el=document.createElement('div');el.innerHTML='<span></span><i></i>';$('pins').append(el);o.pin=el;}
+ v3.set(o.x,y,o.z).project(camera);
+ const behind=v3.z>1||v3.z< -1;
+ if(!force&&(behind||abs(v3.x)>1||abs(v3.y)>1)){el.hidden=true;return;}
+ const off=behind||abs(v3.x)>.88||abs(v3.y)>.94;
+ const relative=turn(game.cam,angle(game.hero,o));
+ const x=off?(relative>0?innerWidth-63:63):clamp((v3.x+1)*.5*innerWidth,55,innerWidth-55);
+ const sy=off?innerHeight*.45:clamp((1-v3.y)*.5*innerHeight,50,innerHeight-35);
+ el.hidden=false;el.className='pin '+type;
+ const text=off?(relative>0?label+'  ›':'‹  '+label):label;
+ if(el.firstChild.textContent!==text)el.firstChild.textContent=text;
+ el.style.transform='translate(-50%,-100%) translate('+Math.round(x)+'px,'+Math.round(sy)+'px)';
+ if(pct!=null)el.style.setProperty('--p',pct+'%');
+}
+function unpin(o){if(o.pin)o.pin.hidden=true;}
+const touch=matchMedia('(pointer:coarse)').matches||innerWidth<760;
+function updateHUD(){
+ const p=game.hero,v=game.riding;
+ if(game.time>noticeUntil)$('notice').textContent='';
+ $('flash').style.opacity=game.flash*2.1;
+ $('hp').textContent=Math.ceil(p.hp);
+ $('health').style.width=p.hp+'%';$('health').style.background=p.hp<30?'#fe6956':'#77e2a1';
+ if(v){
+  $('kmh').textContent=Math.round(abs(v.speed)*3.6);
+  $('gear').textContent=v.speed<-.1?'R':v.speed>.1?'D':'N';
+ }
+ let close=null,nearest=Infinity;
+ for(const g of game.guards){
+  if(!g.hp){unpin(g);continue;}
+  const d=dist(g,p);
+  const alert=g.mode==='windup',focus=!game.practice&&(g.boss||game.level===0);
+  const title=g.boss?'Kane':g.flash?'Hit':alert?'Block!':d>5?'Guard  '+Math.round(d)+' m':'Guard';
+  if(d<16||focus)pin(g,2.09,title,'red'+(alert?' warn':g.flash?' hit':''),100*g.hp/g.max,focus&&d>4);
+  else unpin(g);
+  if(d<nearest){nearest=d;close=g;}
+ }
+ const targetList=game.targets.filter(t=>!t.done);
+ const next=targetList[0];
+ let task=game.practice?'Fight the guards, drive the 504 or ride the cruiser.':missions[game.level][1];
+ if(!game.practice){
+  if(game.level===0)task=close?'Defeat both guards  ·  '+(2-game.guards.filter(g=>g.hp).length)+'/2':'Meet the market contact.';
+  else if(game.boss)task='Defeat Victor Kane on foot.';
+  else task+='  '+game.progress+'/'+game.targets.length;
+ }
+ if(was!==task){$('task').textContent=task;was=task;}
+ for(const t of game.targets){
+  const locked=(t.label==='Contact'&&!!close)||(t.label==='Informant'&&game.progress<2);
+  if(t.done||locked||t!==next&&game.level===2)unpin(t);
+  else pin(t,2.39,t.label+'  '+Math.ceil(dist(p,t))+' m','gold',null,t===next);
+ }
+ for(const car of game.cars){
+  if(!v&&dist(p,car)<14)pin(car,car.kind==='bike'?1.45:1.85,car.name,'blue');
+  else unpin(car);
+ }
+ let prompt='';
+ if(v)prompt=abs(v.speed)>2.5?(touch?'Steer with joystick  ·  Brake to exit':'A / D  Steer    ·    Space  Brake'):(touch?'Gas to go   ·   Exit to dismount':'W / S  Drive    ·    V  Exit');
+ else if(p.block)prompt='Blocking   ·   Release to attack';
+ else if(next&&dist(p,next)<2.65&&game.level!==2&&!(game.level===0&&close))prompt=touch?'Tap Intel to interact':'E    Interact';
+ else if(nearest<2.5)prompt=touch?'Tap Punch or Kick':'J  Punch     /     F  Kick';
+ else if(game.nearCar())prompt=touch?'Tap Drive or Bike':'V  Drive     /     B  Bike';
+ else if(game.practice)prompt=touch?'Use the stick to move':'WASD  Move     /     R  Reset';
+ if($('prompt').textContent!==prompt)$('prompt').textContent=prompt;
+ map();
+}
+let accumulator=0;
+function frame(time){
+ const dt=min(.1,max(0,(time-last)*.001));last=time;
+ const c=controls.read(dt);
+ if(!dialog){visualTime+=dt;ambience(dt);}
+ if(game.status==='title')intro();
+ else{
+  if(game.status==='playing'){
+   accumulator+=dt;
+   while(accumulator>=1/90){
+    game.step(1/90,c);accumulator-=1/90;
+   }
+  }
+  world(dt);
+ }
+ dome.position.copy(camera.position);
+ renderer.render(scene,camera);
+ if(game.status!=='title')updateHUD();
+ if(!document.body.dataset.ready){
+  document.body.dataset.ready='yes';$('loading').hidden=true;
+ }
+ requestAnimationFrame(frame);
+}
+view.addEventListener('webglcontextlost',e=>{e.preventDefault();window.showFailure();});
+requestAnimationFrame(frame);

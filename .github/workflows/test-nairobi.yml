@@ -1,0 +1,47 @@
+name: Nairobi browser playtest
+on:
+  push:
+    branches: [browser-nairobi-controls, main]
+    paths: ['chapter1/**', 'tests/**', '.github/workflows/test-nairobi.yml']
+permissions:
+  contents: read
+jobs:
+  playtest:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Check combat, vehicles and seven mission routes
+        run: node tests/game.mjs
+      - name: Prepare Chrome
+        run: |
+          google-chrome --version
+          npm install --no-save --ignore-scripts --no-audit --no-fund --no-package-lock playwright-core@1.56.1
+      - name: Run keyboard, mouse, controller and touch checks
+        run: |
+          if [[ "$GITHUB_REF_NAME" == main ]]; then
+            export GAME_URL="https://malten-global.github.io/-Lance-Spearman-Demo/"
+            for n in {1..32}; do
+              if curl --max-time 10 -fsSL "${GAME_URL}main.js?rev=$GITHUB_SHA" -o "$RUNNER_TEMP/remote.js" && cmp -s chapter1/main.js "$RUNNER_TEMP/remote.js"; then
+                break
+              fi
+              sleep 8
+            done
+            cmp -s chapter1/main.js "$RUNNER_TEMP/remote.js" || { echo "::error::Live script differs from the checked out release"; exit 1; }
+            echo "Verified the live game module at $GAME_URL"
+          else
+            python3 -m http.server 8123 --bind 127.0.0.1 --directory chapter1 > "$RUNNER_TEMP/http.log" 2>&1 &
+            sleep 1
+          fi
+          node tests/browser.mjs
+      - name: Preview public game frames
+        if: always() && github.ref_name == 'browser-nairobi-controls'
+        run: |
+          for frame in title play mobile; do
+            if test -f "$frame.jpg"; then
+              base64 -w 3800 "$frame.jpg" | sed "s|^|PREVIEW-$frame |"
+            fi
+          done

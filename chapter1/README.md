@@ -1,34 +1,48 @@
-# Lance Spearman — Chapter 1 Prototype (Phases 2 & 3)
+# Lance Spearman · Nairobi
 
-## Run
-Open `chapter1/index.html` via a local HTTP server (e.g. `python -m http.server 8000` from repository root), then visit `http://localhost:8000/chapter1/`. Requires internet for the Three.js module CDN.
+[Play Chapter 1](https://malten-global.github.io/-Lance-Spearman-Demo/). The Courier Conspiracy is a standalone WebGL demo. The browser version uses original low-poly graphics and silent gameplay. It runs separately from the Unreal project.
+
+Choose **Practice** for a repeatable encounter with two guards, the gold 504 and a cruiser. Practice preserves campaign progress and lets Lance survive at one health point. Guards return after a short delay if their starting spot is clear. Use **R** for a fresh setup at any time.
+
+For a quick combat test, stand at spawn, press **J**, wait about half a second, then press **F**. The nearest guard has three health points. Punches deal one, kicks deal two. A frontal block reduces incoming damage. Dodge the red windup cue. Wait for landing, release block and aim at a nearby opponent before striking. The next punch alternates hands if timed within the combo window.
+
+Press **V** at spawn for the sedan or **B** for the motorcycle. W accelerates, S slows then reverses, A and D steer. Hold Space to brake, then press V to get out. Driving is arcade-style. Traffic and pedestrians provide scenery.
 
 ## Controls
-WASD / arrows: move; Shift: sprint; E or Interact: collect objective; Space / Evade: temporary protection; mouse drag: rotate camera; Restart level: retry current mission.
 
-## Seven missions
-1. Arrival at the Market — contact
-2. The Suspicious Package — two receipts
-3. Taxi Stand Pursuit — three checkpoints
-4. Warehouse Shadows — two cameras and informant
-5. The Encrypted Ledger — three ledger fragments
-6. Kane's Security Compound — three jammers
-7. Victor Kane: Final Confrontation — three relays then Kane
+| Action | Keyboard or mouse | Standard Xbox-style controller |
+|---|---|---|
+| Walk / steer | WASD or arrows | Left stick |
+| Look / recenter | Drag / C | Right stick / R3 |
+| Punch | Left click or J | B |
+| Kick | F or K | Y |
+| Hold block | Right mouse or L | LT |
+| Dodge | Q or left Ctrl | RB |
+| Jump / sprint | Space / hold Shift | A / LB |
+| Interact | E | X |
+| Nearest vehicle / exit | V | D-pad right |
+| Motorcycle | B | D-pad up |
+| Accelerate / reverse | W / S | RT / LT |
+| Brake | Space | A |
+| Pause / restart | P or Escape / R | View / Menu |
+| Control guide | H or Controls | Open via the controls button |
 
-## Phase 3 validation checklist
-- [ ] Load in Chrome and Edge without errors
-- [ ] Confirm camera follows Lance at ground level
-- [ ] Verify WASD/arrows and Shift
-- [ ] Verify E only collects a nearby objective
-- [ ] Verify guards return player to spawn on detection
-- [ ] Verify all seven levels advance sequentially
-- [ ] Verify localStorage restores the unlocked level on reload
-- [ ] Verify final Kane objective is gated behind three relays
-- [ ] Verify final victory message
-- [ ] Test mobile controls and performance (not yet implemented)
+On a touch screen use the left joystick, drag the street to rotate the view and tap the action buttons. Hold Block, Sprint, Gas, Reverse or Brake as needed. The touch Intel button interacts with a nearby objective.
 
-## Known limitations
-This is an early 3D gameplay scaffold: geometric placeholder characters, static block buildings, simplified patrol detection, no voice acting, no combat animations, no drivable vehicles, no sound, no realistic market crowds, no proper line-of-sight AI, no automated browser test harness. Mission completion is interaction-based. The first six levels automatically transition; the seventh ends at victory. Progress uses browser localStorage.
+## Campaign
 
-## Production acceptance criteria
-Add GLTF characters and animation, detailed Nairobi environments, collision and navigation, branching dialogue, actual taxi chase, cameras and hacking puzzles, boss health phases, original soundtrack, accessibility options, mobile controller UI, browser automated tests, and deployment pipeline before production release.
+1. Arrival at the Market. Defeat the two guards and meet the contact.
+2. The Suspicious Package. Recover two coded receipts.
+3. Taxi Stand Pursuit. Pass through three checkpoints in a vehicle.
+4. Warehouse Shadows. Disable both cameras before rescuing the informant.
+5. The Encrypted Ledger. Collect three fragments.
+6. Kane’s Security Compound. Disable three jammers.
+7. Victor Kane. Disarm three relays, then defeat Kane on foot.
+
+The next mission saves to browser storage when available. Restart retries the current mission. Victory unlocks a new run from the beginning. Practice and campaign use the same driving and combat controls.
+
+## Development
+
+Run `python3 -m http.server 8123 --directory chapter1` from the repository root and open http://localhost:8123/. Three.js r160 and the fonts are served with the project. Their licenses are included here.
+
+Run `node tests/game.mjs` for simulation tests. With Chrome, playwright-core 1.56.1 and the local server running, use `node tests/browser.mjs` to exercise the actual rendered page. Set CHROME_PATH if needed. The controller test injects virtual input into the browser Gamepad API. Real controller and handset testing remain separate.
