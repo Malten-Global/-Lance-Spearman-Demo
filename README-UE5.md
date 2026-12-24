@@ -2,6 +2,34 @@
 
 Status: source foundation only. See [v0.2.0 combat and mobility](Docs/COMBAT_MOBILITY_V0.2.0.md) for controls, free rule checks and the pending Windows test gate. No Unreal compilation, cooking or Windows gameplay validation has been performed here. The browser prototype in chapter1/ is separate.
 
+## Windows validation for v0.2.0
+
+From a clean checkout of the combat PR, or its freshly extracted source ZIP, run
+`Build-and-Test.cmd` on a Windows development machine with the prerequisites
+below. Use a short, writable local path. The launcher looks for an existing UE 5.4
+installation. For a custom location, set `UE54_ROOT` to the engine root. It never
+requests a rented worker, installs software or publishes the game. It uses the
+machine's existing PowerShell policy. The ZIP path compares the project file,
+source and configuration with the included manifest to catch accidental changes.
+The Git path requires a clean checkout and records the commit instead.
+
+After a successful editor build, game build and cook, the launcher requests
+a windowed game session and opens the physical control checklist. Find the
+package, validation.log, game.log and Playtest.txt under
+`%LOCALAPPDATA%\LanceSpearman\Tests\<timestamp>`. A launch request alone
+does not establish that the game works. Test in PIE separately.
+
+### What the free Windows checks cover
+
+The draft branch runs the portable combat rules and source binding checks on
+a standard public Windows runner. The standalone replay dispatches configured
+bindings into the actual C++ character, guard and objective handlers with mock
+engine services. Its mocked sweeps return selected results. It checks the sweep
+arguments, guard damage and state transitions, without measuring real physics,
+rendering or hardware response. Mock headers exist only in temporary test
+staging, outside the Unreal project. The native build step requires preinstalled
+UE 5.4. A skipped step supplies no native result.
+
 ## Structure
 Open the repository-root LanceSpearman.uproject (EngineAssociation 5.4).
 Config/ contains map, legacy input and packaging settings. Source/LanceSpearman/

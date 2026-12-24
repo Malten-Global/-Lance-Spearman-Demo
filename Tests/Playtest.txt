@@ -1,0 +1,45 @@
+LANCE SPEARMAN   |   v0.2.0   |   NAIROBI MARKET
+Live controls record for a Windows Development build
+
+Use one copy per session. Fill each box with PASS, FAIL or NT (untested).
+Blank boxes are untested. Test with real devices. Record observed behavior below.
+Run once in the editor (PIE) and again in Windows/LanceSpearman.exe.
+
+Date and session (PIE or packaged) ______________________________________
+Controller, GPU, frame rate and display mode ____________________________
+
+Wait for Lance to land. Aim the camera at a guard within arm's reach.
+Use a fresh guard to check each damage sequence. R or Menu restarts.
+
+PC    PAD   Test
+[  ]  [  ]  Left click / B. First press punches immediately. Tap about
+            0.45 s apart. Check right, left, right and guard HP 3 > 2 > 1 > 0.
+[  ]  [  ]  F / Y. Fresh guard drops from 3 HP to 1. After 0.8 s, a punch
+            defeats that guard. Check the leg extends and only one hit lands.
+[  ]  [  ]  No repeated hit while held. No second strike before 0.35 s
+            after a punch or 0.75 s after a kick. No damage through a wall.
+[  ]  [  ]  While jumping, blocking or dodging, strikes do no damage.
+            Wait for recovery and press again. Check pose and hit feedback.
+[  ]  [  ]  Hold right click / LT. A frontal hit costs 4 of 100 HP.
+            A rear or unblocked hit costs 15. Release and attack again.
+[  ]  [  ]  Left Ctrl / RB. Dodge moving and stationary, then next to a
+            wall. No wall crossing. Check 0.30 s protection and 1.10 s cooldown.
+[  ]  [  ]  Hold block or sprint through a dodge. Record whether a fresh
+            press is required on landing. Check movement after release.
+[  ]  [  ]  WASD / left stick. Walk in all directions and turn the camera.
+[  ]  [  ]  Mouse / right stick. Horizontal and vertical look at 30/60/120 FPS.
+[  ]  [  ]  Left Shift / LB. Sprint, then release to walk.
+[  ]  [  ]  Space / A. Jump, land and jump again.
+[  ]  [  ]  P / View. Pause, release held actions, resume. No stuck inputs.
+[  ]  [  ]  E / X. Both guards block pickup until defeated. Collect with
+            clear sight within 2.4 m. Carry package to extraction and interact.
+[  ]  [  ]  At zero HP, no movement, attacks or pickups. R / Menu reloads
+            with full health, both guards and initial mission state.
+[  ]  [  ]  R / Menu from pause and after extraction. Verify an unpaused reset.
+[  ]  n/a   Escape toggles pause in packaged play. PIE may reserve Escape.
+n/a   [  ]  Disconnect and reconnect gamepad. Verify B, Y, LT and sticks.
+
+Failures, frequency, reproduction steps and time in game.log
+________________________________________________________________________
+________________________________________________________________________
+________________________________________________________________________
