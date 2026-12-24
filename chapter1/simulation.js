@@ -144,7 +144,7 @@ export function newGame(blocks=[],events=()=>{}){
   }else if(key==='jump'&&clear(p)&&!p.block){p.next=null;p.vy=6.9;pose(p,'jump',.75);}
   else if(key==='dodge'&&p.cd<=0&&s.time>=p.dodgeReady){
    p.block=false;p.next=null;p.combo=0;p.dodgeReady=s.time+1.1;
-   p.evade=p.speed>.2?p.moveDir:p.a+PI;pose(p,'dodge',.38);
+   p.evade=p.speed>.2?p.moveDir:p.a+PI;pose(p,'dodge',.38);result('evade');
   }
  }
  function hit(){
@@ -186,7 +186,7 @@ export function newGame(blocks=[],events=()=>{}){
   }
   if(p.mode==='hurt'&&p.t>=p.duration)pose(p,'idle',1);
   if(p.next&&!p.cd){const k=p.next;p.next=null;if(!c.block&&clear(p)&&!p.y&&!p.vy)strike(k);}
-  if(p.vy||p.y>0){p.vy-=18*dt;p.y=max(0,p.y+p.vy*dt);if(!p.y){p.vy=0;pose(p,'idle',1);}}
+  if(p.vy||p.y>0){p.vy-=18*dt;p.y=max(0,p.y+p.vy*dt);if(!p.y){p.vy=0;pose(p,'idle',1);result('land');}}
   p.block=!!c.block&&clear(p)&&p.y===0&&p.cd===0;
   const amount=min(1,hypot(c.x,c.y)),dir=Math.atan2(c.x,c.y)+s.cam;
   p.speed=amount*(p.block?2.15:isStrike(p.mode)?1.15:p.mode==='hurt'?0:c.sprint?8.4:4.7);
@@ -214,7 +214,10 @@ export function newGame(blocks=[],events=()=>{}){
   }
   const d=dist(g,p);
   if(g.mode==='windup'){
-   if(g.t>=g.duration){pose(g,'punchR',.34);g.cd=g.boss?1.05:1.55;}
+   if(g.t>=g.duration){
+    pose(g,'punchR',.34);g.cd=g.boss?1.05:1.55;
+    if(!s.riding&&d<4)result('guardSwing',{guard:g});
+   }
    return;
   }
   if(g.mode==='punchR'){
@@ -256,7 +259,10 @@ export function newGame(blocks=[],events=()=>{}){
   const test={x,z,a};
   if([-v.len,0,v.len].every(i=>{const b=points(test,i);return free(b.x,b.z,v.r,v);})){
    Object.assign(v,test);
-  }else{if(abs(v.speed)>5){s.impact=.12;tip('Obstacle ahead. Reverse or steer away.');}v.speed=-sign*.15;}
+  }else{
+   if(abs(v.speed)>5){s.impact=.12;result('collision',{speed:abs(v.speed)});tip('Obstacle ahead. Reverse or steer away.');}
+   v.speed=-sign*.15;
+  }
   if(s.camAge>1.6)s.cam+=turn(s.cam,v.a)*min(1,dt*4.8);
   Object.assign(s.hero,{x:v.x,z:v.z,a:v.a});
   for(const g of s.guards){

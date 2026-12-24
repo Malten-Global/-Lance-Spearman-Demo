@@ -24,10 +24,11 @@ jobs:
         run: |
           if [[ "$GITHUB_REF_NAME" == main ]]; then
             base="https://malten-global.github.io/-Lance-Spearman-Demo/"
-            export GAME_URL="${base}chapter1/"
+            site="${base}chapter1/"
+            export GAME_URL="${site}?v=040"
             for n in {1..30}; do
               rev="$GITHUB_SHA-$GITHUB_RUN_ATTEMPT-$n"
-              if curl --max-time 10 -fsSL "${GAME_URL}main.js?rev=$rev" -o "$RUNNER_TEMP/remote.js" &&
+              if curl --max-time 10 -fsSL "${site}main.js?rev=$rev" -o "$RUNNER_TEMP/remote.js" &&
                 cmp -s chapter1/main.js "$RUNNER_TEMP/remote.js" &&
                 curl --max-time 10 -fsSL "${base}?rev=$rev" -o "$RUNNER_TEMP/root.html" &&
                 cmp -s index.html "$RUNNER_TEMP/root.html"; then

@@ -14,6 +14,10 @@ body:not([data-screen=title]) :is(#title,#foot,.wordmark,#fade),body[data-screen
 #system{pointer-events:auto;margin-left:auto;gap:8px}#system button{min-width:42px;height:42px;padding:0 10px;display:flex;gap:9px;align-items:center;justify-content:center;background:#0b1825b8;border:1px solid #ffffff45;border-radius:5px;font:17px Barlow;text-transform:uppercase;letter-spacing:.05em}
 #system button:hover,.secondary:hover{background:#344856}
 #system svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.75;fill:none}#pause svg{fill:currentColor}
+#sound[aria-pressed=true] .waves{color:var(--gold)}
+#sound .muted,#sound .unavailable,#sound[aria-pressed=false] .waves,#sound[data-state=error] .waves{display:none}
+#sound[aria-pressed=false]:not([data-state=error]) .muted{display:inline}
+#sound[data-state=error] .unavailable{display:inline;color:#ff9368}
 #title{position:absolute;top:50%;transform:translateY(-48%);left:max(6.6vw,env(safe-area-inset-left));pointer-events:none}
 .eyebrow{font:clamp(14px,1.37vw,22px) Barlow;color:var(--gold);letter-spacing:.14em;text-transform:uppercase}
 .eyebrow i{width:33px;height:3px;background:currentColor}.eyebrow b{color:#f7f8e38c}
@@ -64,7 +68,7 @@ table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}td,th{p
  .group button[data-action=punch],.group button[data-action=kick],.group button[data-hold=gas]{background:#ffbd47ef;color:#081626}
  #inCar{grid-template-columns:1fr 1fr}.group kbd{display:none}
  body:not([data-screen=title]) #bar{right:max(9px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top))}
- #mission{padding:7px 10px;top:max(10px,env(safe-area-inset-top));max-width:calc(100vw - 150px - env(safe-area-inset-left) - env(safe-area-inset-right))}
+ #mission{padding:7px 10px;top:max(10px,env(safe-area-inset-top));max-width:calc(100vw - 184px - env(safe-area-inset-left) - env(safe-area-inset-right))}
  #mname{font-size:19px;margin:0}#task{font-size:12px}#chapter{font-size:12px}
  #stats{width:101px;top:max(52px,calc(env(safe-area-inset-top) + 42px));right:max(10px,env(safe-area-inset-right));left:auto;bottom:auto;gap:4px}
  #healthrow{gap:6px;padding:2px 7px}#life{font-size:16px}#mapbox{width:83px;justify-self:end}
@@ -87,4 +91,12 @@ table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}td,th{p
  #mapbox{width:68px}#stats{width:90px}#speed{bottom:calc(var(--bt) + 105px)}
  #panel h2{font-size:26px}#panel p{font-size:13px}
 }
+@media(max-width:380px) and (orientation:portrait){
+ body[data-screen=play] #system{display:grid;grid-template-columns:repeat(2,36px)}
+ #pause{grid-column:2}
+ #mission{max-width:calc(100vw - 128px - env(safe-area-inset-left) - env(safe-area-inset-right))}
+ #stats{top:max(92px,calc(env(safe-area-inset-top) + 82px))}
+}
 @media(max-width:365px){.primary,.secondary{font-size:16px;min-height:43px;padding:9px 13px}.wordmark{font-size:14px}.group{gap:2px}.group button{min-width:43px}}
+#sound{position:relative}
+#sound[data-state=locked]::after{content:"Tap for sound";position:absolute;top:105%;right:0;white-space:nowrap;background:#0b1825ef;color:var(--gold);border-radius:4px;padding:4px 7px;font:14px Barlow;pointer-events:none}

@@ -1,5 +1,6 @@
 // Run with node tests/game.mjs. Exercises the production simulation directly.
 // These checks do not synthesize browser/device events or inspect rendered frames.
+import { motorMix } from '../chapter1/sound.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { newGame, missions, dist, turn, angle, clamp } from '../chapter1/simulation.js';
@@ -70,6 +71,7 @@ test('A wall stops attacks in both directions and blocks movement',()=>{
   act('kick',1);
   step(1,{y:1,sprint:true});
   assert.ok(s.hero.z>13.55);
+  assert.equal(log('attack').length,2);
   assert.equal(log('hit').length,0);
   assert.equal(s.hero.hp,100);
   assert.equal(s.guards[0].hp,3);
@@ -82,6 +84,7 @@ test('Guard windup, normal strike, held block and release',()=>{
     assert.equal(s.guards[0].mode,'windup');
     step(.7,{block:blocked});
     assert.equal(s.hero.hp,blocked?96:85);
+    assert.equal(log('guardSwing').length,1);
     assert.equal(log('hurt')[0].blocked,blocked);
     act('kick');
     assert.equal(log('attack').length,0,'no attack during block or hit reaction');
@@ -138,6 +141,7 @@ test('Jump, prohibit new airborne attacks and vehicle entry, land',()=>{
   assert.equal(s.riding,null);
   step(.7);
   assert.equal(s.hero.y,0);
+  assert.equal(log('land').length,1);
   act('kick',.3);
   assert.equal(s.guards[0].hp,1);
 });
@@ -212,12 +216,13 @@ for(const [kind,key] of [['sedan','drive'],['bike','bike']]){
   });
 
   test(kind+' stops at a solid obstruction, then reverses',()=>{
-    const {s,step,act}=match(2,false,[{x:0,z:4,w:15,d:1}]);
+    const {s,step,act,log}=match(2,false,[{x:0,z:4,w:15,d:1}]);
     act(key);
     const v=s.riding;
     step(2,{y:1});
     assert.ok(v.z>=4.5+v.len+v.r-1e-6);
     assert.ok(Math.abs(v.speed)<1);
+    assert.equal(log('collision').length,1,'one impact, no chatter while trapped');
     const atWall=v.z;
     step(.75,{y:-1});
     assert.ok(v.z>atWall+1);
@@ -370,3 +375,32 @@ for(const level of [0,1,3,4,5,6]){
     assert.ok(s.hero.hp>0);
   });
 }
+
+for (const [kind,limit] of [['sedan',7],['bike',9]]) {
+  test(kind+' sound follows throttle, shifts, braking and reverse',()=>{
+    const at=(speed,gas,gear=0,braking=false)=>motorMix({kind,speed,braking},gas,gear);
+    const idle=at(0,0), rolling=at(3,0), accelerating=at(3,1);
+    assert.equal(idle.road.gain,0);
+    assert.equal(idle.rev.gain,0);
+    assert.ok(idle.idle.gain>0);
+    assert.ok(rolling.road.gain>0);
+    assert.ok(accelerating.rev.gain>rolling.rev.gain);
+    assert.ok(accelerating.rev.rate>rolling.rev.rate);
+    const shift=at(limit+.1,1);
+    assert.equal(shift.gear,1);
+    assert.ok(shift.rev.rate<at(limit,1).rev.rate);
+    assert.equal(at(limit-.1,0,shift.gear).gear,1);
+    assert.equal(at(limit-2,0,shift.gear).gear,0);
+    assert.ok(at(3,1,0,true).rev.gain<accelerating.rev.gain);
+    assert.ok(at(-3,-1).road.gain>0);
+    assert.ok(at(-3,-1).rev.rate>idle.rev.rate);
+  });
+}
+test('One dodge cue, no phantom impact when a guard misses',()=>{
+  const {act,step,log}=match();
+  step(.2,{y:1});step(.4);
+  act('dodge',.26);act('dodge',.15);
+  assert.equal(log('evade').length,1);
+  assert.equal(log('guardSwing').length,1);
+  assert.equal(log('hurt').length,0);
+});

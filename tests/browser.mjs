@@ -28,6 +28,122 @@ async function held(code, name, predicate) {
   try { await until(name, predicate); } finally { await page.keyboard.up(code); }
 }
 
+// Observe the browser's real audio graph. Each destination-bound node keeps
+// its original connection. The parallel analyser has no output connection.
+function monitorSound() {
+  const taps = new Map(), ids = new WeakMap(), loops = new Set();
+  let capture, chunks;
+  const connect = AudioNode.prototype.connect, start = AudioBufferSourceNode.prototype.start;
+  let nextId = 0, peak = 0, lastLoud = 0, since = 0;
+  const effects = new Set(), rates = new Map();
+  AudioNode.prototype.connect = function (target, ...args) {
+    const result = connect.call(this, target, ...args);
+    const ctx = this.context;
+    if (target === ctx.destination) {
+      if (!taps.has(ctx)) {
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 16384;
+        const stream=ctx.createMediaStreamDestination();
+        connect.call(this,stream);
+        taps.set(ctx, {analyser, stream, data:new Float32Array(analyser.fftSize), cursor:ctx.currentTime});
+      }
+      connect.call(this, taps.get(ctx).analyser, args[0] || 0);
+    }
+    return result;
+  };
+  AudioBufferSourceNode.prototype.start = function (...args) {
+    const result = start.apply(this, args);
+    if (this.buffer) {
+      if (!ids.has(this.buffer)) ids.set(this.buffer, ++nextId);
+      if (this.loop) {
+        loops.add(this);
+        this.addEventListener('ended', () => loops.delete(this), {once:true});
+      } else effects.add(ids.get(this.buffer));
+    }
+    return result;
+  };
+  function sample() {
+    for (const [ctx, tap] of taps) {
+      const now = ctx.currentTime;
+      if (ctx.state !== 'running' || now <= tap.cursor) continue;
+      // Only read frames produced since the previous sample or input marker.
+      const n = Math.round((now - tap.cursor) * ctx.sampleRate);
+      tap.cursor = now;
+      tap.analyser.getFloatTimeDomainData(tap.data);
+      let amplitude = 0;
+      for (let i = Math.max(0, tap.data.length - n); i < tap.data.length; ++i)
+        amplitude = Math.max(amplitude, Math.abs(tap.data[i]));
+      peak = Math.max(peak, amplitude);
+      if (amplitude > .0001) lastLoud = performance.now();
+    }
+    for (const loop of loops) {
+      const value = loop.playbackRate.value;
+      if (!rates.has(loop)) rates.set(loop, value);
+    }
+  }
+  window.audioMeter = {
+    record() {
+      chunks=[];
+      capture=new MediaRecorder(taps.values().next().value.stream.stream,
+        {mimeType:'audio/webm;codecs=opus',audioBitsPerSecond:56000});
+      capture.ondataavailable=e=>chunks.push(e.data);
+      capture.start();
+    },
+    finish() {
+      return new Promise(resolve=>{
+        capture.onstop=()=>{
+          const reader=new FileReader();
+          reader.onload=()=>resolve(reader.result.split(',')[1]);
+          reader.readAsDataURL(new Blob(chunks));
+        };
+        capture.stop();
+      });
+    },
+    reset() {
+      for (const [ctx, tap] of taps) tap.cursor = ctx.currentTime;
+      peak = 0;
+      since = lastLoud = performance.now();
+      effects.clear();
+      rates.clear();
+      sample();
+    },
+    read() {
+      sample();
+      return {
+        peak, effects:[...effects], quiet:performance.now()-lastLoud > 350,
+        elapsed:performance.now()-since,
+        loops:[...loops].map(loop => ({
+          id:ids.get(loop.buffer), change:Math.abs(loop.playbackRate.value-rates.get(loop))
+        }))
+      };
+    }
+  };
+  setInterval(sample, 40);
+}
+const markSound = () => page.evaluate(() => window.audioMeter.reset());
+const recordMix = async () => {
+  if(!process.env.GAME_URL)await page.evaluate(()=>window.audioMeter.record());
+};
+async function reviewMix(tag){
+  if(process.env.GAME_URL)return;
+  const data=await page.evaluate(()=>window.audioMeter.finish());
+  for(const chunk of data.match(/.{1,3500}/g)||[])console.log('MIX-'+tag+' '+chunk);
+}
+async function heard(name, mode = 'impact') {
+  step = name;
+  const sample = await page.waitForFunction(test => {
+    const m = window.audioMeter.read();
+    const ok = test === 'quiet' ? m.quiet :
+      m.peak > .002 && (test === 'idle' ? m.loops.length && m.elapsed > 600 && !m.quiet :
+      test === 'drive' ? m.loops.some(l => l.change > .02) : m.effects.length);
+    return ok && m;
+  }, mode, {timeout:10000, polling:50});
+  const m = await sample.jsonValue();
+  await sample.dispose();
+  report(name + (mode === 'quiet' ? '' : ' (PCM peak ' + m.peak.toFixed(4) + ')'));
+  return m;
+}
+
 async function open(mobile = false) {
   step = mobile ? 'load touch layout' : 'load desktop';
   page = await browser.newPage({
@@ -35,6 +151,7 @@ async function open(mobile = false) {
     isMobile: mobile, hasTouch: mobile, deviceScaleFactor: 1
   });
   page.setDefaultTimeout(30000);
+  await page.addInitScript(monitorSound);
   page.on('pageerror', err => issues.push(err.message));
   page.on('console', msg => {
     if (msg.type() === 'error') issues.push(msg.text().slice(0,350));
@@ -86,11 +203,22 @@ async function desktop() {
   await capture('title.jpg');
   await page.click('#play');
   await until('Chapter 1 started', g => g.status==='playing' && !g.practice && g.time>.25);
+  await show('#sound[data-state="ready"]');
+  report('All effects decoded and audio context running');
   await capture('play.jpg');
+  await recordMix();
+  await markSound();
   await key('j');
   await until('J landed one punch', g => g.guards[0].hp===2 && g.hero.cd===0);
+  const punch = await heard('Audible punch');
+  assert.ok(punch.effects.length>=2,'punch needs swing and impact');
+  await markSound();
   await key('f');
   await until('F finished the guard with a kick', g => g.guards[0].hp===0);
+  const kick = await heard('Audible kick');
+  assert.ok(kick.effects.some(id => !punch.effects.includes(id)), 'kick needs a distinct sample');
+  report('Punch and kick use different clips');
+  await reviewMix('combat');
   await key('r');
   await until('R reset the fight', g => g.guards[0].hp===3 && g.hero.hp===100);
   await held('l','L blocks', g => g.hero.block);
@@ -146,24 +274,59 @@ async function desktop() {
   await show('#panel');
   await key('Escape');
   await show('#panel',false);
+  await markSound();
   await key('v');
   await until('V enters nearest sedan',g => g.riding?.kind==='sedan');
   await show('#speed');
+  await heard('Sedan engine idle', 'idle');
+  await markSound();
+  await key('m');
+  await show('#sound[aria-pressed="false"]');
+  await heard('M silences the engine', 'quiet');
+  await markSound();
+  await page.click('#sound');
+  await show('#sound[aria-pressed="true"]');
+  await heard('Sound button restores the engine', 'idle');
+  await markSound();
+  await key('p');
+  await show('#panel');
+  await heard('Pausing silences the engine', 'quiet');
+  await markSound();
+  await page.click('#resume');
+  await show('#panel', false);
+  const sedan = await heard('Resume restores the engine', 'idle');
+  await recordMix();
+  await markSound();
   await page.keyboard.down('w');
   try {
-    await until('Accelerate', g => g.riding.speed>2.8 && g.riding.z<13);
+    await until('Accelerate', g => g.riding.speed>7 && g.riding.z<13);
+    await heard('Sedan engine pitch responds to acceleration', 'drive');
     await held('d','Steer right', g => g.riding.a>.04);
   } finally { await page.keyboard.up('w'); }
+  await markSound();
   await held('Space','Brake to rest', g => Math.abs(g.riding.speed)<.01);
+  await heard('Hard braking plays a tire effect');
+  await reviewMix('sedan');
   await held('s','Reverse', g => g.riding.speed<-.5);
   await held('Space','Stop reversing', g => Math.abs(g.riding.speed)<.01);
   await key('v');
   await until('V exits sedan', g => !g.riding);
   await key('r');
+  await markSound();
   await key('b');
   await until('B mounts motorcycle',g => g.riding?.kind==='bike');
-  await held('ArrowUp','Motorcycle moves',g => g.riding.z<13);
+  const bike = await heard('Motorcycle engine idle', 'idle');
+  assert.ok(bike.loops.some(b => !sedan.loops.some(s => s.id === b.id)), 'distinct motorcycle audio');
+  report('Sedan and motorcycle use different loops');
+  await recordMix();
+  await markSound();
+  await page.keyboard.down('ArrowUp');
+  try {
+    await until('Motorcycle moves', g => g.riding.z<13 && g.riding.speed>3);
+    await heard('Motorcycle engine pitch responds to acceleration', 'drive');
+  } finally { await page.keyboard.up('ArrowUp'); }
   await held('Space','Motorcycle brake',g => Math.abs(g.riding.speed)<.01);
+  await reviewMix('bike');
   await key('v');
   await until('Dismount motorcycle',g => !g.riding);
   await key('r');
@@ -200,10 +363,13 @@ async function touch() {
   await open(true);
   await page.tap('#practice');
   await until('Touch starts practice',g => g.status==='playing' && g.practice && g.time>.2);
+  await show('#sound[data-state="ready"]');
   await show('#stick');
   await capture('mobile.jpg');
+  await markSound();
   await page.tap('#onfoot [data-action=punch]');
   await until('Touch punch',g => g.guards[0].hp===2 && !g.hero.cd);
+  await heard('Touch punch produces audible output');
   await page.tap('#onfoot [data-action=kick]');
   await until('Touch kick',g => !g.guards[0].hp && !g.hero.cd);
   await page.tap('#carKey');
@@ -233,6 +399,7 @@ async function exercise(run) {
     console.error('Failed during:', step, error);
     issues.push(step + ' / ' + error.message);
     if (game && page && !page.isClosed()) {
+      console.error('Audio output:', await page.evaluate(() => window.audioMeter.read()).catch(()=>null));
       console.error(await game.evaluate(g=>({status:g.status,hero:g.hero,first:g.guards?.[0],vehicle:g.riding})).catch(()=>null));
     }
   } finally {

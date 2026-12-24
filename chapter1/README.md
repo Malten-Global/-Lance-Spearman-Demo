@@ -1,12 +1,20 @@
 # Lance Spearman · Nairobi
 
-[Play Chapter 1](https://malten-global.github.io/-Lance-Spearman-Demo/chapter1/). The Courier Conspiracy is a standalone WebGL demo. The browser version uses original low-poly graphics and silent gameplay. It runs separately from the Unreal project.
+[Play Chapter 1](https://malten-global.github.io/-Lance-Spearman-Demo/chapter1/?v=040). The Courier Conspiracy is a standalone WebGL demo. The browser version uses original low-poly graphics and synchronized sound effects. It runs separately from the Unreal project.
 
 Choose **Practice** for a repeatable encounter with two guards, the gold 504 and a cruiser. Practice preserves campaign progress and lets Lance survive at one health point. Guards return after a short delay if their starting spot is clear. Use **R** for a fresh setup at any time.
 
 For a quick combat test, stand at spawn, press **J**, wait about half a second, then press **F**. The nearest guard has three health points. Punches deal one, kicks deal two. A frontal block reduces incoming damage. Dodge the red windup cue. Wait for landing, release block and aim at a nearby opponent before striking. The next punch alternates hands if timed within the combo window.
 
 Press **V** at spawn for the sedan or **B** for the motorcycle. W accelerates, S slows then reverses, A and D steer. Hold Space to brake, then press V to get out. Driving is arcade-style. Traffic and pedestrians provide scenery.
+
+## Sound effects
+
+Select **Practice** or **Start mission** with a click or tap to enable sound. The title screen is silent. Use **M** or the speaker icon to mute or restore sound. Your preference is saved on this browser. If you started with a controller and hear nothing, tap the speaker once. Pausing fades out gameplay sounds.
+
+A missed swing makes a swish. A hit adds a thud, blocks have a softer impact, and a knockout adds a fall. Both vehicles have separate idle and driving loops. Accelerating raises the revs, shifting drops the pitch, and the tires get louder with speed. Hold Space at speed to hear a skid.
+
+The 17 mono WAV clips in `audio/` are original effects made with Sound for this demo. They were trimmed, layered and leveled, with matched crossfades on engine and tire loops. All sounds are served locally with the game.
 
 ## Controls
 
@@ -25,6 +33,7 @@ Press **V** at spawn for the sedan or **B** for the motorcycle. W accelerates, S
 | Accelerate / reverse | W / S | RT / LT |
 | Brake | Space | A |
 | Pause / restart | P or Escape / R | View / Menu |
+| Toggle sound | M or speaker icon | Use the speaker button |
 | Control guide | H or Controls | Open via the controls button |
 
 On a touch screen use the left joystick, drag the street to rotate the view and tap the action buttons. Hold Block, Sprint, Gas, Reverse or Brake as needed. The touch Intel button interacts with a nearby objective.

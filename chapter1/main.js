@@ -2,7 +2,8 @@ import * as THREE from './three.module.js';
 import {actor} from './actors.js';
 import {vehicle} from './vehicles.js';
 import {makeCity} from './city.js';
-import {newGame,missions,clamp,dist,angle,turn} from './simulation.js';
+import {newGame,missions,clamp,dist,angle,turn} from './simulation.js?v=040';
+import {createSound} from './sound.js?v=040';
 import {bind} from './controls.js';
 
 const $=id=>document.getElementById(id);
@@ -63,6 +64,7 @@ const v3=new THREE.Vector3(),lookAt=new THREE.Vector3();
 let pitch=0,fogtime=0,last=performance.now(),saved=0,noticeUntil=0,description='',dialog='',beforeHelp='',was='',visualTime=0;
 try{saved=clamp(parseInt(localStorage.getItem('lance-level'),10)||0,0,6);}catch{}
 export const game=newGame(blocks,onEvent);
+const sound=createSound(game,$('sound'));
 const controls=bind(game,command,(dx,dy)=>{
  if(game.status!=='playing')return;
  game.cam+=dx;game.camAge=0;pitch=clamp(pitch+dy,-.28,.62);
@@ -77,6 +79,7 @@ function resize(){
 addEventListener('resize',resize);resize();
 function title(){
  controls.reset();game.status='title';document.body.dataset.screen='title';dialog='';
+ sound.sync();
  $('hud').hidden=true;$('panel').hidden=true;$('play').textContent=saved?'Continue 0'+(saved+1):'Start mission';
  $('notice').textContent='';$('prompt').textContent='';$('pins').replaceChildren();$('pause').hidden=true;
  scene.add(hero.root);
@@ -89,6 +92,7 @@ function toast(msg,seconds=1.55){
  $('notice').textContent=msg;noticeUntil=game.time+seconds;
 }
 function onEvent(e){
+ sound.event(e);
  switch(e.type){
   case 'start':
    controls.reset();dialog='';pitch=0;was='';noticeUntil=0;
@@ -137,6 +141,7 @@ function openDialog(which){
  if(which==='help')beforeHelp=dialog;
  controls.reset();
  if(game.status==='playing')game.status='paused';
+ if(game.status==='paused')sound.sync();
  dialog=which;
  const settings={
   help:['Field guide','Controls','', 'Back'],
@@ -156,6 +161,7 @@ function closeDialog(){
  if(dialog==='down')return retry();
  dialog='';$('panel').hidden=true;controls.reset();
  if(game.status==='paused'){game.status='playing';view.focus({preventScroll:true});}
+ sound.sync();
 }
 $('play').onclick=()=>start();$('practice').onclick=()=>start(true);
 $('help').onclick=()=>command('help');$('pause').onclick=()=>command('pause');
@@ -343,6 +349,7 @@ function frame(time){
   }
   world(dt);
  }
+ sound.tick(c.y);
  dome.position.copy(camera.position);
  renderer.render(scene,camera);
  if(game.status!=='title')updateHUD();

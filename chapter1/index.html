@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#101c26">
 <title>Lance Spearman · Nairobi — The Courier Conspiracy</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%230f1b24' d='M0 0h48v48H0z'/%3E%3Cpath fill='%23ffbd43' d='M5 38 21 9h8L17 31h23l-4 7Z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="./game.css">
+<link rel="stylesheet" href="./game.css?v=040">
 </head>
 <body data-screen="title">
 <canvas id="view" tabindex="0" aria-label="Lance Spearman 3D Nairobi game"></canvas>
@@ -14,6 +14,14 @@
 <header id="bar">
  <div class="wordmark"><svg width="38" height="32" viewBox="0 0 46 32" fill="currentColor"><path d="M0 28 15 2h8L12 21h5l6 7zM24 2h22l-4 7H27l-2 3h12q4 0 2 4l-6 10q-1 2-5 2h-3l-5-7h9l2-3H19l-3-3z"/></svg><span>Malten Global</span></div>
  <div id="system"><button id="help" aria-label="Controls" title="Controls (H)"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M5 9h2m2 0h2m2 0h2m2 0h2M5 12h2m2 0h2m2 0h2m2 0h2M8 15h8"/></svg><span>Controls</span></button>
+ <button id="sound" type="button" aria-label="Sound effects" aria-pressed="true" aria-keyshortcuts="M" title="Mute sound (M)">
+  <svg viewBox="0 0 24 24" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">
+   <path fill="currentColor" d="M2.5 9h4L12 4.5v15L6.5 15h-4z"/>
+   <path class="waves" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9.2 9.2 0 0 1 0 13"/>
+   <path class="muted" d="m16 9.5 5 5m0-5-5 5"/>
+   <path class="unavailable" d="M18 7v6m0 3.5v.2" stroke-width="2.5"/>
+  </svg>
+ </button>
  <button id="full" aria-label="Fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
  <button id="pause" aria-label="Pause" title="Pause (P)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h3v14H6zm9 0h3v14h-3z"/></svg></button></div>
 </header>
@@ -24,7 +32,7 @@
  <div class="actions"><button class="primary" id="play">Start mission</button><button id="practice" class="secondary">Practice</button></div>
  <p id="practiceNote">Practice combat and driving with unlimited retries.</p>
 </section>
-<footer id="foot"><div><span class="flag"></span>Nairobi CBD</div><span id="build">Browser demo &nbsp; / &nbsp; v0.3.0</span></footer>
+<footer id="foot"><div><span class="flag"></span>Nairobi CBD</div><span id="build">Browser demo &nbsp; / &nbsp; v0.4.0</span></footer>
 <div id="hud" hidden>
  <div id="mission"><div id="chapter"></div><h2 id="mname"></h2><div id="task"></div></div>
  <div id="pins"></div>
@@ -60,6 +68,7 @@
     <tr><td>Motorcycle</td><td>B near bike</td><td>D-pad up</td></tr><tr><td>Gas / reverse</td><td>W / S</td><td>RT / LT</td></tr>
     <tr><td>Steer / brake</td><td>A, D / Space</td><td>Left stick / A</td></tr>
     <tr><td>Pause / restart</td><td>P or Esc / R</td><td>View / Menu</td></tr>
+    <tr><td>Mute / unmute</td><td>M / speaker icon</td><td>—</td></tr>
    </tbody></table>
    <p>Touch the buttons or use the left stick and drag the scene to look around. Tap attacks separately. Get close and release block to strike. Brake before exiting.</p>
   </div>
@@ -74,5 +83,5 @@ el.hidden=false;el.innerHTML='<strong>3D view unavailable</strong><p>Use a WebGL
 }
 window.addEventListener('error',()=>{if(!document.body.dataset.ready)showFailure()});
 </script>
-<script type="module" src="./main.js" onerror="showFailure()"></script>
+<script type="module" src="./main.js?v=040" onerror="showFailure()"></script>
 </body></html>
