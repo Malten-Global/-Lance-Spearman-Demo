@@ -46,10 +46,10 @@ export function setupAtlas({game,controls,sound,business,where,depart,gate,home,
   const list=airlines[carrier.value];
   hub=list.includes(origin.name)?origin:stop('Nairobi');
   options(fly,list.filter(n=>n!==hub.name).map(stop),p=>p.name+'  ·  '+p.code,business.active()?.town||fly.value||'Mombasa');
-  refresh();
+  $('nyFlight').hidden=carrier.value!=='KQ';refresh();
  }
  function showPage(which){
-  page=which;
+  page=which;$('nyFlight').hidden=true;
   $('balance').textContent=money(business.balance());$('balance').hidden=page==='jobs';
   $('jobPage').hidden=page!=='jobs';$('routePage').hidden=page==='jobs';
   for(const key of ['air','roads','jobs'])$(key+'Tab').setAttribute('aria-selected',String(page===key));
@@ -60,7 +60,7 @@ export function setupAtlas({game,controls,sound,business,where,depart,gate,home,
   if(air)flights();else refresh();
  }
  function open(which='roads'){
-  if(!panel.hidden||!$('panel').hidden||!['playing','title'].includes(game.status))return;
+  if(game.area?.intl||!panel.hidden||!$('panel').hidden||!['playing','title'].includes(game.status))return;
   origin=where();previous=game.status;game.status=previous==='title'?'title':'paused';
   controls.reset();sound.sync();panel.hidden=false;
   $('regionLabel').textContent=origin.name+' / Kenya';
@@ -84,6 +84,7 @@ export function setupAtlas({game,controls,sound,business,where,depart,gate,home,
  $('byCar').onclick=()=>{close();depart(stop(road.value),'sedan');};
  $('byLandCruiser').onclick=()=>{close();depart(stop(road.value),'landcruiser');};
  $('byBike').onclick=()=>{close();depart(stop(road.value),'bike');};
+ $('nyFlight').onclick=()=>business.accept('ny');
  $('toGate').onclick=()=>{close();gate(hub,stop(fly.value),carrier.value);};
  panel.addEventListener('click',e=>{if(e.target===panel)close();});
  document.addEventListener('keydown',e=>{

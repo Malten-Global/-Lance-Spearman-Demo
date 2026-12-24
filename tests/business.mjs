@@ -129,3 +129,17 @@ test('Stale freight autosaves and completion cannot overwrite another tab',()=>{
  old.render(container);
  assert.match(container.innerHTML,/Reload here to resume saving/);
 });
+
+test('International case saves checkpoints without overwriting domestic assignments',()=>{
+ const {app,reload}=fixture();
+ app.accept('b1');app.accept('ny');let active=reload();
+ assert.equal(active.stageNY(),'outbound');
+ for(const stage of ['outbound','search','return','handover']){
+  assert.equal(active.stageNY(),stage);
+  assert.equal(active.balance(),24000);
+  assert.equal(active.active().id,'b1');
+  assert.ok(active.progressNY(stage));active=reload();
+ }
+ assert.equal(active.stageNY(),null);assert.equal(active.balance(),274000);
+ assert.equal(active.progressNY('handover'),false);assert.equal(active.active().id,'b1');
+});

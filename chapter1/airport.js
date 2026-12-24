@@ -60,7 +60,7 @@ export function airportTerminal(place,airline='KQ'){
  rect(board,8,8,279,192,'#e6b340');
  lettering(board,code,147,108,109,257,'#122c3a');
  lettering(board,name+'  AIRPORT',908,81,98,1190,'#f6efe0');
- lettering(board,'K A R I B U     •     K E N Y A',903,164,33,1100,'#d8b161');
+ lettering(board,code==='JFK'?'J O H N   F.   K E N N E D Y     •     U S A':'K A R I B U     •     K E N Y A',903,164,33,1100,'#d8b161');
  art(board,23.679,6.572,-15,17.6,2.38,-pi/2);
  // Radar mast and octagonal control tower.
  const x=21.92,z=-27.5;

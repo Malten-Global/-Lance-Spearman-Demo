@@ -146,3 +146,17 @@ body[data-trip=cabin] #mname{font-size:20px}
 @media (orientation:portrait) and (max-width:760px){
  #speed.manual{bottom:calc(var(--bt) + clamp(122px,34vmin,175px))}
 }
+#nyFlight,.biz .ny-job{padding:12px 14px;border-radius:5px;background:linear-gradient(107deg,#163953,#142638);border:1px solid #67a6c7aa;margin:8px 0 12px;display:flex;align-items:center;justify-content:space-between;gap:15px}
+#nyFlight{font:18px Barlow;width:100%;text-align:left}
+#nyFlight b{font:15px Barlow;color:#ffc150}
+.biz .ny-job strong{color:#ffcb68;font:21px Barlow;text-transform:uppercase;letter-spacing:.035em}
+.biz .ny-job b{font:20px Barlow;color:#9aedc9;white-space:nowrap}
+.biz .ny-job button{display:block;white-space:nowrap;margin-top:6px;width:100%}
+body[data-international=yes] #journey{display:none}
+@media(max-width:560px){.biz .ny-job{align-items:stretch;flex-direction:column;gap:8px}.biz .ny-job>div+div{display:flex;gap:15px;align-items:center}.biz .ny-job button{margin:0}#nyFlight{font-size:16px}}
+
+#airTrack{position:absolute;bottom:var(--bt);left:50%;transform:translateX(-50%);width:min(370px,88%);display:flex;gap:21px;align-items:center;background:#0b1823dc;padding:12px 17px;border-radius:4px}
+#airTrack b{font:17px Barlow;letter-spacing:.1em}
+#airTrack div{flex:1;background:#c5d7e44d;height:2px}
+#routeJet{position:relative;display:block;height:2px;background:var(--gold);color:var(--gold)}
+#routeJet svg{position:absolute;right:-12px;top:-11px;filter:drop-shadow(0 1px 2px #0b1823)}

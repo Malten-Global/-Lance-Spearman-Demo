@@ -20,6 +20,12 @@ Choose **Explore Kenya** on the title screen or **T** in play. Select a destinat
 
 Under **Jobs**, hire drivers, send cargo and track the delivery earnings. Police bounties require a handover with **E** near the subdued suspect. Fighting contracts are commissioned by fictional politicians. All amounts are in fictional KSh, stored in this browser when storage is available.
 
+## New York assignment
+
+Choose **Explore Kenya → Jobs → New York → Take case**, or open the KQ tab under Flights and select the Inspector General case. Press **E** to board the flight to JFK. The route includes a cabin sequence and a compressed Atlantic crossing. Walk up to the marked fugitive in Manhattan and press **E** to take him into custody. Board the return flight at JFK with **E**, then use **E** again to hand him over to the waiting officer in Nairobi. This pays KSh 250,000 in game funds. Resume from the jobs board after leaving the case.
+
+The assignment, fugitive and payout are fictional. The scenery and flight times are stylized.
+
 ## Sound effects
 
 Select **Practice** or **Start mission** with a click or tap to enable sound. The title screen is silent. Use **M** or the speaker icon to mute or restore sound. Your preference is saved on this browser. If you started with a controller and hear nothing, tap the speaker once. Pausing fades out gameplay sounds.
@@ -72,6 +78,6 @@ The next mission saves to browser storage when available. Restart retries the cu
 
 Run `python3 -m http.server 8123 --directory chapter1` from the repository root and open http://localhost:8123/. Three.js r160 and the fonts are served with the project. Their licenses are included here.
 
-Run `node tests/sip.mjs`, `node tests/transmission.mjs`, `node tests/game.mjs`, `node tests/business.mjs`, `node tests/actors.mjs` and `node tests/trips.mjs` for simulation tests. With Chrome, playwright-core 1.56.1 and the local server running, use `node tests/flight.mjs`, `node tests/browser.mjs`, `node tests/gears.mjs` and `node tests/travel.mjs` to exercise the actual rendered page. Set CHROME_PATH if needed. The controller test injects virtual input into the browser Gamepad API. Real controller and handset testing remain separate.
+Run `node tests/sip.mjs`, `node tests/transmission.mjs`, `node tests/game.mjs`, `node tests/business.mjs`, `node tests/actors.mjs` and `node tests/trips.mjs` for simulation tests. With Chrome, playwright-core 1.56.1 and the local server running, use `node tests/nyc.mjs`, `node tests/flight.mjs`, `node tests/browser.mjs`, `node tests/gears.mjs` and `node tests/travel.mjs` to exercise the actual rendered page. Set CHROME_PATH if needed. The controller test injects virtual input into the browser Gamepad API. Real controller and handset testing remain separate.
 
 The repository homepage redirects to the stable `/chapter1/` address. The previous Shadows of Africa prototype is preserved unchanged at `prototype.html`. The branch-based Pages build publishes on push. The manual deployment workflow uses the same URL layout.

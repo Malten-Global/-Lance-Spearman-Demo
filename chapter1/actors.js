@@ -85,11 +85,11 @@ function sculpt(draw,detail){
 
 function wardrobe(kind){
   if(models.has(kind))return models.get(kind);
-  const hero=kind==='hero',guard=kind==='guard',boss=kind==='boss',contact=kind==='contact',civil=kind==='civilian';
+  const officer=kind==='officer',hero=kind==='hero',guard=kind==='guard'||officer,boss=kind==='boss',contact=kind==='contact',civil=kind==='civilian';
   const skin=boss?0x915237:contact?0x774129:guard?0x8b4e37:0x874930;
-  const fabric=hero?0xc28c50:guard?0xb33328:boss?0x383b4d:contact?0x26867d:0x688398;
-  const trim=hero?0x78502d:guard?0x721b21:boss?0x181928:0x293643;
-  const lapel=hero?0xdfac69:guard?0xe95842:boss?0x525568:0x99d2c4;
+  const fabric=officer?0x254377:hero?0xc28c50:guard?0xb33328:boss?0x383b4d:contact?0x26867d:0x688398;
+  const trim=officer?0x1c254a:hero?0x78502d:guard?0x721b21:boss?0x181928:0x293643;
+  const lapel=officer?0x4d6994:hero?0xdfac69:guard?0xe95842:boss?0x525568:0x99d2c4;
   const pants=hero?0x293343:guard?0x2f2d32:boss?0x262635:contact?0xac8863:0x314453;
   const suit=hero||boss,gloves=guard||hero;
   const m={},sides=[-1,1],n=hero?20:civil?8:12;
@@ -245,7 +245,7 @@ function wardrobe(kind){
     }else if(guard){
       loft(ink,[[.04,.114,.129],[.1,.111,.12],[.145,.079,.08],[.16,.03,.03]]);
       loft(trim,[[.044,.104,.093,-.105],[.053,.106,.094,-.11]]);
-      box(fabric,0,.09,-.123,.053,.027,.006);
+      box(officer?brass:fabric,0,.09,-.123,.053,.027,.006);
     }else if(contact)loft(0xe9d1a8,[[.048,.12,.14],[.143,.12,.131],[.17,.09,.095]]);
   });
   m.thigh=piece((loft,box)=>{

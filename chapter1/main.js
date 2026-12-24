@@ -143,7 +143,7 @@ function openDialog(which){
  dialog=which;
  const settings={
   help:['Field guide','Controls','', 'Back'],
-  paused:[game.area?game.area.place.name+', Kenya':'Nairobi, Kenya','Paused',game.area?'Resume your trip or restart this stop.':'Pick up where you left off or restart this mission.','Resume'],
+  paused:[game.area?game.area.place.name+(game.area.place.code==='JFK'?', USA':', Kenya'):'Nairobi, Kenya','Paused',game.area?'Resume your trip or restart this stop.':'Pick up where you left off or restart this mission.','Resume'],
   down:['Agent down','Mission failed','Block incoming strikes or dodge as the guard winds up.','Try again'],
   complete:['Mission 0'+(game.level+1)+' complete','Case updated','Next mission — '+(missions[game.level+1]?.[0]||''),'Next mission'],
   victory:['Chapter 01 complete','Kane defeated','The courier network is secure. All seven Nairobi missions are complete.','Play again']

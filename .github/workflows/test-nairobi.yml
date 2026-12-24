@@ -9,11 +9,11 @@ jobs:
   playtest:
     if: github.event.repository.private == false
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 18
     strategy:
       fail-fast: false
       matrix:
-        suite: [browser, travel, gears, flight]
+        suite: [browser, travel, gears, flight, nyc]
     name: Test ${{ matrix.suite }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -59,7 +59,7 @@ jobs:
       - name: Preview public game frames
         if: always() && github.ref_name == 'browser-nairobi-controls'
         run: |
-          for frame in title play mobile sedan bike atlas home road gate flight jobs landcruiser stick sip cabin; do
+          for frame in title play mobile sedan bike atlas home road gate flight jobs landcruiser stick sip cabin longhaul ocean nyc escort takeoff landing; do
             if test -f "$frame.jpg"; then
               base64 -w 3800 "$frame.jpg" | sed "s|^|PREVIEW-$frame |"
             fi

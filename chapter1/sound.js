@@ -1,4 +1,4 @@
-import {insideCabin,CABIN_START,CABIN_SECONDS,FLIGHT_SECONDS} from './flight-timing.js?v=051';
+import {insideCabin,flightClock,CABIN_START,CABIN_SECONDS,FLIGHT_SECONDS} from './flight-timing.js?v=051';
 // Only play the recorded foley shipped with the game. No live audio service.
 const names = ['swish','jab','cross','sweep','kick','block','fall','scuff',
  'door','stand','sedan','bike','power','rumble','tires','brake','bump',
@@ -200,7 +200,7 @@ export function createSound(game,button){
  }
  function flightMix(a){
   if(!flight)flight={};
-  const t=a.t,air=a.phase==='flight',inside=insideCabin(a);
+  const t=flightClock(a),air=a.phase==='flight',inside=insideCabin(a);
   const takeoff=air?unit(.21+t/2.9)*unit((FLIGHT_SECONDS-t)/3):0;
   const turboprop=a.carrier==='Jambojet';
   function ambient(name,amount,rate){

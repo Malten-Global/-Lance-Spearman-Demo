@@ -1,6 +1,8 @@
 // Fictional contracts and game-time freight. All money stays inside this save.
 import {places} from './routes.js?v=050';
 
+export const international={id:'ny',type:'bounty',town:'New York',client:'Inspector General of Police · Kenya',rival:'Silas “Ledger” Ndero',reward:250000};
+const phases=['outbound','search','return','handover'];
 const jobs=[
  ['b1','Kenya Police','Kito “Copper” Mwavu','Nairobi',10500,'Recover the stolen courier files.'],
  ['b2','Kenya Police','Baru “Sparks” Ndilo','Mombasa',14700,'Trace the missing port shipments.'],
@@ -54,6 +56,7 @@ export function createBusiness(persist,location,acceptFight){
  if(!raw||typeof raw!=='object')raw={};
  const current=()=>{const name=location();return town(name)?name:'Nairobi';};
  const state={
+  ny:phases.includes(raw.ny)?raw.ny:null,
   cash:integer(raw.cash,24000),job:jobById(raw.job)?.id||null,
   cursor:{contract:integer(raw.cursor?.contract),bounty:integer(raw.cursor?.bounty)},
   records:Array.isArray(raw.records)?raw.records.filter(r=>typeof r?.label==='string'&&Number.isSafeInteger(r.delta))
@@ -102,7 +105,20 @@ export function createBusiness(persist,location,acceptFight){
   const i=state.cursor[type]%list.length;
   return list.slice(i).concat(list.slice(0,i));
  }
+ // Save the international case independently so a Kenyan job is never lost.
+ function progressNY(from){
+  if(!from||state.ny!==from)return false;
+  if(from==='handover'){
+   state.ny=null;post('Inspector General · New York escort',international.reward);
+   message='Nairobi handover complete · +'+money(international.reward);
+  }else state.ny=phases[phases.indexOf(from)+1];
+  save();return true;
+ }
  function accept(id){
+  if(id==='ny'){
+   if(!state.ny){state.ny='outbound';save();}
+   acceptFight(international);return true;
+  }
   const job=jobById(id);
   if(!job||!town(job.town)||state.job&&state.job!==id)return false;
   state.job=id;message='';save();
@@ -230,6 +246,11 @@ export function createBusiness(persist,location,acceptFight){
   container.innerHTML='<div class="biz">'+
    '<div class="biz-ledger"><div><strong>Jobs board</strong><small>'+escape(current())+' · Game funds</small></div><span class="biz-balance">'+money(state.cash)+'</span></div>'+
    '<div class="biz-receipt" role="status">'+escape(warning||message)+'</div>'+
+   '<article class="ny-job"><div><strong>New York · The missing ledger</strong>'+
+    '<div class="biz-sub">Inspector General of Police · Kenya</div>'+
+    '<div class="biz-sub">Fly KQ to JFK. Locate Silas Ndero in Manhattan and return him to Nairobi for handover.</div></div>'+
+    '<div><b>'+money(international.reward)+'</b><button id="nyCase" class="biz-start" data-job="ny">'+
+    ({outbound:'Board at NBO',search:'Resume search',return:'Return via JFK',handover:'Handover'}[state.ny]||'Take case')+'</button></div></article>'+
    '<div class="biz-board">'+shown.map(jobCard).join('')+'</div>'+
    '<div class="biz-hint">All cases and characters are fictional. Finish a job to collect its reward.</div>'+
    '<div class="biz-line biz-heading"><strong>Freight dispatch</strong><small>Drivers work while you play</small></div>'+
@@ -251,6 +272,6 @@ export function createBusiness(persist,location,acceptFight){
    render(container);
   };
  }
- return {render,tick,active,accept,finishFight,balance:()=>state.cash,offers,hire,quote,dispatch,fleet,
+ return {render,tick,active,accept,progressNY,stageNY:()=>state.ny,finishFight,balance:()=>state.cash,offers,hire,quote,dispatch,fleet,
   history:()=>state.records.map(r=>({...r})),save};
 }

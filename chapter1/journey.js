@@ -1,15 +1,19 @@
+import {actor} from './actors.js?v=051';
+import {manhattan} from './manhattan.js?v=051';
+import {atlantic} from './atlantic.js?v=051';
+import {airscape} from './airscapes.js?v=051';
 import {cabin} from './cabin.js?v=051';
-import {insideCabin,CABIN_START,CABIN_SECONDS,FLIGHT_SECONDS} from './flight-timing.js?v=051';
+import {flightClock,overOcean,insideCabin,CABIN_START,CABIN_SECONDS,FLIGHT_SECONDS} from './flight-timing.js?v=051';
 import {advance} from './transmission.js?v=051';
 import * as T from './three.module.js';
 import {stop,route,nextStop,centre} from './routes.js?v=050';
 import {makeFighter,angle,turn,dist,clamp} from './simulation.js?v=051';
-import {createBusiness} from './business.js?v=050';
+import {createBusiness,international} from './business.js?v=051';
 import {setupAtlas} from './atlas.js?v=051';
 import {countryside} from './countryside.js?v=050';
 import {residence,lounge} from './residence.js?v=050';
 import {town} from './town.js?v=050';
-import {airport} from './airport.js?v=050';
+import {airport} from './airport.js?v=051';
 import {aircraft} from './aircraft.js?v=050';
 import {highway} from './highway.js?v=050';
 import {makeStreets} from './streets.js?v=050';
@@ -19,6 +23,9 @@ const {abs,cos,sin,PI,min,max}=Math;
 const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
 const cash=n=>'KSh '+n.toLocaleString('en-US');
 const base=stop('Nairobi'),house=stop('Tatu City');
+const ny={id:51,code:'JFK',name:'New York',county:'Manhattan',zone:'central'};
+const scenery=(p,arrival)=>['NBO','JFK'].includes(p.code)?airscape(p,arrival):natural(p);
+const nyLots=[[-5.79,-16],[5.73,-23],[17.1,5.798],[-24.11,-5.78]].map(([x,z],i)=>({x,z,w:i<2?1.85:4.58,d:i<2?4.58:1.85}));
 const townLots=[-17,17].flatMap(x=>[-17,17].map(z=>({x,z,w:16,d:16})));
 const courtyard=[{x:0,z:0,w:19,d:11.2}];
 const door={x:0,z:7};
@@ -28,7 +35,9 @@ const write=(id,str)=>{if($(id).textContent!==str)$(id).textContent=str;};
 export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,cars,camera,rideUI}){
  const region=new T.Group();
  scene.add(region);
- let jet,ramp,air,seats,departureView,arrivalView,action=null,disposeList=[],retainedGear=null;
+ const prisoner=actor('guard'),officer=actor('officer');
+ for(const person of [prisoner,officer]){scene.add(person.root);person.root.visible=false;}
+ let jet,ramp,air,seats,ocean,departureView,arrivalView,action=null,disposeList=[],retainedGear=null;
  const where=()=>game.area?.place||base;
  const focus=()=>$('view').focus({preventScroll:true});
  const storage={getItem:key=>localStorage.getItem(key),setItem:(key,v)=>localStorage.setItem(key,v)};
@@ -47,7 +56,8 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
   });
   for(const resource of [...textures,...geometries,...materials])resource.dispose();
   if(seats)scene.remove(seats.root);
-  region.visible=true;region.clear();disposeList=[];
+  prisoner.root.visible=officer.root.visible=false;ocean=null;document.body.dataset.international='';
+  $('airTrack').hidden=true;region.visible=true;region.clear();disposeList=[];
   seats=jet=ramp=air=departureView=arrivalView=action=null;
   cbd.visible=true;document.body.dataset.trip='';$('usePlace').hidden=true;
  }
@@ -58,6 +68,7 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
   retainedGear=throughDrive?game.riding.gear:null;
   reset();a.interact=use;
   if(!throughDrive)controls.reset();
+  document.body.dataset.international=a.intl?'yes':'';
   cbd.visible=a.kind==='town'&&a.place===base;
   a.throughDrive=throughDrive;
   game.start(0,false,a);
@@ -89,14 +100,28 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
   Object.assign(game.hero,{x:-1.25,z:.5,a:PI-.4});
   toast('Home  /  Health restored',1.8);
  }
+ function assignment(){
+  const phase=business.stageNY();
+  if(phase==='search')return arrive(ny);
+  if(phase==='return'||phase==='handover')return gate(ny,base,'KQ');
+  gate(base,ny,'KQ');
+ }
  function accept(job){
   atlas.close();
+  if(job.id==='ny')return assignment();
   const p=stop(job.town);
   if(where()===p)arrive(p);
   else depart(p,game.riding?.kind||'sedan');
  }
  function arrive(place,kind=null,retainSpeed=0){
   if(place===house)return home(kind);
+  if(place===ny){
+   begin({kind:'town',place:ny,blocks:[...townLots,...nyLots],job:international,intl:true,bounds:34});
+   add(manhattan());
+   const g=makeFighter(.36,-13);g.hp=g.max=6;g.identity=international.rival;game.guards.push(g);
+   toast('Manhattan  /  34th Street',2.3);
+   return;
+  }
   const job=business.active()?.town===place.name?business.active():null;
   const a={kind:'town',place,blocks:place===base?blocks:townLots,job};
   begin(a,kind);
@@ -125,13 +150,21 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
    Object.assign(v,{x:7.5,z:25+i*7});
  }
  function gate(place,to,carrier){
-  air={kind:'airport',place,to,carrier,bounds:700,blocks:[],phase:'gate',t:0};
+  const intl=place===ny||to===ny,custody=place===ny;
+  air={kind:'airport',place,to,carrier,bounds:700,blocks:[],phase:'gate',t:0,intl,custody};
   const a=air;begin(a);air=a;
-  departureView=natural(place);add(departureView);
+  departureView=scenery(place,false);add(departureView);
+  if(intl){ocean=atlantic();ocean.root.visible=false;add(ocean.root);}
   seats=cabin(carrier);scene.add(seats.root);seats.root.visible=false;disposeList.push(seats.root);
   ramp=airport(place,carrier,to);jet=aircraft(carrier);
   add(ramp.root);add(jet.root);
-  Object.assign(game.hero,{x:-5.8,z:-7.5,a:PI/2});hud();
+  Object.assign(game.hero,{x:-5.8,z:-7.5,a:PI/2});
+  if(custody&&business.stageNY()==='handover'){
+   a.phase='handover';departureView.visible=false;arrivalView=scenery(base,true);add(arrivalView);
+   ramp.stairs.visible=false;ramp.arrivalStairs.visible=true;jet.root.position.set(0,0,-522);
+   Object.assign(game.hero,{x:-5.8,z:-529.5,a:-PI/2});
+  }
+  hud();
  }
  function use(){
   if(!game.area||game.riding)return false;
@@ -139,8 +172,17 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
   if(a.kind==='lounge'){home();return true;}
   if(a.kind==='home'&&dist(game.hero,door)<3.05){inside();return true;}
   if(a.kind==='airport'){
-   if(a.phase==='gate'){a.phase='boarding';a.t=0;}
+   if(a.phase==='handover'&&business.progressNY('handover')){
+    arrive(base);toast('Handover complete  /  +'+cash(international.reward),5);
+   }else if(a.phase==='gate'){a.phase='boarding';a.t=0;}
    return true;
+  }
+  if(a.place===ny){
+   const target=game.guards[0];
+   if(target&&dist(game.hero,target)<3.7&&game.sight(game.hero,target)&&business.progressNY('search')){
+    gate(ny,base,'KQ');toast('Suspect in custody  /  Return to Kenya',3);return true;
+   }
+   toast('Approach Silas on foot to make the arrest.');return true;
   }
   if(a.job&&a.job.type==='bounty'&&game.guards[0]?.hp===0&&dist(game.hero,game.guards[0])<3.7){
    finish(a,true);return true;
@@ -154,7 +196,8 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
  }
  function restart(){
   const a=game.area;if(!a)return false;
-  if(a.kind==='airport')gate(a.place,a.to,a.carrier);
+  if(a.intl)assignment();
+  else if(a.kind==='airport')gate(a.place,a.to,a.carrier);
   else if(a.kind==='road')depart(a.to,game.riding?.kind||'sedan',0,a.place);
   else arrive(a.place);
   return true;
@@ -167,9 +210,9 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
    p.x=-5.8+4.95*u;p.y=.05+1.4*clamp((u-.23)/.66,0,1);
    if(u>=1){a.phase='flight';a.t=0;ramp.stairs.visible=false;}
   }else if(a.phase==='flight'){
-   const f=clamp(a.t/FLIGHT_SECONDS,0,1),travel=smooth(f);
+   const f=clamp(flightClock(a)/FLIGHT_SECONDS,0,1),travel=smooth(f);
    if(insideCabin(a)&&!arrivalView){
-    departureView.visible=false;arrivalView=natural(a.to);add(arrivalView);
+    departureView.visible=false;arrivalView=scenery(a.to,true);add(arrivalView);
    }
    const lift=smooth((f-.15)/.24)*(1-smooth((f-.64)/.22));
    jet.root.position.set(0,34*lift,-522*travel);
@@ -178,7 +221,10 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
   }else if(a.phase==='landed'){
    const u=clamp(a.t/2.35,0,1);
    Object.assign(p,{x:-.85-4.95*u,y:.05+1.4*clamp((.77-u)/.66,0,1),z:-529.5,a:-PI/2});
-   if(u>=1)arrive(a.to);
+   if(u>=1){
+    if(a.custody){business.progressNY('return');a.phase='handover';a.t=0;}
+    else {if(a.to===ny)business.progressNY('outbound');arrive(a.to);}
+   }
   }
  }
  function step(dt,c){
@@ -212,6 +258,7 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
    if(!g.hp&&a.job.type==='contract'&&g.dead>.69)finish(a,false);
    if(!g.hp&&a.job?.type==='bounty')g.dead=min(g.dead,2.4);
   }
+  if(a?.intl)return;
   const threshold=a?.kind==='home'?18:a?.kind==='town'&&a.place!==base?37:66;
   if(max(abs(p.x),abs(p.z))>threshold){
    const side=abs(p.x)>abs(p.z)?(p.x>0?'east':'west'):(p.z>0?'south':'north');
@@ -219,6 +266,10 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
    if(v)depart(target,kind,v.manual?max(0,v.speed):max(2,v.speed));
    else arrive(target);
   }
+ }
+ function companion(person,x,y,z,heading,moving){
+  person.root.visible=true;person.root.position.set(x,y,z);person.root.rotation.y=-heading;
+  person.pose(moving?'walk':'idle',0,game.time,moving?1.9:0);
  }
  function drawSpecial(dt){
   const a=game.area;
@@ -232,7 +283,22 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
   }else{
    const inFlight=a.phase==='flight',pos=jet.root.position;
    const wide=camera.aspect>.86,zoom=wide?1:1.5;
-   const interior=insideCabin(a);
+   const interior=insideCabin(a),crossing=overOcean(a);
+   if(a.intl){
+    ocean.root.visible=crossing;ramp.root.visible=!crossing;
+    if(arrivalView)arrivalView.visible=!crossing;
+    prisoner.root.visible=officer.root.visible=false;
+    if(crossing){
+     const u=(a.t-CABIN_START-CABIN_SECONDS)/12;
+     hero.root.visible=false;region.visible=true;seats.root.visible=false;
+     document.body.dataset.trip='special';ocean.update(9*u);
+     jet.root.position.set(0,45,0);jet.root.rotation.set(.012*sin(6*u),0,.11*sin(6*u));
+     jet.update(game.status==='playing'?dt:0,true);
+     const yaw=-.6-u*.82,dist=29*zoom;
+     camera.position.set(sin(yaw)*dist,55+2.5*cos(u*5),cos(yaw)*dist);
+     camera.lookAt(0,46,-1.75);camera.fov=wide?50:63;camera.updateProjectionMatrix();return true;
+    }
+   }
    seats.root.visible=interior;region.visible=!interior;
    const mode=interior?'cabin':'special';
    if(document.body.dataset.trip!==mode)document.body.dataset.trip=mode;
@@ -243,13 +309,23 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
     seats.update(elapsed,camera);camera.updateProjectionMatrix();
     return true;
    }
-   jet.update(game.status==='playing'?dt:0,inFlight&&a.t>4.5&&a.t<14.6);
+   jet.update(game.status==='playing'?dt:0,inFlight&&flightClock(a)>4.5&&flightClock(a)<14.6);
    hero.root.visible=!inFlight;
-   const walking=a.phase!=='gate';
+   const walking=a.phase==='boarding'||a.phase==='landed';
+   if(a.custody&&!inFlight){
+    const atJFK=a.phase==='gate'||a.phase==='boarding';
+    const x=atJFK?min(-.9,p.x+1.35):min(-.92,p.x+1.25);
+    const h=.05+1.4*clamp((x+4.66)/3.27,0,1);
+    companion(prisoner,x,h,p.z,atJFK?PI/2:-PI/2,walking);
+    if(a.phase==='handover')companion(officer,-7.1,.05,p.z-.6,PI/2,false);
+   }
    hero.pose(walking?'walk':'idle',0,game.time,walking?1.9:0);
    if(!inFlight){
     camera.position.set(-12*zoom,3.35,pos.z+2.4*zoom);
     camera.lookAt(-2.5,1.92,pos.z-5.4);camera.fov=wide?54:62;
+    if(a.phase==='handover'){
+     camera.position.set(-6.4,1.76,-529.5+4.1*zoom);camera.lookAt(-5.8,1.1,-529.55);
+    }
    }else{
     const blend=smooth(a.t/3);
     camera.position.set((-15-3*sin(a.t*.5))*zoom,pos.y+5+6*blend,pos.z+(6+20*blend)*zoom);
@@ -281,11 +357,23 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
     else if(!v)hint='V  ·  504     B  ·  Bike     G  ·  Land Cruiser';
     break;
    case 'airport':
+    const tracing=a.intl&&a.phase==='flight'&&!insideCabin(a);
+    $('airTrack').hidden=!tracing;
+    if(tracing&&$('routeJet').style){
+     write('routeFrom',a.place.code);write('routeTo',a.to.code);
+     $('routeJet').style.width=clamp(a.t/32*100,0,100)+'%';
+    }
     label=a.carrier+'   /   '+a.place.code+' → '+a.to.code;
     name=a.place.name+' to '+a.to.name;
-    if(a.phase==='gate'){task='Your flight is ready.';press='E  ·  Board '+a.carrier;}
+    if(a.phase==='handover'){
+     name='Nairobi  /  Arrivals';task='Inspector General · Transfer Silas to the waiting officer.';press='E  ·  Hand over suspect';
+    }else if(a.phase==='gate'){
+     task=a.intl?(a.custody?'Escort Silas back to Nairobi.':'Inspector General · Bring Silas Ndero back to Kenya.'):'Your flight is ready.';
+     press='E  ·  Board '+a.carrier+(a.intl?' to '+a.to.name:'');
+    }
     else if(a.phase==='boarding')task='Boarding';
     else if(a.phase==='landed')task='Welcome to '+a.to.name;
+    else if(overOcean(a))task='Atlantic crossing  ·  '+Math.round(a.t/32*100)+'%  /  '+(a.custody?'In custody':'En route to JFK');
     else task=insideCabin(a)?'In flight  ·  Whisky on the rocks':a.t<4.9?'Takeoff':a.t<14.2?'In flight':'Landing';
     break;
    case 'road':{
@@ -304,6 +392,13 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
      name=a.job.rival;task=a.place.name+'  ·  '+(!g.hp?'Hand over to police':bounty?'Locate and subdue':'Defeat the rival')+'  ·  '+Math.ceil(dist(g,p))+' m';
      if(!g.hp&&bounty&&!v&&dist(g,p)<3.7)press='E  ·  Hand over to police';
      if(!g.hp&&bounty&&!press)hint='Approach on foot for handover';
+     if(a.intl){
+      label='Inspector General  /  '+cash(international.reward);
+      const distance=dist(g,p);
+      task='Manhattan · Approach the fugitive on foot · '+Math.ceil(distance)+' m';
+      if(!v&&distance<3.7&&game.sight(p,g))press='E  ·  Arrest and escort to JFK';
+      if(v)hint='Stop and get out to make the arrest';
+     }
     }else if(job)task='Open case · '+job.town+' / '+job.rival;
     break;
   }

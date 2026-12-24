@@ -204,3 +204,37 @@ test('Manual SUV leaves the parking space at the house and in practice without h
   assert.equal(g.riding.gear,1);assert.equal(events.some(e=>e.type==='collision'),false);
  }
 });
+
+test('Inspector General case needs two flights, arrest in Manhattan and a single Nairobi handover',()=>{
+ const {game:g,travel:t,until,sceneCheck,camera}=setup(),b=t.business;
+ assert.equal(b.progressNY('handover'),false);
+ assert.ok(b.accept('ny'));assert.equal(g.area.phase,'gate');assert.equal(g.area.to.code,'JFK');
+ for(const leg of ['outbound','return']){
+  assert.equal(b.stageNY(),leg);assert.equal(b.balance(),24000);
+  assert.equal(g.area.custody,leg==='return');
+  g.action('interact');
+  until(()=>g.area.phase==='flight'&&g.area.t>8,{},14);
+  t.drawSpecial(.016);sceneCheck();
+  assert.equal(document.body.dataset.trip,'cabin');
+  until(()=>g.area.t>21,{},17);
+  t.drawSpecial(.016);sceneCheck();
+  assert.ok(camera.position.y>=50);
+  assert.equal(g.area.phase,'flight');assert.equal(b.balance(),24000);
+  until(()=>g.area.phase==='landed',{},15);
+  t.drawSpecial(.016);sceneCheck();
+  if(leg==='outbound'){
+   until(()=>g.area.kind==='town',{},4);sceneCheck();
+   assert.equal(g.area.place.code,'JFK');assert.equal(b.stageNY(),'search');
+   assert.equal(g.guards.length,1);
+   g.action('interact');assert.equal(b.stageNY(),'search','no distant arrests');
+   until(()=>dist(g.hero,g.guards[0])<2.75,gas,10);
+   g.action('interact');assert.equal(g.area.phase,'gate');assert.equal(g.area.to.code,'NBO');
+  }else{
+   until(()=>g.area.phase==='handover',{},4);
+   assert.equal(b.balance(),24000);t.drawSpecial(.016);sceneCheck();
+   g.action('interact');assert.equal(b.balance(),274000);
+   assert.equal(g.area.place.code,'NBO');assert.equal(b.stageNY(),null);
+   assert.equal(b.progressNY('handover'),false);assert.equal(b.balance(),274000);
+  }
+ }
+});
