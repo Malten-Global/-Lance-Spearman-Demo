@@ -9,7 +9,7 @@ class LANCESPEARMAN_API ASpearmanGuard : public AActor {
  GENERATED_BODY()
 public:
  ASpearmanGuard();
- void ReceivePunch();
+ void ReceiveStrike(int32 Damage);
  bool IsDefeated() const { return HitsRemaining <= 0; }
  virtual void BeginPlay() override;
  virtual void Tick(float DeltaSeconds) override;
@@ -24,4 +24,8 @@ private:
  FVector Origin;
  bool bGoingOut=true;
  float AlertCooldown=0.f;
+ float WindupEndsAt=0.f;
+ float NextAttackAt=0.f;
+ float StaggerUntil=0.f;
+ bool bWindingUp=false;
 };

@@ -1,4 +1,5 @@
 #include "SpearmanHUD.h"
+#include "SpearmanCharacter.h"
 #include "SpearmanObjective.h"
 #include "SpearmanGuard.h"
 #include "Engine/Canvas.h"
@@ -14,11 +15,21 @@ void ASpearmanHUD::DrawHUD()
  APawn* Player = PlayerOwner->GetPawn();
  if (!Player) return;
 
- DrawRect(FLinearColor(0.02f, 0.03f, 0.05f, 0.85f), 16.f, 16.f, 460.f, 176.f);
+ DrawRect(FLinearColor(0.02f, 0.03f, 0.05f, 0.85f), 16.f, 16.f, 520.f, 250.f);
  DrawText(TEXT("NAIROBI - ARRIVAL AT THE MARKET"), FLinearColor::Yellow, 28.f, 26.f);
  DrawText(TEXT("R / controller Menu: Restart"), FLinearColor::White, 28.f, 110.f);
  DrawText(TEXT("P / controller View: Pause or resume"), FLinearColor::White, 28.f, 136.f);
- DrawText(TEXT("Left mouse / controller B: Punch"), FLinearColor::White, 28.f, 162.f);
+ DrawText(TEXT("LMB / B: Punch | F / Y: Kick"), FLinearColor::White, 28.f, 162.f);
+ DrawText(TEXT("RMB / LT: Block | Ctrl / RB: Dodge"), FLinearColor::White, 28.f, 188.f);
+ const ASpearmanCharacter* Lance=Cast<ASpearmanCharacter>(Player);
+ if(Lance) {
+  const TCHAR* State=Lance->IsDown() ? TEXT("DOWN") : Lance->IsDodging() ? TEXT("DODGE") : Lance->IsBlocking() ? TEXT("BLOCK") : TEXT("READY");
+  DrawText(FString::Printf(TEXT("Health: %d / 100   %s"),Lance->GetHealth(),State),FLinearColor::Yellow,28.f,214.f);
+  if(Lance->IsDown()) {
+   DrawText(TEXT("MISSION FAILED - press R / Menu to restart"),FLinearColor::Red,28.f,54.f);
+   return;
+  }
+ }
  if (UGameplayStatics::IsGamePaused(this)) {
   DrawText(TEXT("MISSION PAUSED"), FLinearColor::Yellow, 28.f, 54.f);
   DrawText(TEXT("Resume here or restart the mission with R / Menu"), FLinearColor::White, 28.f, 82.f);
@@ -37,7 +48,7 @@ void ASpearmanHUD::DrawHUD()
   if (!Objective->HasPackage() && GuardsRemaining > 0) {
    DrawText(FString::Printf(TEXT("Defeat the market guards: %d remaining"), GuardsRemaining),
     FLinearColor::Yellow, 28.f, 54.f);
-   DrawText(TEXT("Face a guard and punch at close range."), FLinearColor::White, 28.f, 82.f);
+   DrawText(TEXT("Aim at a guard; punch or kick, block or dodge."), FLinearColor::White, 28.f, 82.f);
    break;
   }
   const FString Task = Objective->HasPackage()
