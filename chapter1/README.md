@@ -28,7 +28,7 @@ The assignment, fugitive and payout are fictional. The scenery and flight times 
 
 ## USA jobs
 
-Choose **USA jobs** on the title screen or in Travel & jobs. Search by city, two-letter state, district or destination code. Start in Baltimore with **Harbor watch**. Each of the 158 destinations has rotating fictional police calls. A transfer to the New York hub is included. Press **E** at JFK to board Delta. The flights, firearm license, locations and cases are fictionalized for play. Most streets share regional scenery with local signs and selected landmarks.
+Choose **USA jobs** on the title screen or in Travel & jobs. Search by city, two-letter state, district or destination code. Start in Baltimore with **Harbor watch**. Each of the 164 destinations has rotating fictional police calls. A transfer to the New York hub is included. Press **E** at JFK to board Delta for 163 destinations. The New York patrol starts on foot in Manhattan. The flights, firearm license, locations and cases are fictionalized for play. Most streets share regional scenery with local signs and selected landmarks.
 
 Walk toward the suspect. Press **U** to use the licensed sidearm while on foot on a USA patrol. Aim assistance selects a visible suspect ahead within 18 game metres. The first shot disarms the attacker. Use **J** and **F** to fight, **Q** to dodge, or fire again to subdue. **I** reloads the eight-round magazine. On a controller use RT and D-pad down. On mobile use Shoot and Reload. The sidearm stays off the aircraft and is unavailable outside the patrol.
 

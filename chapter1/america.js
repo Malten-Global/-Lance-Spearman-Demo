@@ -156,12 +156,18 @@ Fargo|ND|FAR|Broadway|metro
 Sioux Falls|SD|FSD|Falls Park|hills
 Anchorage|AK|ANC|Fourth Avenue|hills
 Honolulu|HI|HNL|Waikiki|coast
-San Juan|PR|SJU|Old San Juan|harbor`;
+San Juan|PR|SJU|Old San Juan|harbor
+North Las Vegas|NV|LAS|City Hall Plaza|desert
+Port St. Lucie|FL|PBI|Riverwalk|coast
+Garland|TX|DFW|Downtown Square|metro
+Frisco|TX|DFW|Rail District|south
+McKinney|TX|DFW|Historic Square|south
+New York|NY|NYC|34th Street|metro`;
 
 // Rotating fictional calls. Preserve established case identifiers in future updates.
 export const cities=rows.split('\n').map((line,i)=>{
  const [name,state,code,district,zone]=line.split('|');
- return Object.freeze({id:100+i,key:state+'-'+name.toLowerCase().replace(/[^a-z]+/g,'-'),name,state,code,district,zone,county:district});
+ return Object.freeze({id:100+i,key:state+'-'+name.toLowerCase().replace(/[^a-z]+/g,'-'),name,state,code,district,zone,county:district,local:code==='NYC'});
 });
 const registry=new Map(cities.map(p=>[p.key,p]));
 export const cityByKey=key=>registry.get(key);

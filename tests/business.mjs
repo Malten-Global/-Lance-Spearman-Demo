@@ -145,10 +145,10 @@ test('International case saves checkpoints without overwriting domestic assignme
 });
 
 import {cities} from '../chapter1/america.js';
-test('All 158 destinations rotate calls, preserve international work and pay once per handover',()=>{
+test('All 164 destinations rotate calls, preserve international work and pay once per handover',()=>{
  const {app,reload}=fixture();
- assert.equal(cities.length,158);
- assert.equal(new Set(cities.map(p=>p.key)).size,158);
+ assert.equal(cities.length,164);
+ assert.equal(new Set(cities.map(p=>p.key)).size,164);
  assert.equal(new Set(cities.map(p=>p.state)).size,52);
  assert.equal(app.acceptUS('missing'),false);
  assert.ok(app.accept('ny'));assert.ok(app.accept('b1'));

@@ -265,3 +265,20 @@ test('Delta Baltimore rescue, payment on handover, flight back to JFK and next c
  g.action('interact');assert.ok(t.atlas.visible);select('usCity','IL-chicago');click('usAccept');
  assert.equal(g.area.to.code,'ORD');assert.equal(g.area.carrier,'Delta');
 });
+
+test('Manhattan local patrol needs no flight and preserves the Inspector General case',()=>{
+ const {game:g,travel:t,until,click,tick}=setup(),b=t.business;
+ b.accept('ny');b.progressNY('outbound');
+ b.acceptUS('NY-new-york');assert.equal(g.area.kind,'town');assert.ok(g.area.us);
+ const v=g.guards[0];tick();assert.equal(v.mode,'assault');
+ until(()=>dist(g.hero,v)<2.06,gas);
+ for(let i=0;i<3&&v.hp;i++){
+  g.action('kick');until(()=>!g.hero.cd&&g.hero.mode==='idle',{},2);
+  if(v.hp)until(()=>dist(g.hero,v)<2.06,gas);
+ }
+ assert.equal(v.hp,0);assert.equal(g.hero.ammo,8);
+ until(()=>dist(g.hero,v)<3,gas);g.action('interact');
+ assert.equal(g.area.hub,true);assert.equal(b.stageNY(),'search');
+ assert.equal(b.usCase().index,1);assert.ok(b.balance()>24000);
+ b.accept('ny');assert.equal(g.area.job.id,'ny');assert.ok(!g.hero.armed);
+});

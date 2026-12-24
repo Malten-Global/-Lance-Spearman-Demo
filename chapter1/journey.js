@@ -109,9 +109,12 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
   gate(base,ny,'KQ');
  }
  function patrol(job){
-  if(job.stage===1)return gate(ny,job.place,'Delta',job);
-  begin({kind:'town',place:job.place,blocks:townLots,job,us:true,bounds:34});
-  add(uscity(job.place));
+  if(job.stage===1){
+   if(!job.place.local)return gate(ny,job.place,'Delta',job);
+   business.advanceUS(job,1);job=business.usCase(job.id);
+  }
+  begin({kind:'town',place:job.place,blocks:job.place.local?[...townLots,...nyLots]:townLots,job,us:true,bounds:34});
+  add(job.place.local?manhattan():uscity(job.place));
   const g=makeFighter(job.x,job.z,job.boss),side=job.x<0?-1:1;
   g.identity=job.rival;g.hp=g.max=4;g.armed=true;
   g.victim={x:g.x+side*1.28,z:g.z,side};
@@ -202,7 +205,8 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
   if(a.us){
    const g=game.guards[0],job=a.job;
    if(g?.hp===0&&dist(game.hero,g)<3.7&&game.sight(game.hero,g)&&business.advanceUS(job,3)){
-    gate(job.place,ny,'Delta');toast('Handover complete  /  +'+cash(job.reward),5);
+    if(job.place.local)atJFK();else gate(job.place,ny,'Delta');
+    toast('Handover complete  /  +'+cash(job.reward),5);
    }else toast(g.hp?'Stop the assault first.':'Approach the suspect to transfer custody.');
    return true;
   }
@@ -331,7 +335,7 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
    }
    if(!g.hp){
     const u=smooth(g.dead/1.3);
-    companion(officer,g.x-person.side*(4.6-3.3*u),0,g.z-.5,person.side*PI/2,u<1);
+    companion(officer,g.x-person.side*(4.6-2.74*u),0,g.z-.5,person.side*PI/2,u<1);
    }
   }
   if(a?.kind!=='airport'&&a?.kind!=='lounge')return false;
@@ -459,7 +463,7 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
      name=a.place.district+' · '+a.job.title;
      task=!g.hp?'Civilian safe · Hand over the suspect':g.armed?'Stop the armed attacker · Protect the civilian':'Disarmed · Subdue the attacker';
      if(!g.hp&&near)press='E  ·  Hand over to police';
-     if(!v)hint=!g.hp?'Approach the suspect on foot':d>18?'Move toward the attacker':g.mode==='aim'?'Dodge incoming fire':game.sidearmTarget()?'U  Shoot   /   J  Punch    F  Kick':'Face the attacker';
+     if(!v)hint=!g.hp?'Approach the suspect on foot':d>18?'Move toward the attacker':g.mode==='aim'?'Dodge incoming fire':game.sidearmTarget()?(typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches?'Tap Shoot or move closer to fight':'U  Shoot   /   J  Punch    F  Kick'):'Face the attacker';
      break;
     }
     name=a.place.name;task='Explore on foot or by vehicle. Use T for more routes.';

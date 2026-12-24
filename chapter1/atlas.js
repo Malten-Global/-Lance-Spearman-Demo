@@ -55,22 +55,24 @@ export function setupAtlas({game,controls,sound,business,where,depart,gate,home,
   const job=business.usCase(city.value);
   $('usAccept').disabled=!job;
   const p=job?.place;
+  $('usCarrier').textContent=p?.local?'Local':'Delta';
   $('usCode').textContent=p?.code||'—';
   $('usClient').textContent=job?.client||'No match';
   $('usLocation').textContent=job?p.district+' · '+p.name+', '+p.state:'';
   $('usTitle').textContent=job?.title||'Try another city';
   $('usFee').textContent=job?money(job.reward):'';
   $('usBrief').textContent=job?job.stage===3?'The suspect is down. Complete the police handover to collect the reward.':job.brief+' Stop the assault and hand the suspect to police.':'';
-  $('usAccept').textContent=['Go to JFK','Board at JFK','Resume patrol','Resume handover'][job?.stage||0];
+  $('usAccept').textContent=p?.local&&job.stage<=1?'Start patrol':['Go to JFK','Board at JFK','Resume patrol','Resume handover'][job?.stage||0];
   $('usSummary').textContent=(job?.index?job.index+' closed here · ':'')+'Fictional routes, license and cases';
  }
  function filterUS(key){
   const q=search.value.trim().toLowerCase();
-  const list=sorted.filter(p=>[p.name,p.state,p.code,p.district,p.name+', '+p.state].some(x=>x.toLowerCase().includes(q)));
+  const byCode=sorted.filter(p=>p.code.toLowerCase()===q||p.state.toLowerCase()===q);
+  const list=byCode.length?byCode:sorted.filter(p=>[p.name,p.district,p.name+', '+p.state].some(x=>x.toLowerCase().includes(q)));
   const preferred=list.find(p=>p.key===key)||list.find(p=>p.name.toLowerCase()===q)||list[0];
   city.replaceChildren(...list.map(p=>new Option(p.name+', '+p.state+'   ·   '+p.code,p.key)));
   city.value=preferred?.key||'';
-  $('usCount').textContent='Destinations  /  '+list.length+' cities';
+  $('usCount').textContent='Destinations  /  '+list.length+(list.length===1?' city':' cities');
   dispatchCard();
  }
  function showUS(){

@@ -234,6 +234,16 @@ export function createSound(game,button){
    if(active&&ctx?.state==='running')flightMix(game.area);
    return;
   }
+  const suspect=game.area?.us&&game.guards[0];
+  if(active&&suspect?.mode==='assault'){
+   // Distant impacts follow the witness flinch, once per attack cycle.
+   const phase=suspect.t/suspect.duration;
+   if(phase<.25)suspect.foleyPlayed=false;
+   if(phase>=.42&&phase<.6&&!suspect.foleyPlayed){
+    suspect.foleyPlayed=true;
+    shot('jab',.12,.94,.06);
+   }
+  }
   const v=game.riding;
   if(!active||!v||ctx?.state!=='running'){if(motor)stopMotor();return;}
   if(motor?.kind!==v.kind){stopMotor();motor={kind:v.kind};}

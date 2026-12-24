@@ -205,10 +205,11 @@ function follow(){
  const focus=game.riding||game.hero,wide=camera.aspect>.88;
  const a=game.cam,h=game.riding?.manual?1.85:game.riding?1.55:game.area?.kind==='home'?1.68:1.24;
  const atHome=game.area?.kind==='home';
- const d=game.riding?.manual?(wide?7.8:9.4):game.riding?(wide?6.55:8.2):atHome?(wide?9.05:10.5):wide?3.86:5;
+ const armed=game.area?.us&&!game.riding;
+ const d=game.riding?.manual?(wide?7.8:9.4):game.riding?(wide?6.55:8.2):atHome?(wide?9.05:10.5):armed?(wide?2.46:3.58):wide?3.86:5;
  const tilt=(game.riding?.255:atHome?.081:.216)+pitch;
  const cosA=cos(a),sinA=sin(a);
- const offset=game.riding?0:wide?.66:.095;
+ const offset=game.riding?0:armed?(wide?1.36:.55):wide?.66:.095;
  const cx=focus.x+cosA*offset,cz=focus.z+sinA*offset;
  let r=d;
  for(let l=.4;l<=d;l+=.2){
@@ -217,7 +218,8 @@ function follow(){
  }
  const shake=game.impact*.31;
  camera.position.set(cx-sinA*r+sin(game.time*203)*shake,h+Math.tan(tilt)*r+.13+shake,cz+cosA*r);
- camera.lookAt(cx+sinA*1.7,h+.12,cz-cosA*1.7);
+ const converge=armed?offset*.34:0;
+ camera.lookAt(cx+sinA*1.7-cosA*converge,h+.12,cz-cosA*1.7-sinA*converge);
  camera.fov=(wide?59:68)+(game.riding?min(10,abs(focus.speed)*.44):0);
  camera.updateProjectionMatrix();
 }
@@ -227,9 +229,10 @@ function figure(item,o){
  const onPatrol=game.area?.us;
  const foe=o.mode==='assault'?o.victim:o===game.hero?game.target(3.2):game.hero;
  const range=foe?dist(o,foe):Infinity;
- place(item,o.x,o.z,o.a,o.y+curb);
+ const aim=onPatrol&&o===game.hero&&o.mode==='idle'&&!o.reload&&game.sidearmTarget();
+ place(item,o.x,o.z,aim?angle(o,aim):o.a,o.y+curb);
  item.pose(o.mode,clamp(o.t/o.duration,0,1),game.time,o.speed,range);
- if(onPatrol)item.sidearm(!!o.armed&&!!o.hp,o.mode==='aim'||o.mode==='shoot',o.shot>.14,!!o.reload);
+ if(onPatrol)item.sidearm(!!o.armed&&!!o.hp,!!aim||o.mode==='aim'||o.mode==='shoot',o.shot>.14,!!o.reload);
 }
 function world(dt){
  for(const g of [...guards,boss,contact,...footprints])visible(g,false);
