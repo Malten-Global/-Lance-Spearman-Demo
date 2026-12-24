@@ -1,5 +1,5 @@
 import * as THREE from './three.module.js';
-import {actor} from './actors.js?v=050';
+import {actor} from './actors.js?v=051';
 import {vehicle} from './vehicles.js?v=051';
 import {makeCity} from './city.js?v=050';
 import {newGame,missions,vehicles,clamp,dist,angle,turn} from './simulation.js?v=051';

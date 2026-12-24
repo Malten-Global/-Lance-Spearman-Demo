@@ -1,3 +1,5 @@
+import {cabin} from './cabin.js?v=051';
+import {insideCabin,CABIN_START,CABIN_SECONDS,FLIGHT_SECONDS} from './flight-timing.js?v=051';
 import {advance} from './transmission.js?v=051';
 import * as T from './three.module.js';
 import {stop,route,nextStop,centre} from './routes.js?v=050';
@@ -26,7 +28,7 @@ const write=(id,str)=>{if($(id).textContent!==str)$(id).textContent=str;};
 export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,cars,camera,rideUI}){
  const region=new T.Group();
  scene.add(region);
- let jet,ramp,air,action=null,disposeList=[],retainedGear=null;
+ let jet,ramp,air,seats,departureView,arrivalView,action=null,disposeList=[],retainedGear=null;
  const where=()=>game.area?.place||base;
  const focus=()=>$('view').focus({preventScroll:true});
  const storage={getItem:key=>localStorage.getItem(key),setItem:(key,v)=>localStorage.setItem(key,v)};
@@ -44,7 +46,9 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
    }
   });
   for(const resource of [...textures,...geometries,...materials])resource.dispose();
-  region.clear();disposeList=[];jet=ramp=air=action=null;
+  if(seats)scene.remove(seats.root);
+  region.visible=true;region.clear();disposeList=[];
+  seats=jet=ramp=air=departureView=arrivalView=action=null;
   cbd.visible=true;document.body.dataset.trip='';$('usePlace').hidden=true;
  }
  function add(obj){region.add(obj);disposeList.push(obj);}
@@ -123,7 +127,9 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
  function gate(place,to,carrier){
   air={kind:'airport',place,to,carrier,bounds:700,blocks:[],phase:'gate',t:0};
   const a=air;begin(a);air=a;
-  add(natural(to));ramp=airport(place,carrier,to);jet=aircraft(carrier);
+  departureView=natural(place);add(departureView);
+  seats=cabin(carrier);scene.add(seats.root);seats.root.visible=false;disposeList.push(seats.root);
+  ramp=airport(place,carrier,to);jet=aircraft(carrier);
   add(ramp.root);add(jet.root);
   Object.assign(game.hero,{x:-5.8,z:-7.5,a:PI/2});hud();
  }
@@ -161,7 +167,10 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
    p.x=-5.8+4.95*u;p.y=.05+1.4*clamp((u-.23)/.66,0,1);
    if(u>=1){a.phase='flight';a.t=0;ramp.stairs.visible=false;}
   }else if(a.phase==='flight'){
-   const f=clamp(a.t/14,0,1),travel=smooth(f);
+   const f=clamp(a.t/FLIGHT_SECONDS,0,1),travel=smooth(f);
+   if(insideCabin(a)&&!arrivalView){
+    departureView.visible=false;arrivalView=natural(a.to);add(arrivalView);
+   }
    const lift=smooth((f-.15)/.24)*(1-smooth((f-.64)/.22));
    jet.root.position.set(0,34*lift,-522*travel);
    jet.root.rotation.set(.16*sin(2*PI*f)*lift,0,.12*sin(f*PI*3)*lift);
@@ -223,7 +232,18 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
   }else{
    const inFlight=a.phase==='flight',pos=jet.root.position;
    const wide=camera.aspect>.86,zoom=wide?1:1.5;
-   jet.update(game.status==='playing'?dt:0,inFlight&&a.t>3.2&&a.t<10);
+   const interior=insideCabin(a);
+   seats.root.visible=interior;region.visible=!interior;
+   const mode=interior?'cabin':'special';
+   if(document.body.dataset.trip!==mode)document.body.dataset.trip=mode;
+   if(interior){
+    const elapsed=a.t-CABIN_START;
+    hero.root.position.set(0,0,0);hero.root.rotation.y=0;
+    hero.pose('sip',elapsed/CABIN_SECONDS,game.time,0);
+    seats.update(elapsed,camera);camera.updateProjectionMatrix();
+    return true;
+   }
+   jet.update(game.status==='playing'?dt:0,inFlight&&a.t>4.5&&a.t<14.6);
    hero.root.visible=!inFlight;
    const walking=a.phase!=='gate';
    hero.pose(walking?'walk':'idle',0,game.time,walking?1.9:0);
@@ -266,7 +286,7 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
     if(a.phase==='gate'){task='Your flight is ready.';press='E  ·  Board '+a.carrier;}
     else if(a.phase==='boarding')task='Boarding';
     else if(a.phase==='landed')task='Welcome to '+a.to.name;
-    else task=a.t<3.6?'Takeoff':a.t<9.7?'In flight':'Landing';
+    else task=insideCabin(a)?'In flight  ·  Whisky on the rocks':a.t<4.9?'Takeoff':a.t<14.2?'In flight':'Landing';
     break;
    case 'road':{
     const left=clamp((520+p.z)/520,0,1);
@@ -291,5 +311,5 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
   if(hint||a.kind==='airport'||a.kind==='lounge')write('prompt',hint);
   $('usePlace').hidden=!press;if(press)write('usePlace',press);
  }
- return {atlas,reset,step,drawSpecial,hud,frame,restart,where,business,focus:()=>jet?.root.position||game.hero};
+ return {atlas,reset,step,drawSpecial,hud,frame,restart,where,business,focus:()=>seats?.root.visible?hero.root.position:jet?.root.position||game.hero};
 }

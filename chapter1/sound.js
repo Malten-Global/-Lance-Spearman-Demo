@@ -1,6 +1,8 @@
+import {insideCabin,CABIN_START,CABIN_SECONDS,FLIGHT_SECONDS} from './flight-timing.js?v=051';
 // Only play the recorded foley shipped with the game. No live audio service.
 const names = ['swish','jab','cross','sweep','kick','block','fall','scuff',
- 'door','stand','sedan','bike','power','rumble','tires','brake','bump'];
+ 'door','stand','sedan','bike','power','rumble','tires','brake','bump',
+ 'jet','cabin','chime','wheels','ice'];
 const unit=n=>Math.max(0,Math.min(1,n));
 
 // The tachometer, road physics and engine loops share one gearbox.
@@ -21,7 +23,7 @@ export function motorMix(v,throttle){
 export function createSound(game,button){
  const Audio=window.AudioContext||window.webkitAudioContext;
  let ctx,master,bus,unavailable=!Audio,enabled=true,active=false;
- let motor=null,braked=false,brakeTime=-5,epoch=0;
+ let flight=null,motor=null,braked=false,brakeTime=-5,epoch=0;
  const buffers=new Map(), loading=new Map(), missing=new Set(), playing=new Set();
  try{enabled=localStorage.getItem('lance-sfx')!=='off';}catch{}
  function display(){
@@ -133,7 +135,7 @@ export function createSound(game,button){
   motor=null;braked=false;
  }
  function silence(){
-  epoch++;stopMotor();
+  epoch++;stopMotor();flight=null;
   for(const h of playing)stop(h);
  }
  function shot(name,gain,rate=1,pan=0,delay=0){
@@ -196,12 +198,40 @@ export function createSound(game,button){
    layer.amount=target.gain;
   }
  }
+ function flightMix(a){
+  if(!flight)flight={};
+  const t=a.t,air=a.phase==='flight',inside=insideCabin(a);
+  const takeoff=air?unit(.21+t/2.9)*unit((FLIGHT_SECONDS-t)/3):0;
+  const turboprop=a.carrier==='Jambojet';
+  function ambient(name,amount,rate){
+   if(!flight[name])flight[name]=voice(name,0,rate,true);
+   const h=flight[name];if(!h)return;
+   if(h.amount!==amount){h.gain.gain.setTargetAtTime(amount,ctx.currentTime,.105);h.amount=amount;}
+   if(h.rate!==rate){h.source.playbackRate.setTargetAtTime(rate,ctx.currentTime,.1);h.rate=rate;}
+  }
+  ambient('jet',inside?.028:.195+takeoff*.5,(.68+.44*takeoff)*(turboprop?.85:1));
+  ambient('cabin',inside?.58:.029,turboprop?.88:1);
+  // Play each one-shot on the simulation clock. The flags survive pause and mute.
+  if(a.phase==='boarding'&&!a.chimed&&t>.2){
+   a.chimed=true;if(t<1.6)shot('chime',.45);
+  }
+  if(air&&!a.glassHeard&&t>CABIN_START+CABIN_SECONDS*.315){
+   a.glassHeard=true;if(t<CABIN_START+CABIN_SECONDS*.42)shot('ice',.68,1,.15);
+  }
+  if(air&&!a.touchdown&&t>=FLIGHT_SECONDS*.86){
+   a.touchdown=true;if(t<FLIGHT_SECONDS*.90)shot('wheels',.88);
+  }
+ }
  function tick(throttle){
   if(game.status==='victory'||game.status==='down'||game.status==='complete'){
    // Let a final blow and the delayed landing finish under the result card.
    stopMotor();return;
   }
   mix();
+  if(game.area?.kind==='airport'){
+   if(active&&ctx?.state==='running')flightMix(game.area);
+   return;
+  }
   const v=game.riding;
   if(!active||!v||ctx?.state!=='running'){if(motor)stopMotor();return;}
   if(motor?.kind!==v.kind){stopMotor();motor={kind:v.kind};}

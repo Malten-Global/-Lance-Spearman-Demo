@@ -13,14 +13,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [browser, travel, gears]
+        suite: [browser, travel, gears, flight]
     name: Test ${{ matrix.suite }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
       - name: Check combat, vehicles and seven mission routes
-        run: node tests/transmission.mjs && node tests/game.mjs && node tests/business.mjs && node tests/actors.mjs && node tests/trips.mjs
+        run: node tests/transmission.mjs && node tests/game.mjs && node tests/business.mjs && node tests/actors.mjs && node tests/sip.mjs && node tests/trips.mjs
       - name: Prepare Chrome
         run: |
           google-chrome --version
@@ -59,7 +59,7 @@ jobs:
       - name: Preview public game frames
         if: always() && github.ref_name == 'browser-nairobi-controls'
         run: |
-          for frame in title play mobile sedan bike atlas home road gate flight jobs landcruiser stick; do
+          for frame in title play mobile sedan bike atlas home road gate flight jobs landcruiser stick sip cabin; do
             if test -f "$frame.jpg"; then
               base64 -w 3800 "$frame.jpg" | sed "s|^|PREVIEW-$frame |"
             fi

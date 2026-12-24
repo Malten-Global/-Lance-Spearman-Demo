@@ -26,7 +26,9 @@ Select **Practice** or **Start mission** with a click or tap to enable sound. Th
 
 A missed swing makes a swish. A hit adds a thud, blocks have a softer impact, and a knockout adds a fall. Both vehicles have separate idle and driving loops. Accelerating raises the revs, shifting drops the pitch, and the tires get louder with speed. Hold Space at speed to hear a skid.
 
-The 17 mono WAV clips in `audio/` are original effects made with Sound for this demo. They were trimmed, layered and leveled, with matched crossfades on engine and tire loops. All sounds are served locally with the game.
+A boarding chime starts the flight. The aircraft engines fade into cabin ambience while Lance takes a sip of whisky at his window seat. The exterior sound returns on approach, followed by the wheels touching down.
+
+The 22 mono WAV clips in `audio/` are original effects made with Sound for this demo. They were trimmed, layered and leveled, with matched crossfades on engine and tire loops. All sounds are served locally with the game.
 
 ## Controls
 
@@ -70,6 +72,6 @@ The next mission saves to browser storage when available. Restart retries the cu
 
 Run `python3 -m http.server 8123 --directory chapter1` from the repository root and open http://localhost:8123/. Three.js r160 and the fonts are served with the project. Their licenses are included here.
 
-Run `node tests/transmission.mjs`, `node tests/game.mjs`, `node tests/business.mjs`, `node tests/actors.mjs` and `node tests/trips.mjs` for simulation tests. With Chrome, playwright-core 1.56.1 and the local server running, use `node tests/browser.mjs`, `node tests/gears.mjs` and `node tests/travel.mjs` to exercise the actual rendered page. Set CHROME_PATH if needed. The controller test injects virtual input into the browser Gamepad API. Real controller and handset testing remain separate.
+Run `node tests/sip.mjs`, `node tests/transmission.mjs`, `node tests/game.mjs`, `node tests/business.mjs`, `node tests/actors.mjs` and `node tests/trips.mjs` for simulation tests. With Chrome, playwright-core 1.56.1 and the local server running, use `node tests/flight.mjs`, `node tests/browser.mjs`, `node tests/gears.mjs` and `node tests/travel.mjs` to exercise the actual rendered page. Set CHROME_PATH if needed. The controller test injects virtual input into the browser Gamepad API. Real controller and handset testing remain separate.
 
 The repository homepage redirects to the stable `/chapter1/` address. The previous Shadows of Africa prototype is preserved unchanged at `prototype.html`. The branch-based Pages build publishes on push. The manual deployment workflow uses the same URL layout.

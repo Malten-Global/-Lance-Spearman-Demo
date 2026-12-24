@@ -115,10 +115,16 @@ for(const [airline,destination] of [['KQ','Kisumu'],['Jambojet','Malindi']]){
   assert.match(ui('chapter').textContent,new RegExp(airline));
   assert.ok(ui('mname').textContent.includes(destination));
   g.action('interact');assert.equal(g.area.phase,'boarding');
-  until(()=>g.area.phase==='flight'&&g.area.t>6,{},12);
+  until(()=>g.area.phase==='flight'&&g.area.t>5.7,{},12);
   t.drawSpecial(.016);sceneCheck();
   assert.ok(t.focus().y>20);assert.ok(camera.position.y>20);
-  until(()=>g.area.phase==='landed',{},11);t.drawSpecial(.016);sceneCheck();
+  until(()=>g.area.phase==='flight'&&g.area.t>10,{},7);
+  t.drawSpecial(.016);sceneCheck();
+  assert.equal(document.body.dataset.trip,'cabin');
+  assert.ok(camera.position.y<3);
+  until(()=>g.area.phase==='flight'&&g.area.t>14.5,{},6);
+  t.drawSpecial(.016);sceneCheck();assert.equal(document.body.dataset.trip,'special');
+  until(()=>g.area.phase==='landed',{},8);t.drawSpecial(.016);sceneCheck();
   assert.ok(Math.abs(t.focus().z+522)<.1);
   until(()=>g.area.kind==='town',{},4);sceneCheck();
   assert.equal(t.where().name,destination);assert.equal(g.riding,null);assert.equal(g.cars.length,3);

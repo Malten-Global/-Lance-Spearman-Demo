@@ -139,3 +139,10 @@ body[data-screen=play]::after{content:'';position:absolute;pointer-events:none;i
  #prompt,#usePlace{bottom:var(--bt)}
  #speed:not([hidden])~#prompt{display:none}
 }
+
+body[data-trip=cabin] :is(#onfoot,#inCar,#stats,#stick,#speed,#prompt){display:none}
+body[data-trip=cabin] #mission{padding:8px 14px}
+body[data-trip=cabin] #mname{font-size:20px}
+@media (orientation:portrait) and (max-width:760px){
+ #speed.manual{bottom:calc(var(--bt) + clamp(122px,34vmin,175px))}
+}

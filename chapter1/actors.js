@@ -276,7 +276,7 @@ function wardrobe(kind){
       [.032,.076,.084,0,0,.95],[.057,.054,.062],[.065,.031,.038]],n,.95,fold);
     if(guard)loft(trim,[[-.216,.079,.088],[-.168,.084,.099]]);
   });
-  m.fore=piece((loft,box,face,oval)=>{
+  function sleeve(loft,box,face,oval){
     loft(suit?fabric:skin,[[-.301,.049,.053,0,0,.77],[-.291,.052,.057],
       [-.225,.05,.055],[-.174,.058,.061,0,0,.87],[-.111,.065,.074],
       [-.081,.064,.069,0,0,.86],[-.052,.07,.075],
@@ -285,6 +285,15 @@ function wardrobe(kind){
       loft(ivory,[[-.316,.046,.052],[-.288,.049,.056]]);
       for(let i=0;i<3;i++)oval(shoe,.05,-.265+i*.023,.013,.004,.008,.008);
     }else loft(lapel,[[-.052,.072,.079],[.037,.074,.081]]);
+    if(hero){
+      loft(brass,[[-.339,.044,.049],[-.318,.044,.05]]);
+      oval(0xe2b97a,.041,-.327,0,.006,.018,.018);
+    }
+  }
+  // A separate wrist permits a curved grip without a second closed fist.
+  if(hero)m.sleeve=piece(sleeve);
+  m.fore=piece((loft,box,face,oval)=>{
+    sleeve(loft,box,face,oval);
     const hand=gloves?shoe:skin;
     loft(hand,[[-.439,.039,.047],[-.42,.054,.06],[-.38,.052,.062],
       [-.35,.042,.052],[-.308,.04,.043]],n,.8);
@@ -295,10 +304,6 @@ function wardrobe(kind){
         oval(hand,-.041,y+.023,z,.018,.035,.015);
       }
       oval(tint(hand,1.1),-.049,-.378,-.024,.019,.043,.024);
-    }
-    if(hero){
-      loft(brass,[[-.339,.044,.049],[-.318,.044,.05]]);
-      oval(0xe2b97a,.041,-.327,0,.006,.018,.018);
     }
     if(guard)loft(trim,[[-.35,.048,.059],[-.314,.048,.052]]);
   });
@@ -321,11 +326,11 @@ function link(q,along,across){
   side.crossVectors(hinge,up);
   q.setFromRotationMatrix(basis.makeBasis(hinge,up,side));
 }
-function solve(parentQ,base,a,b,target,pole,isArm,foot){
+function solve(parentQ,base,a,b,target,pole,isArm,foot,grip=false){
   const l=a.position; // hip or shoulder relative to the parent
   origin.copy(l).applyQuaternion(parentQ).add(base);
   axis.subVectors(target,origin);
-  const A=-b.position.y,B=isArm?.392:.43;
+  const A=-b.position.y,B=grip?.33:isArm?.392:.43;
   const distance=Math.max(.03,Math.min(A+B-.0005,axis.length()));
   axis.normalize();
   bend.copy(pole).addScaledVector(axis,-axis.dot(pole)).normalize();
@@ -339,6 +344,80 @@ function solve(parentQ,base,a,b,target,pole,isArm,foot){
   b.quaternion.premultiply(inv.copy(shoulderQ).invert());
   a.quaternion.copy(shoulderQ).premultiply(inv.copy(parentQ).invert());
 }
+// The base is the local origin. The near rim is the pivot during a sip.
+const rimY=.115,rimZ=.05;
+function tumbler(){
+  const glass=new THREE.Group();glass.name='tumbler';
+  const crystal=(color,opacity)=>new THREE.MeshPhongMaterial({
+    color,opacity,transparent:true,depthWrite:false,specular:0xffffff,shininess:110});
+  const wall=crystal(0xbde6ee,.20),edge=crystal(0xf4ffff,.82);
+  function mesh(name,geometry,material,x=0,y=0,z=0,order=0){
+    const obj=new THREE.Mesh(geometry,material);
+    obj.name=name;obj.position.set(x,y,z);obj.renderOrder=order;
+    glass.add(obj);return obj;
+  }
+  mesh('crystal',new THREE.CylinderGeometry(.05,.048,rimY,32,1,true),wall,0,rimY/2,0,5);
+  mesh('heavy base',new THREE.CylinderGeometry(.048,.047,.014,32),crystal(0xafc7c9,.62),0,.007,0,6);
+  for(const [r,y] of [[rimZ,rimY],[.048,.013],[.047,.003]]){
+    mesh('rim',new THREE.TorusGeometry(r,.0017,7,40),edge,0,y,0,7).rotation.x=PI/2;
+  }
+  // Softbox reflections and cuts along the base of the glass.
+  const facets=sculpt((loft,box,face)=>{
+    for(let i=0;i<16;i++){
+      const a=i*PI/8;
+      const tip=(b,h)=>[.049*cos(b),h,.049*sin(b)];
+      face(0xbae0e5,tip(a-.058,.004),tip(a+.058,.004),tip(a,.029));
+    }
+    for(const a of [-1.21,-.35,1.95]){
+      const at=(b,y)=>[(.0486+.002*y/rimY)*cos(b),y,(.0486+.002*y/rimY)*sin(b)];
+      face(0xffffff,at(a-.052,.041),at(a+.013,.034),at(a+.03,.109),at(a-.044,.107));
+    }
+  },8);
+  const gleam=crystal(0xfffbf2,.67);gleam.side=THREE.DoubleSide;
+  mesh('highlights',facets,gleam,0,0,0,7);
+  const liquor=new THREE.CylinderGeometry(.046,.044,.052,36);
+  const liquid=mesh('whisky',liquor,new THREE.MeshPhongMaterial({
+    color:0xe48013,emissive:0x602603,specular:0xffbd4e,shininess:72,
+    side:THREE.DoubleSide,transparent:true,opacity:.87}),0,.04,0,2);
+  const surface=liquor.attributes.position,top=[];
+  for(let i=0;i<surface.count;i++)if(surface.getY(i)>0)top.push(i);
+  const cube=sculpt(loft=>loft(0xffffff,[[-.014,.011,.011],[-.011,.014,.014],
+    [.011,.014,.014],[.014,.011,.011]],12,.28),12);
+  const frost=crystal(0xd9f4ff,.79);
+  const ice=[mesh('ice',cube,frost,-.018,.065,.005,3),mesh('ice',cube,frost,.016,.059,-.006,3)];
+  const glove=sculpt((loft,box,face,oval)=>{
+    oval(shoe,.061,.026,.016,.024,.041,.042,14);
+    oval(shoe,.074,.019,.045,.036,.032,.036,14);
+    oval(0x302626,.03,.057,.044,.035,.013,.014,12);
+  },12);
+  mesh('grip',glove,leather);
+  const kid=new THREE.MeshPhongMaterial({color:0x302426,specular:0x241a12,shininess:33});
+  for(let i=0;i<4;i++){
+    const path=[];
+    for(let j=0;j<6;j++){
+      const a=.055-j*(.29+.021*i);
+      path.push(new THREE.Vector3(.057*cos(a),.005+i*.015+.002*j,.057*sin(a)));
+    }
+    mesh('finger',new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path),10,.0085,8),kid);
+  }
+  function pour(pitch,drank){
+    // The liquid surface stays level in world space as the wrist turns.
+    const slope=Math.tan(pitch),height=.066-.008*drank;
+    for(const i of top){
+      const level=height+surface.getZ(i)*slope;
+      surface.setY(i,Math.max(.014,Math.min(.114,level))-liquid.position.y);
+    }
+    surface.needsUpdate=true;
+    liquor.computeVertexNormals();
+    for(let i=0;i<2;i++){
+      const obj=ice[i];obj.position.z=(i?-.009:.006)+.007*slope;
+      obj.position.y=height+obj.position.z*slope-.006;
+      obj.rotation.set(-pitch*.84+(i?-.14:.19),i?.37:-.22,.12);
+    }
+  }
+  return {glass,pour};
+}
+
 export function actor(kind='hero'){
   const root=new THREE.Group(),m=wardrobe(kind);
   const shadow=blob.clone();shadow.position.y=.036;root.add(shadow);
@@ -358,8 +437,51 @@ export function actor(kind='hero'){
   const hand=new THREE.Vector3(),pole=new THREE.Vector3();
   let clock=0,lastTime=-1;
   const fighter=kind==='guard'||kind==='boss';
+  let drink=null;
+  function seated(t,time){
+    if(!drink){drink=tumbler();root.add(drink.glass);}
+    const {glass,pour}=drink;
+    glass.visible=true;shadow.visible=false;
+    const lift=smooth((t-.14)/.25)*(1-smooth((t-.60)/.26));
+    const tilt=smooth((t-.39)/.11)*(1-smooth((t-.52)/.08));
+    const swallow=pulse(t,.48,.54,.62),exhale=pulse(t,.62,.72,.85);
+    const breath=sin(time*2.4),pitch=.17*lift+.685*tilt;
+    hips.position.set(0,.53,0);hips.rotation.set(0,0,0);
+    chest.rotation.set(.078-.123*lift+.009*breath+.021*exhale,-.055*lift,0,'YXZ');
+    head.rotation.set(-.1+.05*lift+.214*tilt-.048*swallow-.09*exhale,
+      .24*(1-lift)-.03*lift,.023*sin(time*1.3),'YXZ');
+    chestQ.copy(chest.quaternion);
+    // Transform the lower lip to actor space. Move the glass in an arc,
+    // holding the rim to the moving lip throughout the tilt and swallow.
+    const lip=origin.set(0,-.074,-.125).applyQuaternion(head.quaternion).add(head.position)
+      .applyQuaternion(chestQ).add(hips.position);
+    glass.rotation.x=pitch;
+    const pivot=axis.set(0,rimY,rimZ).applyQuaternion(glass.quaternion);
+    glass.position.set(mix(.177,lip.x-pivot.x,lift),
+      mix(.724+.004*breath,lip.y-pivot.y,lift),
+      mix(-.372,lip.z-pivot.z,lift)-.124*sin(PI*lift));
+    pour(pitch,smooth((t-.48)/.075));
+    for(const {s,arm,fore,thigh,shin,foot,goal} of limbs){
+      goal.set(.154*s,.109,s>0?-.538:-.471);
+      foot.rotation.set(0,-s*.11,0);
+      pole.set(s*.094,1,-1);
+      solve(hips.quaternion,hips.position,thigh,shin,goal,pole,false,foot);
+      if(s>0){
+        fore.geometry=m.sleeve;
+        hand.set(.078,.023,.043).applyQuaternion(glass.quaternion).add(glass.position);
+        pole.set(.49+.29*lift,-1,.28);
+      }else{
+        hand.set(-.151,.694,-.34);pole.set(-.31,-1,.28);
+      }
+      solve(chestQ,hips.position,arm,fore,hand,pole,true,null,s>0);
+    }
+  }
   function pose(state='idle',phase=0,time=0,speed=0,range=Infinity){
     const t=clamp(phase),run=state==='run',walking=run||state==='walk';
+    if(state==='sip'&&kind==='hero'){
+      seated(t,time);lastTime=time;return;
+    }
+    if(drink?.glass.visible){drink.glass.visible=false;limbs[1].fore.geometry=m.fore;}
     const punch=state==='punchR'?1:state==='punchL'?-1:0;
     const kick=state==='kick',block=state==='block',wind=state==='windup';
     const moving=walking||(block&&speed>.15),ride=state==='ride',jump=state==='jump';
