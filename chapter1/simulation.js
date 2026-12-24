@@ -1,4 +1,4 @@
-import {initialize,advance,shift,selectGear} from './transmission.js?v=051';
+import {initialize,advance,shift,selectGear} from './transmission.js?v=052';
 // Chapter 1 simulation. Metres, seconds, +Y up, heading 0 looks down -Z.
 export const clamp=(n,min,max)=>Math.min(max,Math.max(n,min));
 export const angle=(a,b)=>Math.atan2(b.x-a.x,a.z-b.z);
@@ -26,11 +26,19 @@ export function makeFighter(x,z,boss=false){
 function pose(o,mode,duration){o.mode=mode;o.duration=duration;o.t=0;}
 const isPunch=m=>m==='punchR'||m==='punchL';
 const isStrike=m=>isPunch(m)||m==='kick';
-const clear=o=>!['down','dodge','hurt','windup'].includes(o.mode)&&!isStrike(o.mode);
+const clear=o=>!['down','dodge','hurt','windup','shoot'].includes(o.mode)&&!isStrike(o.mode);
 const activeGuard=g=>g.hp>0;
 const spawn=[[-.05,12.33],[-3.8,-4.1]];
 const points=(a,n)=>({x:a.x+sin(a.a)*n,z:a.z-cos(a.a)*n});
 const collision=(p,r,box)=>hypot(max(0,abs(p.x-box.x)-box.w/2),max(0,abs(p.z-box.z)-box.d/2))<r;
+const patrol=area=>area?.kind==='town'&&!!area.us;
+const capacity=8,range=18,recoil=.24;
+// Civilians are separate from the combat roster. They also obstruct a shot.
+function inPath(a,b,person){
+ const x=b.x-a.x,z=b.z-a.z;
+ const u=((person.x-a.x)*x+(person.z-a.z)*z)/(x*x+z*z||1);
+ return u>0&&u<=1&&hypot(a.x+u*x-person.x,a.z+u*z-person.z)<.5;
+}
 export function newGame(blocks=[],events=()=>{}){
  const s={blocks,events,time:0,practice:false,level:0,status:'title',cam:0,camAge:0};
  const result=(type,data={})=>events({type,...data});
@@ -38,6 +46,7 @@ export function newGame(blocks=[],events=()=>{}){
  function start(level=0,practice=false,area=null){
   level=clamp(Math.floor(Number(level)||0),0,6);
   const p=Object.assign(makeFighter(-.8,14),{a:0,hp:100,max:100,combo:0,lastPunch:-5,dodgeReady:0,block:false,next:null});
+  if(patrol(area))Object.assign(p,{armed:true,ammo:capacity,reload:0,shot:0});
   Object.assign(s,{level,practice,area,blocks:area?.blocks||blocks,status:'playing',hero:p,cam:0,camAge:0,time:0,riding:null,progress:0,combo:0,chain:0,
    cars:vehicles.map(v=>({...v,a:0,speed:0,steer:0,braking:false})),targets:[],guards:[],boss:false,impact:0,flash:0});
   for(const car of s.cars)initialize(car);
@@ -128,6 +137,43 @@ export function newGame(blocks=[],events=()=>{}){
   return s.guards.filter(g=>g.hp>0&&dist(p,g)<=reach&&sight(p,g))
     .sort((a,b)=>dist(a,p)-dist(b,p))[0];
  }
+ function clearLane(a,b){
+  return sight(a,b)&&!s.guards.some(g=>g.victim&&inPath(a,b,g.victim));
+ }
+ // Only active suspects in front of the camera are eligible for aim assist.
+ function sidearmTarget(){
+  const p=s.hero;
+  if(!patrol(s.area)||!p.armed||s.riding||s.status!=='playing'||!p.hp)return null;
+  let chosen=null,nearest=range;
+  for(const g of s.guards){
+   if(g.hp<=0||g.mode==='down'||!(g.armed||g.disarmed))continue;
+   const d=dist(p,g);
+   if(d>nearest||abs(turn(s.cam,angle(p,g)))>PI*.31||!clearLane(p,g))continue;
+   chosen=g;nearest=d;
+  }
+  return chosen;
+ }
+ function reload(p){
+  if(p.reload||p.ammo>=capacity)return;
+  p.reload=1.25;
+  result('reload');
+ }
+ function shoot(p){
+  if(p.cd>0||p.reload||!clear(p))return;
+  if(p.block)return tip('Release block to use the sidearm.');
+  if(!p.ammo)return reload(p);
+  const g=sidearmTarget();
+  if(!g)return tip('Face an active suspect within 18 m. Keep civilians clear.');
+  p.a=angle(p,g);p.ammo--;p.cd=.38;p.shot=recoil;p.next=null;p.combo=0;
+  pose(p,'shoot',recoil);
+  const damage=min(2,g.hp);
+  g.hp-=damage;g.armed=false;g.disarmed=true;g.engaged=g.aggro=true;
+  g.flash=.18;g.cd=.8;g.speed=0;g.knock=p.a;g.force=g.hp?0:1.3;g.shot=0;
+  pose(g,g.hp?'hurt':'down',g.hp?.31:.65);
+  s.impact=.1;
+  result('shot',{shooter:p,target:g,guard:g,enemy:false,damage});
+  if(!p.ammo)reload(p);
+ }
  function strike(kind){
   const p=s.hero,kick=kind==='kick';
   const enemy=target(kick?2.7:2.36);
@@ -154,6 +200,10 @@ export function newGame(blocks=[],events=()=>{}){
   if(key==='drive'||key==='bike'||key==='landcruiser')return drive(key==='drive'?undefined:key);
   if(key==='interact')return interact();
   if(s.riding||p.hp<=0||p.y>0||p.vy>0||p.mode==='hurt'||p.mode==='dodge')return;
+  if(patrol(s.area)&&p.armed){
+   if(key==='shoot')return shoot(p);
+   if(key==='reload'&&clear(p))return reload(p);
+  }
   if(key==='punch'||key==='kick'){
    if(p.block)return tip('Release block to strike.');
    if(p.cd>.0001){if(p.cd<.16)p.next=key;return;}
@@ -169,11 +219,15 @@ export function newGame(blocks=[],events=()=>{}){
   p.hit=true;
   if(!g||abs(turn(p.a,angle(p,g)))>1.35)return;
   const damage=kick?2:1;g.hp=max(0,g.hp-damage);g.aggro=true;g.flash=.18;
+  if(patrol(s.area)&&g.armed){
+   g.engaged=true;g.shot=0;
+   if(!g.hp){g.armed=false;g.disarmed=true;}
+  }
   g.cd=g.boss?.45:.68;g.speed=0;g.knock=p.a;g.force=kick?3.0:1.2;
   pose(g,g.hp?'hurt':'down',g.hp?.31:.65);
   s.combo=s.chain>0?s.combo+1:1;s.chain=1.3;s.impact=kick?.16:.1;
   result('hit',{guard:g,damage,combo:s.combo,kind:p.mode});
-  if(g.boss&&!g.hp)return complete();
+  if(g.boss&&!g.hp&&!patrol(s.area))return complete();
   if(!g.hp&&!s.area&&!s.practice&&s.level===0&&!s.guards.some(activeGuard))tip('Area clear. Meet the contact at the gold marker.');
  }
  function hurt(g){
@@ -191,6 +245,14 @@ export function newGame(blocks=[],events=()=>{}){
  function tickHero(dt,c){
   const p=s.hero;
   p.t+=dt;p.cd=max(0,p.cd-dt);
+  if(p.armed){
+   p.shot=max(0,p.shot-dt);
+   if(p.reload>0){
+    p.reload=max(0,p.reload-dt);
+    if(!p.reload)p.ammo=capacity;
+   }
+   if(p.mode==='shoot'&&p.t>=p.duration)pose(p,'idle',1);
+  }
   if(p.mode==='dodge'){
    const k=dt*8.7*(1-.65*p.t/p.duration);
    move(p,sin(p.evade)*k,-cos(p.evade)*k);
@@ -221,9 +283,51 @@ export function newGame(blocks=[],events=()=>{}){
    p.mode=p.block?'block':p.speed>.15?(p.speed>5?'run':'walk'):'idle';
   }
  }
+ function rangedGuard(g,d){
+  const p=s.hero;
+  if(g.mode==='shoot'){
+   if(g.t<g.duration)return true;
+   pose(g,'idle',1);
+  }
+  const exposed=!s.riding&&d<=14&&sight(g,p);
+  if(!g.engaged&&g.victim&&!exposed){
+   g.a=angle(g,g.victim);g.speed=0;
+   if(g.mode!=='assault')pose(g,'assault',1.15);
+   if(g.t>=g.duration)g.t%=g.duration;
+   return true;
+  }
+  if(exposed){
+   g.engaged=g.aggro=true;
+   if(g.mode==='assault')pose(g,'idle',1);
+  }
+  if(g.mode==='aim'){
+   if(s.riding||d>16||!clearLane(g,p)){
+    pose(g,'idle',1);g.cd=.5;return true;
+   }
+   // Lock the aim for the last part of the telegraph, allowing a sidestep.
+   if(g.t<g.duration-.5)g.a=angle(g,p);
+   if(g.t<g.duration)return true;
+   pose(g,'shoot',recoil);g.shot=recoil;g.cd=g.boss?1.6:2.15;
+   const avoided=p.mode==='dodge'||p.mode==='hurt'||p.y>.75||
+    p.dodgeReady>s.time+.5||abs(turn(g.a,angle(g,p)))>Math.atan2(.75,d);
+   const damage=avoided?0:min(p.hp-1,g.boss?12:8);
+   if(damage){
+    p.hp-=damage;p.next=null;p.shot=0;p.block=false;s.flash=.17;s.combo=0;pose(p,'hurt',.22);
+   }
+   result('shot',{shooter:g,target:p,guard:g,enemy:true,damage});
+   return true;
+  }
+  if(exposed&&d>2.35&&clearLane(g,p)){
+   g.a=angle(g,p);g.speed=0;
+   if(!g.cd)pose(g,'aim',g.boss?1.15:1.45);
+   return true;
+  }
+  return false;
+ }
  function tickGuard(g,dt){
   const p=s.hero;
   g.t+=dt;g.cd=max(0,g.cd-dt);g.flash=max(0,g.flash-dt);
+  if(g.shot)g.shot=max(0,g.shot-dt);
   if(g.mode==='hurt'||g.mode==='down'){
    if(g.t<.25)move(g,sin(g.knock)*g.force*dt,-cos(g.knock)*g.force*dt);
    if(!g.hp){g.dead+=dt;
@@ -245,7 +349,9 @@ export function newGame(blocks=[],events=()=>{}){
    if(g.t>=g.duration*.42&&!g.hit){g.hit=true;hurt(g);}
    if(g.t<g.duration)return;pose(g,'idle',1);
   }
-  if(!s.riding&&(g.aggro||d<(s.practice?1.42:g.boss?10:7))&&d<16&&sight(g,p)){
+  const us=patrol(s.area);
+  if(us&&g.armed&&rangedGuard(g,d))return;
+  if(!s.riding&&(g.aggro||d<(s.practice?1.42:g.boss?10:7))&&d<(us&&g.disarmed?22:16)&&sight(g,p)){
    g.a=angle(g,p);
    const waiting=(s.practice||s.level===0)&&g===s.guards[0]&&!g.aggro&&d>1.47&&dist(p,{x:-.8,z:14})<.45;
    if(!waiting)g.aggro=true;
@@ -297,6 +403,6 @@ export function newGame(blocks=[],events=()=>{}){
   if(s.riding)tickCar(s.riding,dt,c);else tickHero(dt,c);
   for(const g of s.guards){if(s.status!=='playing')break;tickGuard(g,dt);}
  }
- Object.assign(s,{start,action,step,free,sight,nearCar,target});
+ Object.assign(s,{start,action,step,free,sight,nearCar,target,sidearmTarget});
  return s;
 }

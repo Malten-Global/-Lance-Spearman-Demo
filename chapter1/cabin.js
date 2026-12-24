@@ -101,8 +101,9 @@ function lining(group,center){
 
 export function cabin(carrier='KQ'){
  const {box,place,cyl,ball,art,done}=studio('Passenger cabin',108);
- const kq=carrier==='KQ',accent=kq?0xa72831:0xae1a55;
- const ink=0x162535,leather=0x273c4e,piping=0xc6975e,walnut=0x724628,stone=0xd9d0c2;
+ const kq=carrier==='KQ',delta=carrier==='Delta',accent=delta?0xd73249:kq?0xa72831:0xae1a55;
+ const ink=delta?0x0f203e:0x162535,leather=delta?0x1b3969:0x273c4e,piping=delta?0xb6c4d6:0xc6975e;
+ const walnut=delta?0x54423d:0x724628,stone=0xd9d0c2;
  const pad=(...args)=>place('cushion',...args);
  const windows=[-1.128,-.218,.692,1.602];
  for(const z of windows){
@@ -124,7 +125,7 @@ export function cabin(carrier='KQ'){
  function seat(x,z){
   pad(x,.231,z-.083,.525,.363,.511,ink);
   pad(x,.368,z-.108,.617,.149,.615,leather);
-  pad(x,.415,z-.113,.566,.063,.549,0x354b5d);
+  pad(x,.415,z-.113,.566,.063,.549,delta?0x304d78:0x354b5d);
   pad(x,.93,z+.272,.666,1.11,.188,ink,'plaster',0,0,.106);
   pad(x,.917,z+.263,.644,1.116,.197,piping,'metal',0,0,.106);
   pad(x,.901,z+.237,.626,1.13,.173,leather,'plaster',0,0,.106);
@@ -140,13 +141,14 @@ export function cabin(carrier='KQ'){
   for(let i=-2;i<=2;i++)pad(x+i*.094,.877,z+.182,.097,.401,.109,leather,'plaster',0,0,.105);
   pad(x,1.286,z+.236,.478,.348,.183,ink,'plaster',0,0,.096);
   pad(x,1.361,z+.139,.458,.174,.043,accent,'plaster',0,0,.09);
-  pad(x,1.285,z+.114,.421,.009,.005,0xeedcc2);
+  pad(x,1.285,z+.114,.421,.009,.005,delta?0xfbfaf7:0xeedcc2);
+  if(delta)pad(x,1.316,z+.115,.424,.018,.006,ink);
  }
  seat(0,0);seat(.844,0);seat(0,1.092);seat(.844,1.092);
  // A small brass seat marker along the aisle-side shoulder.
  const tag=canvas(384,112);
- rect(tag,0,0,384,112,'#132230');rect(tag,0,0,9,112,kq?'#c13036':'#d12472');
- lettering(tag,kq?'KQ   /   1A':'Jambojet   /   1A',193,59,64,339,'#ffe1af');
+ rect(tag,0,0,384,112,delta?'#11254a':'#132230');rect(tag,0,0,9,112,delta?'#e94653':kq?'#c13036':'#d12472');
+ lettering(tag,delta?'DELTA  /  1A':kq?'KQ   /   1A':'Jambojet   /   1A',193,59,64,339,delta?'#ffffff':'#ffe1af');
  art(tag,.338,1.481,.214,.219,.064,PI-.57);
  pad(.321,1.477,.241,.253,.079,.047,ink,'plaster',PI-.57);
  // Sliding walnut tray, coaster, small amber bottle and linen napkin.
@@ -169,7 +171,7 @@ export function cabin(carrier='KQ'){
  lettering(label,'RIFT',129,60,83,224,'#422217');
  lettering(label,'WHISKY',128,146,46,213,'#693217');
  art(label,-.332,.787,-.593,.066,.047,2.32);
- const root=done(),view=panorama(kq?'#b12b32':'#cf2268');
+ const root=done(),view=panorama(delta?'#c52942':kq?'#b12b32':'#cf2268');
  for(const z of windows)lining(root,z);
  root.add(view.group);
  const daylight=new T.PointLight(0xffe1b8,.84,2.5,2);

@@ -1,13 +1,13 @@
 import * as THREE from './three.module.js';
-import {actor} from './actors.js?v=051';
-import {vehicle} from './vehicles.js?v=051';
+import {actor} from './actors.js?v=052';
+import {vehicle} from './vehicles.js?v=052';
 import {makeCity} from './city.js?v=050';
-import {newGame,missions,vehicles,clamp,dist,angle,turn} from './simulation.js?v=051';
-import {createSound} from './sound.js?v=051';
+import {newGame,missions,vehicles,clamp,dist,angle,turn} from './simulation.js?v=052';
+import {createSound} from './sound.js?v=052';
 import {daylight} from './daylight.js?v=050';
-import {travelSystem} from './journey.js?v=051';
+import {travelSystem} from './journey.js?v=052';
 import {makeStreets,curbHeight} from './streets.js?v=050';
-import {bind} from './controls.js?v=051';
+import {bind} from './controls.js?v=052';
 
 const $=id=>document.getElementById(id);
 const {sin,cos,abs,PI,min,max}=Math;
@@ -94,6 +94,9 @@ function onEvent(e){
   case 'shift':$('notice').textContent='';break;
   case 'tip':toast(e.text,2.3);break;
   case 'hit':toast((e.kind==='kick'?'Kick':e.kind==='punchL'?'Left punch':'Right punch')+'  −'+e.damage+' HP'+(e.guard.hp===0?'   /   Knockout':e.combo>1?'   /   '+e.combo+'× combo':''),1);break;
+  case 'shot':
+   toast(e.enemy?e.damage?'Incoming fire   −'+e.damage+' HP':'Dodged':e.guard.hp?'Suspect disarmed':'Suspect subdued',.8);
+   break;
   case 'hurt':toast(e.blocked?'Blocked   −4 HP':'Guard strike   −'+e.damage+' HP',.7);break;
   case 'complete':
    saved=game.status==='victory'?0:game.level+1;
@@ -143,7 +146,7 @@ function openDialog(which){
  dialog=which;
  const settings={
   help:['Field guide','Controls','', 'Back'],
-  paused:[game.area?game.area.place.name+(game.area.place.code==='JFK'?', USA':', Kenya'):'Nairobi, Kenya','Paused',game.area?'Resume your trip or restart this stop.':'Pick up where you left off or restart this mission.','Resume'],
+  paused:[game.area?game.area.place.name+(game.area.place.state?', USA':', Kenya'):'Nairobi, Kenya','Paused',game.area?'Resume your trip or restart this stop.':'Pick up where you left off or restart this mission.','Resume'],
   down:['Agent down','Mission failed','Block incoming strikes or dodge as the guard winds up.','Try again'],
   complete:['Mission 0'+(game.level+1)+' complete','Case updated','Next mission — '+(missions[game.level+1]?.[0]||''),'Next mission'],
   victory:['Chapter 01 complete','Kane defeated','The courier network is secure. All seven Nairobi missions are complete.','Play again']
@@ -221,10 +224,12 @@ function follow(){
 function figure(item,o){
  visible(item,true);
  const curb=(!game.area||game.area.kind==='town')?curbHeight(o.x,o.z):game.area.kind==='home'?.03:0;
- const foe=o===game.hero?game.target(3.2):game.hero;
+ const onPatrol=game.area?.us;
+ const foe=o.mode==='assault'?o.victim:o===game.hero?game.target(3.2):game.hero;
  const range=foe?dist(o,foe):Infinity;
  place(item,o.x,o.z,o.a,o.y+curb);
  item.pose(o.mode,clamp(o.t/o.duration,0,1),game.time,o.speed,range);
+ if(onPatrol)item.sidearm(!!o.armed&&!!o.hp,o.mode==='aim'||o.mode==='shoot',o.shot>.14,!!o.reload);
 }
 function world(dt){
  for(const g of [...guards,boss,contact,...footprints])visible(g,false);
@@ -237,7 +242,7 @@ function world(dt){
   place(cars[i],v.x,v.z,v.a,height);
   cars[i].update(v.speed,v.steer,v.braking,dt);
  }
- game.guards.forEach((g,i)=>{if(g.hp||g.dead<2.7)figure(g.boss?boss:guards[i],g);});
+ game.guards.forEach((g,i)=>{if(g.hp||g.dead<2.7)figure(g.boss&&!game.area?.us?boss:guards[i],g);});
  game.targets.forEach((obj,i)=>{
   if(obj.done||game.level===2&&game.progress!==i)return;
   const m=footprints[i],agent=obj.label==='Contact'||obj.label==='Informant';
@@ -299,6 +304,14 @@ const touch=matchMedia('(pointer:coarse)').matches||innerWidth<760;
 const gateButtons=document.querySelectorAll('#shiftGate [data-gear]');
 function updateHUD(){
  const p=game.hero,v=game.riding;
+ const sidearm=!!game.area?.us&&p.armed&&!v;
+ $('ammo').hidden=$('shoot').hidden=$('reload').hidden=!sidearm;
+ if(sidearm){
+  const line=p.reload?'Reloading…':'Licensed  ·  '+p.ammo+' / 8';
+  if($('ammo').textContent!==line)$('ammo').textContent=line;
+  $('shoot').disabled=!!p.reload;
+  $('reload').disabled=!!p.reload||p.ammo===8;
+ }
  if(game.time>noticeUntil)$('notice').textContent='';
  $('flash').style.opacity=game.flash*2.1;
  $('hp').textContent=Math.ceil(p.hp);
@@ -328,9 +341,10 @@ function updateHUD(){
    continue;
   }
   const d=dist(g,p);
-  const alert=g.mode==='windup',focus=!game.practice&&(g.boss||game.level===0);
+  const alert=g.mode==='windup'||g.mode==='aim',focus=!game.practice&&(g.boss||game.level===0);
   const tag=g.identity?(game.area.job?.type==='bounty'?'Wanted':'Rival'):'Guard';
-  const title=g.boss?'Kane':g.flash?'Hit':alert?'Block!':d>5?tag+'  '+Math.round(d)+' m':tag;
+  const title=game.area?.us?(g.mode==='aim'?'Dodge!':g.mode==='windup'?'Block!':g.flash?'Hit':
+   (g.armed?'Armed':'Disarmed')+'  '+Math.ceil(d)+' m'):g.boss?'Kane':g.flash?'Hit':alert?'Block!':d>5?tag+'  '+Math.round(d)+' m':tag;
   if(d<16||focus)pin(g,2.09,title,'red'+(alert?' warn':g.flash?' hit':''),100*g.hp/g.max,focus&&d>4);
   else unpin(g);
   if(d<nearest){nearest=d;close=g;}

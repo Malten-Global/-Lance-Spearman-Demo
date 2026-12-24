@@ -80,8 +80,8 @@ function lettering(text,color,width,height){
  labels.set(k,label);return label.clone();
 }
 export function aircraft(airline='KQ'){
- const turbo=airline==='Jambojet';
- const red=turbo?0xd71477:0xc52030,accent=turbo?0x592669:0x18795f;
+ const turbo=airline==='Jambojet',delta=airline==='Delta';
+ const red=delta?0xe13448:turbo?0xd71477:0xc52030,accent=delta?0x132e57:turbo?0x592669:0x18795f;
  const root=new THREE.Group(),h=builder(),gear=builder(),fans=[];
  const {hull,surface,face,solid,cylinder}=h;
  const Y=2.4,W=1.285,H=1.34;
@@ -135,9 +135,22 @@ export function aircraft(airline='KQ'){
    panel(z,1.437,.795,.042,red,.033);
    oval(z,2.596,.139,.155,windowBlue,.04);panel(z,2.057,.209,.046,metal,.043);
   }
-  panel(-.898,1.997,12.29,.091,red,.012);
-  panel(-.898,1.905,12.29,.031,accent,.012);
-  const label=lettering(turbo?'Jambojet':'Kenya Airways',turbo?'#c40968':'#af2028',turbo?3.12:4.44,.55);
+  // Dedicated coast-to-coast livery. Sweep the painted belly up to the aft door.
+  if(delta){
+   const rows=[],stripe=[];
+   for(let i=0;i<=32;i++){
+    const u=i/32,z=-7.02+12*u;
+    const top=-.45+.30*u*u-.1*sin(PI*u);
+    const arc=a=>[s*(W+.014)*cos(a),Y+(H+.014)*sin(a),z];
+    rows.push(Array.from({length:13},(_,j)=>arc(-PI/2+(PI/2+top)*j/12)));
+    stripe.push([arc(top+.036),arc(top+.092)]);
+   }
+   surface(accent,rows);surface(red,stripe);
+  }else{
+   panel(-.898,1.997,12.29,.091,red,.012);
+   panel(-.898,1.905,12.29,.031,accent,.012);
+  }
+  const label=lettering(delta?'D E L T A':turbo?'Jambojet':'Kenya Airways',delta?'#11274c':turbo?'#c40968':'#af2028',delta?3.9:turbo?3.12:4.44,delta?.68:.55);
   label.position.set(s*1.071,3.164,-4.61);label.rotation.order='YXZ';
   label.rotation.y=s*PI/2;label.rotation.x=-.632;
   root.add(label);
@@ -165,7 +178,7 @@ export function aircraft(airline='KQ'){
   // Vertical rudder, swept tailplanes and fin identifiers.
   const ht=turbo?5.91:3.177;
   surface(white,[foil(.062,ht,7.09,3.223,.158),foil(1.957,ht+.106,7.942,2.466,.114),foil(4.129,ht+.3,9.423,1.263,.058)],true);
-  const code=lettering(turbo?'JM':'KQ','#ffffff',1.158,.657);
+  const code=lettering(delta?'DL':turbo?'JM':'KQ','#ffffff',1.158,.657);
   code.position.set(.144*s,5.233,9.166);code.rotation.y=s*PI/2;root.add(code);
   // Main landing gear, dampers, diagonal braces, hubs and twin tyres.
   for(const dx of [-.142,.142]){
@@ -196,7 +209,8 @@ export function aircraft(airline='KQ'){
   }else{
    solid(white,[[x-.076,y+.537,z+.664],[x-.076,fy+.137,-.711],[x-.076,fy+.104,.436],[x-.076,y+.27,z+1.697]],[.152,0,0]);
    const ring=(d,r)=>[z+d,r,r,y,x];
-   hull(white,[ring(.107,.759),ring(.347,.813),ring(1.324,.786),ring(1.978,.629)],28);
+   hull(delta?accent:white,[ring(.107,.759),ring(.347,.813),ring(1.324,.786),ring(1.978,.629)],28);
+   if(delta)hull(red,[ring(.349,.817),ring(.478,.814)],28);
    hull(metal,[ring(1.941,.629),ring(2.149,.519),ring(2.512,.443)],28);
    hull(polished,[ring(.139,.761),ring(.006,.744),ring(-.061,.704),ring(-.077,.667),ring(-.02,.643),ring(.191,.641)],28);
    cylinder(black,[x,y,z+.215],[x,y,z+.35],.65,28);
@@ -212,10 +226,14 @@ export function aircraft(airline='KQ'){
   const rotor=fan.mesh();
   rotor.position.set(x,y,z-(turbo?.17:0));fans.push(rotor);root.add(rotor);
  }
- solid(red,[[-.128,3.181,5.828],[-.128,6.95,8.89],[-.128,6.95,10.356],[-.128,3.181,10.595]],[.256,0,0]);
+ solid(delta?accent:red,[[-.128,3.181,5.828],[-.128,6.95,8.89],[-.128,6.95,10.356],[-.128,3.181,10.595]],[.256,0,0]);
  for(const s of sides){
   const x=.132*s;
-  face(accent,[x,3.64,6.29],[x,4.069,6.64],[x,4.71,10.494],[x,4.413,10.513]);
+  if(delta){
+   face(red,[x,3.52,6.118],[x,4.069,6.64],[x,4.71,10.494],[x,4.087,10.523]);
+   face(red,[x,6.30,8.38],[x,6.95,8.89],[x,6.95,10.356],[x,6.57,10.372]);
+   face(white,[x,6.14,8.236],[x,6.205,8.288],[x,6.47,10.377],[x,6.405,10.381]);
+  }else face(accent,[x,3.64,6.29],[x,4.069,6.64],[x,4.71,10.494],[x,4.413,10.513]);
   face(white,[x,4.07,6.644],[x,4.16,6.723],[x,4.794,10.493],[x,4.71,10.494]);
  }
  gear.cylinder(metal,[0,.287,-7.185],[0,1.612,-7.231],.089);

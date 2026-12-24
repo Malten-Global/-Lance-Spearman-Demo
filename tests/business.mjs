@@ -143,3 +143,25 @@ test('International case saves checkpoints without overwriting domestic assignme
  assert.equal(active.stageNY(),null);assert.equal(active.balance(),274000);
  assert.equal(active.progressNY('handover'),false);assert.equal(active.active().id,'b1');
 });
+
+import {cities} from '../chapter1/america.js';
+test('All 158 destinations rotate calls, preserve international work and pay once per handover',()=>{
+ const {app,reload}=fixture();
+ assert.equal(cities.length,158);
+ assert.equal(new Set(cities.map(p=>p.key)).size,158);
+ assert.equal(new Set(cities.map(p=>p.state)).size,52);
+ assert.equal(app.acceptUS('missing'),false);
+ assert.ok(app.accept('ny'));assert.ok(app.accept('b1'));
+ let game=app;
+ for(const city of cities){
+  const v=game.balance();assert.ok(game.acceptUS(city.key));
+  const job=game.usCase();assert.equal(job.id,city.key);assert.equal(job.stage,1);
+  assert.equal(game.advanceUS(job,3),false);assert.ok(game.advanceUS(job,1));
+  assert.ok(game.advanceUS(job,2));assert.equal(game.balance(),v);
+  game=reload();assert.equal(game.usCase().stage,3);
+  assert.ok(game.advanceUS(job,3));assert.equal(game.advanceUS(job,3),false);
+  assert.equal(game.balance(),v+job.reward);
+  assert.notEqual(game.usCase().title,job.title);
+  assert.equal(game.stageNY(),'outbound');assert.equal(game.active().id,'b1');
+ }
+});

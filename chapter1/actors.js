@@ -85,12 +85,13 @@ function sculpt(draw,detail){
 
 function wardrobe(kind){
   if(models.has(kind))return models.get(kind);
-  const officer=kind==='officer',hero=kind==='hero',guard=kind==='guard'||officer,boss=kind==='boss',contact=kind==='contact',civil=kind==='civilian';
+  const officer=kind==='officer',hero=kind==='hero',guard=kind==='guard'||officer,boss=kind==='boss',contact=kind==='contact';
+  const witness=kind==='witness',civil=kind==='civilian'||witness;
   const skin=boss?0x915237:contact?0x774129:guard?0x8b4e37:0x874930;
-  const fabric=officer?0x254377:hero?0xc28c50:guard?0xb33328:boss?0x383b4d:contact?0x26867d:0x688398;
+  const fabric=witness?0x239994:officer?0x254377:hero?0xc28c50:guard?0xb33328:boss?0x383b4d:contact?0x26867d:0x688398;
   const trim=officer?0x1c254a:hero?0x78502d:guard?0x721b21:boss?0x181928:0x293643;
   const lapel=officer?0x4d6994:hero?0xdfac69:guard?0xe95842:boss?0x525568:0x99d2c4;
-  const pants=hero?0x293343:guard?0x2f2d32:boss?0x262635:contact?0xac8863:0x314453;
+  const pants=witness?0xb59265:hero?0x293343:guard?0x2f2d32:boss?0x262635:contact?0xac8863:0x314453;
   const suit=hero||boss,gloves=guard||hero;
   const m={},sides=[-1,1],n=hero?20:civil?8:12;
   const piece=draw=>sculpt(draw,n);
@@ -179,6 +180,14 @@ function wardrobe(kind){
     }else{
       face(ivory,[-.073,.56,-.106],[0,.414,-.16],[.073,.56,-.106]);
       for(let i=0;i<4;i++)box(ivory,0,.36-i*.054,-.151,.013,.012,.008);
+      if(witness){
+        // Striped work polo and lanyard help distinguish the witness at a distance.
+        for(const y of [.339,.399])loft(ivory,[[y,.238,.159,-.005],[y+.023,.238,.159,-.005]],n,.85);
+        for(const s of sides)face(ink,[s*.076,.544,-.118],[s*.056,.544,-.126],[0,.298,-.172],[s*.015,.298,-.172]);
+        box(ink,0,.261,-.169,.081,.102,.008);
+        box(ivory,0,.255,-.175,.068,.070,.008);
+        box(fabric,0,.239,-.18,.053,.014,.005);
+      }
     }
     loft(skin,[[.522,.08,.077],[.57,.067,.068,-.006,0,.66],[.654,.064,.067,-.008,0,.7]]);
   });
@@ -291,7 +300,7 @@ function wardrobe(kind){
     }
   }
   // A separate wrist permits a curved grip without a second closed fist.
-  if(hero)m.sleeve=piece(sleeve);
+  if(hero||kind==='guard'||boss)m.sleeve=piece(sleeve);
   m.fore=piece((loft,box,face,oval)=>{
     sleeve(loft,box,face,oval);
     const hand=gloves?shoe:skin;
@@ -418,7 +427,62 @@ function tumbler(){
   return {glass,pour};
 }
 
-export function actor(kind='hero'){
+// A separate two-hand grip lets the wrists follow one rigid prop. Build it only
+// for an actor who actually equips the sidearm, then share the mesh geometry.
+let pistol;
+function makeSidearm(){
+  if(pistol)return pistol.clone();
+  const blueSteel=0x273643,edge=0x65727c,grip=0x181b22,stitch=0x4f4038;
+  const model=sculpt((loft,box,face,oval)=>{
+    loft(grip,[[-.080,.019,.029,.020],[-.073,.022,.031,.019],
+      [.041,.019,.026,-.004],[.062,.019,.031,-.004]],12,.45);
+    box(blueSteel,0,-.078,.021,.052,.016,.065);
+    loft(blueSteel,[[.035,.021,.113,-.060],[.071,.023,.116,-.062],
+      [.092,.021,.115,-.061],[.098,.016,.112,-.061]],16,.18);
+    box(ink,0,.038,-.080,.043,.026,.129);
+    box(grip,0,.105,-.161,.010,.014,.017);
+    box(grip,0,.105,.028,.042,.014,.012);
+    for(const s of [-1,1]){
+      box(edge,s*.021,.084,-.069,.003,.006,.179);
+      for(let i=0;i<6;i++)box(grip,s*.023,.071,.032-i*.006,.003,.029,.0025);
+      box(0xb3bbc1,s*.016,.103,.036,.007,.006,.004);
+    }
+    box(edge,0,.071,-.178,.032,.032,.008);
+    oval(0x0d0e11,0,.071,-.183,.012,.012,.004);
+    // Gloved palms, cuffs and overlapped fingers.
+    oval(shoe,.029,-.006,.019,.039,.047,.052,12);
+    oval(shoe,.048,-.008,.061,.042,.043,.035,12);
+    oval(shoe,-.034,-.015,-.014,.038,.048,.056,12);
+    oval(shoe,-.063,-.026,.025,.046,.041,.044,12);
+    oval(stitch,-.034,.017,-.031,.016,.013,.048,12);
+    oval(stitch,.027,.018,-.052,.014,.014,.053,12);
+    for(let i=0;i<3;i++){
+      oval(0x342925,.011,-.046+i*.020,-.037,.042,.012,.019,12);
+      oval(0x392f2c,-.008,-.053+i*.020,-.059,.048,.012,.015,12);
+    }
+  },12);
+  pistol=new THREE.Mesh(model,leather);
+  pistol.name='sidearm';pistol.castShadow=true;
+  const flare=sculpt((_,box,face,oval)=>{
+    oval(0xfff4c6,0,0,-.032,.029,.029,.073,10);
+    for(let i=0;i<10;i++){
+      const point=(a,r,z)=>[r*cos(a),r*sin(a),z];
+      const a=i*PI/5;
+      face(0xffbf49,point(a-.41,.023,0),point(a+.41,.023,0),
+        point(a,i%2?.037:.088,i%2?-.19:-.062));
+    }
+  },8);
+  const burst=new THREE.Mesh(flare,new THREE.MeshBasicMaterial({
+    vertexColors:true,toneMapped:false,side:THREE.DoubleSide,
+    blending:THREE.AdditiveBlending,transparent:true,depthWrite:false
+  }));
+  burst.name='muzzle flash';burst.position.set(0,.071,-.186);
+  burst.visible=false;pistol.add(burst);
+  return pistol.clone();
+}
+
+export function actor(kind='hero',witness=false){
+  if(kind==='civilian'&&witness)kind='witness';
   const root=new THREE.Group(),m=wardrobe(kind);
   const shadow=blob.clone();shadow.position.y=.036;root.add(shadow);
   function part(parent,key,x,y,z=0){
@@ -437,7 +501,7 @@ export function actor(kind='hero'){
   const hand=new THREE.Vector3(),pole=new THREE.Vector3();
   let clock=0,lastTime=-1;
   const fighter=kind==='guard'||kind==='boss';
-  let drink=null;
+  let drink=null,weapon=null,canEquip=false;
   function seated(t,time){
     if(!drink){drink=tumbler();root.add(drink.glass);}
     const {glass,pour}=drink;
@@ -477,21 +541,28 @@ export function actor(kind='hero'){
     }
   }
   function pose(state='idle',phase=0,time=0,speed=0,range=Infinity){
+    if(weapon?.visible){
+      weapon.visible=false;
+      for(const {fore} of limbs)fore.geometry=m.fore;
+    }
+    canEquip=!!m.sleeve&&['idle','walk','run','aim','shoot','reload'].includes(state);
     const t=clamp(phase),run=state==='run',walking=run||state==='walk';
     if(state==='sip'&&kind==='hero'){
       seated(t,time);lastTime=time;return;
     }
     if(drink?.glass.visible){drink.glass.visible=false;limbs[1].fore.geometry=m.fore;}
-    const punch=state==='punchR'?1:state==='punchL'?-1:0;
+    const assault=state==='assault',cower=state==='cower';
+    const punch=state==='punchR'||assault?1:state==='punchL'?-1:0;
     const kick=state==='kick',block=state==='block',wind=state==='windup';
     const moving=walking||(block&&speed>.15),ride=state==='ride',jump=state==='jump';
     const dist=Number.isFinite(range)?range:Infinity;
-    const ready=ride?0:smooth((3-dist)/.83);
+    const ready=ride?0:assault||state==='aim'||state==='shoot'?1:smooth((3-dist)/.83);
     const active=punch||kick||state==='hurt'||state==='dodge';
     const raise=smooth(t/.17)*(1-smooth((t-.79)/.21));
     const engage=block||wind?1:active?Math.max(ready,raise):ready;
     const breath=sin(time*3.3),rock=sin(time*4.8);
     const recoil=state==='hurt'?pulse(t,0,.22,1):0;
+    const flinch=cower?pulse(t,.36,.49,.84):0;
     const slip=state==='dodge'?pulse(t,0,.45,1):0;
     const air=jump?sin(PI*t):0;
     const fall=state==='down'?smooth(t/.84):0;
@@ -520,7 +591,12 @@ export function actor(kind='hero'){
       lean-=run?.225:.064;
       py+=(run?.051:.023)*beat*beat-(run?.064:.022);
     }
-    if(punch||wind){
+    if(cower){
+      py=.698+.012*breath-.088*flinch;
+      pz=.119+.115*flinch;px=.045*rock-.049*flinch;
+      lean=-.41-.07*flinch;turn=.17*rock;hipTurn=.077;
+      tilt=.09-.205*flinch;
+    }else if(punch||wind){
       const s=punch||1;
       px+=s*(.034*load-.066*drive);
       py-=.064*load+.07*drive;
@@ -557,6 +633,7 @@ export function actor(kind='hero'){
     chest.rotation.set(lean,turn,tilt,'YXZ');
     head.rotation.set(-lean*.72-.13*engage+.19*recoil+.17*fall,
       -.82*turn-.86*hipTurn,-tilt*.61,'YXZ');
+    if(cower)head.rotation.set(-.14-.26*flinch,.16*rock,-.15);
     chestQ.multiplyQuaternions(hips.quaternion,chest.quaternion);
     shadow.visible=!ride;
     shadow.position.set(px,.036,pz);
@@ -627,13 +704,18 @@ export function actor(kind='hero'){
       let y=mix(run?.042+.24*Math.max(-w,0):-.204+.134*abs(w),.571+.018*breath,r);
       let z=mix(run?-.229+.397*w:-.113+.37*w,s<0?-.432:-.313,r)-.24*r*(1-r);
       let elbow=.55,behind=.95-.74*r;
-      if(block){
+      if(cower){
+        hand.set(s*.116,.704,-.182-.035*flinch).applyQuaternion(chestQ).add(hips.position);
+        pole.set(s*.29,-1,-.47);
+        solve(chestQ,hips.position,arm,fore,hand,pole,true);
+        continue;
+      }else if(block){
         x=s*.091;y=.655+.009*breath;z=-.405;elbow=.27;
       }else if(punch||wind){
         if((punch||1)===s){
           const strikeX=s*.024,reach=Math.max(.65,target-.185-lunge);
           x=mix(mix(x,s*.32,load),strikeX,hit);
-          y=mix(y-.064*load,.631,hit);
+          y=mix(y-.064*load,assault?.451:.631,hit);
           z=mix(z+.233*load,-Math.max(.645,reach),hit);
           elbow+=.97*load+.32*hit;
         }else{
@@ -668,6 +750,34 @@ export function actor(kind='hero'){
       solve(chestQ,hips.position,arm,fore,hand,pole,true);
     }
   }
+  function sidearm(active,aim=false,flash=false,reload=false){
+    if(!active||!canEquip){
+      if(weapon?.visible){
+        weapon.visible=false;
+        for(const {fore} of limbs)fore.geometry=m.fore;
+      }
+      return;
+    }
+    if(!weapon){weapon=makeSidearm();root.add(weapon);}
+    const burst=weapon.children[0];
+    weapon.visible=true;
+    burst.visible=!!flash&&!reload;
+    const raised=(aim||flash)&&!reload;
+    const kick=burst.visible?1:0;
+    const bob=.006*sin(lastTime*3.4);
+    weapon.rotation.set(reload?.65:raised?.095*kick:-.54,reload?.32:0,reload?-.42:0,'YXZ');
+    weapon.position.set(.012,reload?.284:raised?.521+.032*kick+bob:.290+bob,
+      reload?-.334:raised?-.593+.041*kick:-.48).add(hips.position);
+    chestQ.multiplyQuaternions(hips.quaternion,chest.quaternion);
+    for(const {s,arm,fore} of limbs){
+      fore.geometry=m.sleeve;
+      if(s>0)hand.set(.048,-.008,.061);
+      else hand.set(-.063,-.026,.025);
+      hand.applyQuaternion(weapon.quaternion).add(weapon.position);
+      pole.set(s*.49,-1,.21);
+      solve(chestQ,hips.position,arm,fore,hand,pole,true,null,true);
+    }
+  }
   pose();
-  return {root,pose};
+  return {root,pose,sidearm};
 }

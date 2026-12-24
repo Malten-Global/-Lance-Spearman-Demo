@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id);
 const stickKeys={KeyZ:'shiftDown',KeyX:'shiftUp',KeyN:'gear0',Digit0:'gear-1',Digit1:'gear1',
  Digit2:'gear2',Digit3:'gear3',Digit4:'gear4',Digit5:'gear5'};
-const keys={KeyG:'landcruiser',KeyJ:'punch',KeyF:'kick',KeyK:'kick',KeyQ:'dodge',ControlLeft:'dodge',KeyV:'drive',KeyB:'bike',
+const keys={KeyU:'shoot',KeyI:'reload',KeyG:'landcruiser',KeyJ:'punch',KeyF:'kick',KeyK:'kick',KeyQ:'dodge',ControlLeft:'dodge',KeyV:'drive',KeyB:'bike',
  KeyE:'interact',KeyR:'restart',KeyP:'pause',Escape:'pause',KeyH:'help',KeyC:'center',Space:'jump',
  KeyW:'gas',KeyS:'reverse',ArrowUp:'gas',ArrowDown:'reverse',ArrowLeft:'left',KeyA:'left',
  ArrowRight:'right',KeyD:'right',KeyL:'block',ShiftLeft:'sprint',ShiftRight:'sprint'};
@@ -10,7 +10,7 @@ export function bind(game,send,look){
  const active=new Map(),view=$('view'),stick=$('stick'),thumb=$('thumb');
  let joystick=null,camera=null,jx=0,jy=0,prev=[],padIndex=-1;
  const dispatch=key=>{if(!key)return;
-  if(['punch','kick','jump','dodge','interact','drive','bike','landcruiser','shiftUp','shiftDown','center'].includes(key)){
+  if(['shoot','reload','punch','kick','jump','dodge','interact','drive','bike','landcruiser','shiftUp','shiftDown','center'].includes(key)){
    const b=document.querySelector('.group:not([hidden]) [data-action="'+key+'"]');
    if(b){b.classList.add('held');clearTimeout(b.timeout);b.timeout=setTimeout(()=>b.classList.remove('held'),160);}
   }
@@ -22,7 +22,7 @@ export function bind(game,send,look){
   document.querySelectorAll('.held').forEach(b=>b.classList.remove('held'));
  }
  window.addEventListener('keydown',e=>{
-  if(e.metaKey||e.altKey||e.ctrlKey&&e.code!=='ControlLeft')return;
+  if(e.target?.tagName==='INPUT'||e.metaKey||e.altKey||e.ctrlKey&&e.code!=='ControlLeft')return;
   if(e.code==='Enter'&&!e.repeat&&!e.target.closest('button')){dispatch('accept');return;}
   const k=keys[e.code]||(game.riding?.manual&&stickKeys[e.code.replace(/^Numpad/,'Digit')]);if(!k)return;
   if(game.status!=='playing'&&!['pause','help','restart'].includes(k))return;
@@ -91,6 +91,10 @@ export function bind(game,send,look){
    if(game.status==='playing'){
     for(const [i,k] of [[0,'jump'],[1,'punch'],[2,'interact'],[3,'kick'],[4,'shiftDown'],[5,game.riding?.manual?'shiftUp':'dodge'],[8,'pause'],[9,'restart'],[11,'center'],[12,'bike'],[14,'landcruiser'],[15,'drive']]){
      if(edge(i))dispatch(k);
+    }
+    if(game.area?.us&&!game.riding){
+     if(edge(7))dispatch('shoot');
+     if(edge(13))dispatch('reload');
     }
     if(axis(2)||axis(3))look(axis(2)*2.8*dt,axis(3)*1.65*dt);
    }else if(edge(0))dispatch('accept');else if(edge(8)||edge(1))dispatch('pause');

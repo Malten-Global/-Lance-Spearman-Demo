@@ -1,4 +1,5 @@
 // Fictional contracts and game-time freight. All money stays inside this save.
+import {cities,caseFor} from './america.js?v=052';
 import {places} from './routes.js?v=050';
 
 export const international={id:'ny',type:'bounty',town:'New York',client:'Inspector General of Police · Kenya',rival:'Silas “Ledger” Ndero',reward:250000};
@@ -56,6 +57,7 @@ export function createBusiness(persist,location,acceptFight){
  if(!raw||typeof raw!=='object')raw={};
  const current=()=>{const name=location();return town(name)?name:'Nairobi';};
  const state={
+  us:{},usLast:'',
   ny:phases.includes(raw.ny)?raw.ny:null,
   cash:integer(raw.cash,24000),job:jobById(raw.job)?.id||null,
   cursor:{contract:integer(raw.cursor?.contract),bounty:integer(raw.cursor?.bounty)},
@@ -63,6 +65,36 @@ export function createBusiness(persist,location,acceptFight){
     .slice(0,5).map(r=>({label:r.label.slice(0,120),delta:r.delta})):[],
   team:{}
  };
+ // Only city identifiers and completed case counts come from storage.
+ // Derive rewards from the game data and never trust a stored amount.
+ for(const {key} of cities){
+  const old=raw.us?.[key];
+  if(!old)continue;
+  state.us[key]={count:Math.min(1000000,integer(old.count)),stage:[1,2,3].includes(old.stage)?old.stage:0};
+  if(raw.usLast===key)state.usLast=key;
+ }
+ function usCase(key=state.usLast||cities[0].key){
+  const record=state.us[key]||{count:0,stage:0};
+  const job=caseFor(key,record.count);
+  return job?{...job,stage:record.stage}:null;
+ }
+ function acceptUS(key){
+  const job=usCase(key);if(!job)return false;
+  state.usLast=key;
+  state.us[key]={count:job.index,stage:job.stage||1};save();
+  acceptFight(usCase(key));return true;
+ }
+ function advanceUS(job,stage){
+  const record=state.us[job?.id];
+  if(!record||record.count!==job.index||stage<1||record.stage!==stage)return false;
+  if(stage===3){
+   const active=usCase(job.id);
+   record.count++;record.stage=0;
+   post(active.town+' Police · '+active.title,active.reward);
+   message=active.town+' handover complete · +'+money(active.reward);
+  }else record.stage++;
+  save();return true;
+ }
  // Restore routes from trusted terms; a stored payout is never applied directly.
  for(const d of drivers){
   const record=raw.team?.[d.id];
@@ -272,6 +304,6 @@ export function createBusiness(persist,location,acceptFight){
    render(container);
   };
  }
- return {render,tick,active,accept,progressNY,stageNY:()=>state.ny,finishFight,balance:()=>state.cash,offers,hire,quote,dispatch,fleet,
+ return {render,tick,active,accept,usCase,acceptUS,advanceUS,progressNY,stageNY:()=>state.ny,finishFight,balance:()=>state.cash,offers,hire,quote,dispatch,fleet,
   history:()=>state.records.map(r=>({...r})),save};
 }

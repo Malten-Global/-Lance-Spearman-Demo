@@ -1,3 +1,4 @@
+import {cities} from './america.js?v=052';
 import {places,stop,airlines,route} from './routes.js?v=050';
 const $=id=>document.getElementById(id);
 const money=n=>'KSh '+n.toLocaleString('en-US');
@@ -48,20 +49,58 @@ export function setupAtlas({game,controls,sound,business,where,depart,gate,home,
   options(fly,list.filter(n=>n!==hub.name).map(stop),p=>p.name+'  ·  '+p.code,business.active()?.town||fly.value||'Mombasa');
   $('nyFlight').hidden=carrier.value!=='KQ';refresh();
  }
+ const city=$('usCity'),search=$('usSearch');
+ const sorted=[...cities].sort((a,b)=>a.name.localeCompare(b.name)||a.state.localeCompare(b.state));
+ function dispatchCard(){
+  const job=business.usCase(city.value);
+  $('usAccept').disabled=!job;
+  const p=job?.place;
+  $('usCode').textContent=p?.code||'—';
+  $('usClient').textContent=job?.client||'No match';
+  $('usLocation').textContent=job?p.district+' · '+p.name+', '+p.state:'';
+  $('usTitle').textContent=job?.title||'Try another city';
+  $('usFee').textContent=job?money(job.reward):'';
+  $('usBrief').textContent=job?job.stage===3?'The suspect is down. Complete the police handover to collect the reward.':job.brief+' Stop the assault and hand the suspect to police.':'';
+  $('usAccept').textContent=['Go to JFK','Board at JFK','Resume patrol','Resume handover'][job?.stage||0];
+  $('usSummary').textContent=(job?.index?job.index+' closed here · ':'')+'Fictional routes, license and cases';
+ }
+ function filterUS(key){
+  const q=search.value.trim().toLowerCase();
+  const list=sorted.filter(p=>[p.name,p.state,p.code,p.district,p.name+', '+p.state].some(x=>x.toLowerCase().includes(q)));
+  const preferred=list.find(p=>p.key===key)||list.find(p=>p.name.toLowerCase()===q)||list[0];
+  city.replaceChildren(...list.map(p=>new Option(p.name+', '+p.state+'   ·   '+p.code,p.key)));
+  city.value=preferred?.key||'';
+  $('usCount').textContent='Destinations  /  '+list.length+' cities';
+  dispatchCard();
+ }
+ function showUS(){
+  search.value='';filterUS(business.usCase().id);
+  $('usPicks').replaceChildren();
+  for(const p of [cities[0],cities[4],cities[8],cities[9],cities[6]]){
+   const b=document.createElement('button');b.textContent=p.name;b.onclick=()=>{search.value='';filterUS(p.key);};$('usPicks').append(b);
+  }
+ }
+ search.oninput=()=>filterUS();
+ city.onchange=dispatchCard;
+ $('usAccept').onclick=()=>business.acceptUS(city.value);
  function showPage(which){
   page=which;$('nyFlight').hidden=true;
   $('balance').textContent=money(business.balance());$('balance').hidden=page==='jobs';
-  $('jobPage').hidden=page!=='jobs';$('routePage').hidden=page==='jobs';
-  for(const key of ['air','roads','jobs'])$(key+'Tab').setAttribute('aria-selected',String(page===key));
+  $('jobPage').hidden=page!=='jobs';$('routePage').hidden=page==='jobs'||page==='us';$('usPage').hidden=page!=='us';
+  $('atlasTitle').textContent=page==='us'?'USA jobs':'Explore Kenya';
+  $('regionLabel').textContent=page==='us'?'JFK  /  United States':origin.name+' / Kenya';
+  for(const key of ['air','roads','jobs','us'])$(key+'Tab').setAttribute('aria-selected',String(page===key));
   panel.firstElementChild.scrollTop=0;
+  if(page==='us'){showUS();return;}
   if(page==='jobs'){business.render($('jobPage'));return;}
   const air=page==='air';
   $('roadFields').hidden=$('driveButtons').hidden=air;$('airFields').hidden=$('toGate').hidden=!air;
   if(air)flights();else refresh();
  }
  function open(which='roads'){
-  if(game.area?.intl||!panel.hidden||!$('panel').hidden||!['playing','title'].includes(game.status))return;
-  origin=where();previous=game.status;game.status=previous==='title'?'title':'paused';
+  if((game.area?.intl&&game.area.kind!=='town')||!panel.hidden||!$('panel').hidden||!['playing','title'].includes(game.status))return;
+  if(where().state&&which==='roads')which='us';
+  origin=where().state?stop('Nairobi'):where();previous=game.status;game.status=previous==='title'?'title':'paused';
   controls.reset();sound.sync();panel.hidden=false;
   $('regionLabel').textContent=origin.name+' / Kenya';
   const items=places.filter(p=>p!==origin).sort((a,b)=>a.name.localeCompare(b.name));
@@ -77,7 +116,8 @@ export function setupAtlas({game,controls,sound,business,where,depart,gate,home,
   if(panel.hidden)return;
   panel.hidden=true;game.status=previous;controls.reset();sound.sync();focus();
  }
- for(const key of ['air','roads','jobs'])$(key+'Tab').onclick=()=>showPage(key);
+ for(const key of ['air','roads','jobs','us'])$(key+'Tab').onclick=()=>showPage(key);
+ $('usQuick').onclick=()=>open('us');
  $('explore').onclick=$('journey').onclick=()=>open();
  $('atlasClose').onclick=close;road.onchange=fly.onchange=refresh;carrier.onchange=flights;
  $('homeVisit').onclick=()=>{close();home();};
@@ -89,7 +129,7 @@ export function setupAtlas({game,controls,sound,business,where,depart,gate,home,
  panel.addEventListener('click',e=>{if(e.target===panel)close();});
  document.addEventListener('keydown',e=>{
   if(e.metaKey||e.ctrlKey||e.altKey)return;
-  if(e.code==='KeyT'&&e.target.tagName!=='SELECT'){
+  if(e.code==='KeyT'&&!['SELECT','INPUT'].includes(e.target.tagName)){
    e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)panel.hidden?open():close();
   }else if(!panel.hidden){
    if(e.code==='Escape'){e.preventDefault();close();}

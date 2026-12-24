@@ -6,9 +6,10 @@
 <meta name="theme-color" content="#101c26">
 <title>Lance Spearman · Nairobi — The Courier Conspiracy</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%230f1b24' d='M0 0h48v48H0z'/%3E%3Cpath fill='%23ffbd43' d='M5 38 21 9h8L17 31h23l-4 7Z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="./game.css?v=051">
-<link rel="stylesheet" href="./travel.css?v=051">
-<link rel="stylesheet" href="./business.css?v=051">
+<link rel="stylesheet" href="./game.css?v=052">
+<link rel="stylesheet" href="./travel.css?v=052">
+<link rel="stylesheet" href="./business.css?v=052">
+<link rel="stylesheet" href="./america.css?v=052">
 </head>
 <body data-screen="title">
 <canvas id="view" tabindex="0" aria-label="Lance Spearman 3D Nairobi game"></canvas>
@@ -33,9 +34,9 @@
  <div class="subtitle">The Courier Conspiracy</div>
  <div class="actions"><button class="primary" id="play">Start mission</button><button id="practice" class="secondary">Practice</button></div>
  <button id="explore"><svg viewBox="0 0 24 24" width="23" height="23" stroke="currentColor" fill="none" stroke-width="1.6"><circle cx="12" cy="12" r="9.5"/><path d="m16.5 7.5-3 6-6 3 3-6z" fill="currentColor"/></svg> Explore Kenya <span>Travel &amp; jobs</span></button>
- <p id="practiceNote">Nairobi · Tatu City · Nakuru · Eldoret</p>
+ <button id="usQuick"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2 3 6v6q1 6 9 10 8-4 9-10V6Z"/><path fill="currentColor" stroke="none" d="m12 6 1.6 3.4 3.8.5-2.8 2.8.7 3.8-3.3-1.9-3.3 1.9.7-3.8-2.8-2.8 3.8-.5Z"/></svg>USA jobs <span>New York departures →</span></button>
 </section>
-<footer id="foot"><div><span class="flag"></span>Nairobi CBD</div><span id="build">Browser demo &nbsp; / &nbsp; v0.5.1</span></footer>
+<footer id="foot"><div><span class="flag"></span>Nairobi CBD</div><span id="build">Browser demo &nbsp; / &nbsp; v0.5.2</span></footer>
 <div id="hud" hidden>
  <div id="mission"><div id="chapter"></div><h2 id="mname"></h2><div id="task"></div></div>
  <button id="journey" title="Travel, home and jobs (T)"><span>Travel &amp; jobs</span> <kbd>T</kbd></button>
@@ -43,7 +44,7 @@
  <div id="airTrack" hidden><b id="routeFrom"></b><div><i id="routeJet"><svg viewBox="0 0 32 32" width="23" height="23" fill="currentColor"><path d="M3 6h2l5 7h5L10 1h3l9 12h4q6 1 6 3t-6 3h-4L13 31h-3l5-12h-5l-5 7H3l2-10z"/></svg></i></div><b id="routeTo"></b></div>
  <div id="pins"></div>
  <div id="flash"></div>
- <aside id="stats"><div id="healthrow"><div id="life"><span>+</span> <strong id="hp">100</strong></div><div class="healthbar"><div id="health"></div></div></div>
+ <aside id="stats"><div id="ammo" hidden></div><div id="healthrow"><div id="life"><span>+</span> <strong id="hp">100</strong></div><div class="healthbar"><div id="health"></div></div></div>
  <div id="mapbox"><canvas width="300" height="300" id="map"></canvas></div></aside>
  <section id="speed" hidden aria-label="Vehicle instruments">
   <div id="shiftGate" role="group" aria-label="Manual gear selector" hidden>
@@ -62,6 +63,7 @@
  <div id="prompt"></div>
  <div id="stick"><div id="thumb"></div></div>
  <div class="group" id="onfoot">
+  <button id="shoot" data-action="shoot" hidden><kbd>U</kbd>Shoot</button><button id="reload" data-action="reload" hidden><kbd>I</kbd>Reload</button>
   <button data-action="punch"><kbd>J</kbd>Punch</button><button data-action="kick"><kbd>F</kbd>Kick</button>
   <button data-hold="block"><kbd>L</kbd>Block</button><button data-action="dodge"><kbd>Q</kbd>Dodge</button>
   <button data-action="jump"><kbd>Space</kbd>Jump</button><button data-hold="sprint"><kbd>Shift</kbd>Sprint</button>
@@ -77,10 +79,10 @@
  </div>
 </div>
 <div id="atlas" hidden>
- <section role="dialog" aria-modal="true" aria-label="Explore Kenya">
-  <header><div><div id="regionLabel" class="eyebrow">NAIROBI</div><h2>Explore Kenya</h2></div>
+ <section role="dialog" aria-modal="true" aria-labelledby="atlasTitle">
+  <header><div><div id="regionLabel" class="eyebrow">NAIROBI</div><h2 id="atlasTitle">Explore Kenya</h2></div>
     <div id="balance"></div><button aria-label="Close travel" id="atlasClose">×</button></header>
-  <nav><button id="roadsTab">Roads</button><button id="airTab">Flights</button><button id="jobsTab">Jobs</button><button id="homeVisit">Tatu City home</button></nav>
+  <nav><button id="roadsTab">Roads</button><button id="airTab">Flights</button><button id="jobsTab">Jobs</button><button id="usTab">USA jobs</button><button id="homeVisit">Tatu City home</button></nav>
   <div id="pages">
    <div id="routePage">
     <div id="chart"><svg viewBox="0 0 360 366" id="country" aria-label="Schematic Kenya route map"></svg><span>KENYA &nbsp; / &nbsp; GAME MAP</span></div>
@@ -103,6 +105,26 @@
     </div>
    </div>
    <div id="jobPage" hidden></div>
+   <div id="usPage" hidden>
+    <div class="dispatch-map">
+     <div class="dispatch-top">Delta <span>New York dispatch</span></div>
+     <div class="dispatch-flight">JFK <i></i>
+       <svg width="27" height="27" viewBox="0 0 32 32" fill="currentColor"><path d="M3 6h2l5 7h5L10 1h3l9 12h4q6 1 6 3t-6 3h-4L13 31h-3l5-12h-5l-5 7H3l2-10z"/></svg>
+       <i></i> <span id="usCode"></span></div>
+     <label for="usSearch" id="usCount">Find a city</label>
+     <input id="usSearch" type="search" placeholder="City, state code or airport" autocomplete="off" maxlength="50">
+     <select id="usCity" aria-label="American destination"></select>
+     <div id="usPicks"></div>
+    </div>
+    <div class="dispatch-call">
+     <div class="dispatch-line"><span id="usClient"></span><span id="usFee"></span></div>
+     <h3 id="usTitle"></h3><div id="usLocation"></div>
+     <p id="usBrief"></p>
+     <div class="dispatch-tag">✦ &nbsp; Licensed sidearm <small>U Shoot &nbsp; · &nbsp; I Reload</small></div>
+     <button class="primary" id="usAccept">Go to JFK</button>
+     <div id="usSummary"></div>
+    </div>
+   </div>
   </div>
  </section>
 </div>
@@ -118,6 +140,7 @@
     <tr><td>Interact</td><td>E</td><td>X</td></tr><tr><td>Drive / exit</td><td>V near vehicle</td><td>D-pad right</td></tr>
     <tr><td>Motorcycle</td><td>B near bike</td><td>D-pad up</td></tr><tr><td>Toyota Land Cruiser</td><td>G near 4×4</td><td>D-pad left</td></tr>
     <tr><td>Automatic gas / reverse</td><td>W / S</td><td>RT / LT</td></tr>
+    <tr><td>USA · Shoot / Reload</td><td>U / I</td><td>RT / D-pad down</td></tr>
     <tr><td>Manual up / down</td><td>X / Z</td><td>RB / LB</td></tr>
     <tr><td>Manual gas / brake</td><td>W / S</td><td>RT / LT</td></tr>
     <tr><td>Gear / neutral / reverse</td><td>1–5 / N / 0</td><td>Use gear selector</td></tr>
@@ -140,5 +163,5 @@ el.hidden=false;el.innerHTML='<strong>3D view unavailable</strong><p>Use a WebGL
 }
 window.addEventListener('error',()=>{if(!document.body.dataset.ready)showFailure()});
 </script>
-<script type="module" src="./main.js?v=051" onerror="showFailure()"></script>
+<script type="module" src="./main.js?v=052" onerror="showFailure()"></script>
 </body></html>

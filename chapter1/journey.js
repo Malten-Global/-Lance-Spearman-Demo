@@ -1,20 +1,21 @@
-import {actor} from './actors.js?v=051';
-import {manhattan} from './manhattan.js?v=051';
-import {atlantic} from './atlantic.js?v=051';
-import {airscape} from './airscapes.js?v=051';
-import {cabin} from './cabin.js?v=051';
-import {flightClock,overOcean,insideCabin,CABIN_START,CABIN_SECONDS,FLIGHT_SECONDS} from './flight-timing.js?v=051';
-import {advance} from './transmission.js?v=051';
+import {uscity,usApproach} from './uscity.js?v=052';
+import {actor} from './actors.js?v=052';
+import {manhattan} from './manhattan.js?v=052';
+import {atlantic} from './atlantic.js?v=052';
+import {airscape} from './airscapes.js?v=052';
+import {cabin} from './cabin.js?v=052';
+import {flightClock,overOcean,insideCabin,CABIN_START,CABIN_SECONDS,FLIGHT_SECONDS} from './flight-timing.js?v=052';
+import {advance} from './transmission.js?v=052';
 import * as T from './three.module.js';
 import {stop,route,nextStop,centre} from './routes.js?v=050';
-import {makeFighter,angle,turn,dist,clamp} from './simulation.js?v=051';
-import {createBusiness,international} from './business.js?v=051';
-import {setupAtlas} from './atlas.js?v=051';
+import {makeFighter,angle,turn,dist,clamp} from './simulation.js?v=052';
+import {createBusiness,international} from './business.js?v=052';
+import {setupAtlas} from './atlas.js?v=052';
 import {countryside} from './countryside.js?v=050';
 import {residence,lounge} from './residence.js?v=050';
 import {town} from './town.js?v=050';
-import {airport} from './airport.js?v=051';
-import {aircraft} from './aircraft.js?v=050';
+import {airport} from './airport.js?v=052';
+import {aircraft} from './aircraft.js?v=052';
 import {highway} from './highway.js?v=050';
 import {makeStreets} from './streets.js?v=050';
 
@@ -23,8 +24,8 @@ const {abs,cos,sin,PI,min,max}=Math;
 const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
 const cash=n=>'KSh '+n.toLocaleString('en-US');
 const base=stop('Nairobi'),house=stop('Tatu City');
-const ny={id:51,code:'JFK',name:'New York',county:'Manhattan',zone:'central'};
-const scenery=(p,arrival)=>['NBO','JFK'].includes(p.code)?airscape(p,arrival):natural(p);
+const ny={id:51,state:'NY',code:'JFK',name:'New York',county:'Manhattan',zone:'central'};
+const scenery=(p,arrival)=>['NBO','JFK'].includes(p.code)?airscape(p,arrival):p.state?usApproach(p,arrival):natural(p);
 const nyLots=[[-5.79,-16],[5.73,-23],[17.1,5.798],[-24.11,-5.78]].map(([x,z],i)=>({x,z,w:i<2?1.85:4.58,d:i<2?4.58:1.85}));
 const townLots=[-17,17].flatMap(x=>[-17,17].map(z=>({x,z,w:16,d:16})));
 const courtyard=[{x:0,z:0,w:19,d:11.2}];
@@ -35,8 +36,8 @@ const write=(id,str)=>{if($(id).textContent!==str)$(id).textContent=str;};
 export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,cars,camera,rideUI}){
  const region=new T.Group();
  scene.add(region);
- const prisoner=actor('guard'),officer=actor('officer');
- for(const person of [prisoner,officer]){scene.add(person.root);person.root.visible=false;}
+ const witness=actor('civilian',true),prisoner=actor('guard'),officer=actor('officer');
+ for(const person of [witness,prisoner,officer]){scene.add(person.root);person.root.visible=false;}
  let jet,ramp,air,seats,ocean,departureView,arrivalView,action=null,disposeList=[],retainedGear=null;
  const where=()=>game.area?.place||base;
  const focus=()=>$('view').focus({preventScroll:true});
@@ -56,7 +57,7 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
   });
   for(const resource of [...textures,...geometries,...materials])resource.dispose();
   if(seats)scene.remove(seats.root);
-  prisoner.root.visible=officer.root.visible=false;ocean=null;document.body.dataset.international='';
+  witness.root.visible=prisoner.root.visible=officer.root.visible=false;ocean=null;document.body.dataset.patrol='';document.body.dataset.international='';
   $('airTrack').hidden=true;region.visible=true;region.clear();disposeList=[];
   seats=jet=ramp=air=departureView=arrivalView=action=null;
   cbd.visible=true;document.body.dataset.trip='';$('usePlace').hidden=true;
@@ -70,6 +71,7 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
   if(!throughDrive)controls.reset();
   document.body.dataset.international=a.intl?'yes':'';
   cbd.visible=a.kind==='town'&&a.place===base;
+  document.body.dataset.patrol=a.us?'yes':'';
   a.throughDrive=throughDrive;
   game.start(0,false,a);
   delete a.throughDrive;
@@ -106,8 +108,28 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
   if(phase==='return'||phase==='handover')return gate(ny,base,'KQ');
   gate(base,ny,'KQ');
  }
+ function patrol(job){
+  if(job.stage===1)return gate(ny,job.place,'Delta',job);
+  begin({kind:'town',place:job.place,blocks:townLots,job,us:true,bounds:34});
+  add(uscity(job.place));
+  const g=makeFighter(job.x,job.z,job.boss),side=job.x<0?-1:1;
+  g.identity=job.rival;g.hp=g.max=4;g.armed=true;
+  g.victim={x:g.x+side*1.28,z:g.z,side};
+  if(job.stage===3){
+   Object.assign(g,{hp:0,armed:false,disarmed:true,engaged:true,mode:'down',t:1,dead:1});
+   Object.assign(game.hero,{x:g.x,z:g.z+2.5});
+   g.victim.x=side*7.4;
+  }
+  game.guards.push(g);
+  toast(job.place.district+'  /  '+job.place.state,1.6);
+ }
+ function atJFK(){
+  begin({kind:'town',place:ny,hub:true,blocks:[...townLots,...nyLots],bounds:34});
+  add(manhattan());toast('New York  /  T opens USA jobs',3);
+ }
  function accept(job){
   atlas.close();
+  if(job.us)return patrol(job);
   if(job.id==='ny')return assignment();
   const p=stop(job.town);
   if(where()===p)arrive(p);
@@ -149,9 +171,9 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
   for(const [i,v] of game.cars.filter(v=>v!==game.riding).entries())
    Object.assign(v,{x:7.5,z:25+i*7});
  }
- function gate(place,to,carrier){
-  const intl=place===ny||to===ny,custody=place===ny;
-  air={kind:'airport',place,to,carrier,bounds:700,blocks:[],phase:'gate',t:0,intl,custody};
+ function gate(place,to,carrier,usJob=null){
+  const delta=carrier==='Delta',intl=!delta&&(place===ny||to===ny),custody=intl&&place===ny;
+  air={kind:'airport',place,to,carrier,bounds:700,blocks:[],phase:'gate',t:0,intl,custody,usJob,usReturn:delta&&to===ny};
   const a=air;begin(a);air=a;
   departureView=scenery(place,false);add(departureView);
   if(intl){ocean=atlantic();ocean.root.visible=false;add(ocean.root);}
@@ -177,6 +199,14 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
    }else if(a.phase==='gate'){a.phase='boarding';a.t=0;}
    return true;
   }
+  if(a.us){
+   const g=game.guards[0],job=a.job;
+   if(g?.hp===0&&dist(game.hero,g)<3.7&&game.sight(game.hero,g)&&business.advanceUS(job,3)){
+    gate(job.place,ny,'Delta');toast('Handover complete  /  +'+cash(job.reward),5);
+   }else toast(g.hp?'Stop the assault first.':'Approach the suspect to transfer custody.');
+   return true;
+  }
+  if(a.hub){atlas.open('us');return true;}
   if(a.place===ny){
    const target=game.guards[0];
    if(target&&dist(game.hero,target)<3.7&&game.sight(game.hero,target)&&business.progressNY('search')){
@@ -196,8 +226,10 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
  }
  function restart(){
   const a=game.area;if(!a)return false;
-  if(a.intl)assignment();
-  else if(a.kind==='airport')gate(a.place,a.to,a.carrier);
+  if(a.us)patrol(business.usCase(a.job.id));
+  else if(a.hub)atJFK();
+  else if(a.intl)assignment();
+  else if(a.kind==='airport')gate(a.place,a.to,a.carrier,a.usJob);
   else if(a.kind==='road')depart(a.to,game.riding?.kind||'sedan',0,a.place);
   else arrive(a.place);
   return true;
@@ -222,7 +254,10 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
    const u=clamp(a.t/2.35,0,1);
    Object.assign(p,{x:-.85-4.95*u,y:.05+1.4*clamp((.77-u)/.66,0,1),z:-529.5,a:-PI/2});
    if(u>=1){
-    if(a.custody){business.progressNY('return');a.phase='handover';a.t=0;}
+    if(a.usJob){
+     business.advanceUS(a.usJob,1);patrol(business.usCase(a.usJob.id));
+    }else if(a.usReturn)atJFK();
+    else if(a.custody){business.progressNY('return');a.phase='handover';a.t=0;}
     else {if(a.to===ny)business.progressNY('outbound');arrive(a.to);}
    }
   }
@@ -253,6 +288,16 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
    }
    return;
   }
+  if(a?.us){
+   const g=game.guards[0],person=g.victim;
+   if(g.engaged||!g.hp)person.x=person.side*min(7.4,abs(person.x)+dt*4.8);
+   if(!g.hp){
+    g.dead=min(g.dead,2.4);
+    if(a.job.stage===2&&business.advanceUS(a.job,2))a.job.stage=3;
+   }
+   return;
+  }
+  if(a?.hub)return;
   if(a?.job&&game.guards.length){
    const g=game.guards[0];
    if(!g.hp&&a.job.type==='contract'&&g.dead>.69)finish(a,false);
@@ -273,6 +318,22 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
  }
  function drawSpecial(dt){
   const a=game.area;
+  if(a?.us){
+   const g=game.guards[0],person=g.victim,moving=abs(person.x)<7.39;
+   if(!g.engaged&&g.hp){
+    witness.root.visible=true;
+    witness.root.position.set(person.x,0,person.z);
+    witness.root.rotation.y=-angle(person,g);
+    witness.pose('cower',g.t/g.duration,game.time,0);
+   }else{
+    companion(witness,person.x,moving?0:.08,person.z,moving?person.side*PI/2:angle(person,g),moving);
+    if(moving)witness.pose('run',0,game.time,4.8);
+   }
+   if(!g.hp){
+    const u=smooth(g.dead/1.3);
+    companion(officer,g.x-person.side*(4.6-3.3*u),0,g.z-.5,person.side*PI/2,u<1);
+   }
+  }
   if(a?.kind!=='airport'&&a?.kind!=='lounge')return false;
   for(const car of cars)car.root.visible=false;
   const p=game.hero;
@@ -357,18 +418,21 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
     else if(!v)hint='V  ·  504     B  ·  Bike     G  ·  Land Cruiser';
     break;
    case 'airport':
-    const tracing=a.intl&&a.phase==='flight'&&!insideCabin(a);
+    const tracing=(a.intl||a.carrier==='Delta')&&a.phase==='flight'&&!insideCabin(a);
     $('airTrack').hidden=!tracing;
     if(tracing&&$('routeJet').style){
      write('routeFrom',a.place.code);write('routeTo',a.to.code);
-     $('routeJet').style.width=clamp(a.t/32*100,0,100)+'%';
+     $('routeJet').style.width=clamp(a.t/(a.intl?32:FLIGHT_SECONDS)*100,0,100)+'%';
     }
     label=a.carrier+'   /   '+a.place.code+' → '+a.to.code;
+    if(a.usReturn)label+='   /   '+cash(business.balance());
     name=a.place.name+' to '+a.to.name;
     if(a.phase==='handover'){
      name='Nairobi  /  Arrivals';task='Inspector General · Transfer Silas to the waiting officer.';press='E  ·  Hand over suspect';
     }else if(a.phase==='gate'){
      task=a.intl?(a.custody?'Escort Silas back to Nairobi.':'Inspector General · Bring Silas Ndero back to Kenya.'):'Your flight is ready.';
+     if(a.usJob)task=a.usJob.title+' · '+a.to.district+' · '+cash(a.usJob.reward);
+     if(a.usReturn)task='Case closed · Return to New York for more jobs.';
      press='E  ·  Board '+a.carrier+(a.intl?' to '+a.to.name:'');
     }
     else if(a.phase==='boarding')task='Boarding';
@@ -385,6 +449,19 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
     break;
    }
    case 'town':
+    if(a.hub){
+     label='New York  /  '+cash(business.balance());name='Manhattan';
+     task='Pick a new call from the dispatch board.';press='E  ·  USA jobs';break;
+    }
+    if(a.us){
+     const g=game.guards[0],d=dist(g,p),near=!v&&d<3.7&&game.sight(p,g);
+     label=a.place.name+', '+a.place.state+'  /  '+cash(a.job.reward);
+     name=a.place.district+' · '+a.job.title;
+     task=!g.hp?'Civilian safe · Hand over the suspect':g.armed?'Stop the armed attacker · Protect the civilian':'Disarmed · Subdue the attacker';
+     if(!g.hp&&near)press='E  ·  Hand over to police';
+     if(!v)hint=!g.hp?'Approach the suspect on foot':d>18?'Move toward the attacker':g.mode==='aim'?'Dodge incoming fire':game.sidearmTarget()?'U  Shoot   /   J  Punch    F  Kick':'Face the attacker';
+     break;
+    }
     name=a.place.name;task='Explore on foot or by vehicle. Use T for more routes.';
     if(a.job){
      const g=game.guards[0],bounty=a.job.type==='bounty';

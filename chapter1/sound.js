@@ -1,8 +1,8 @@
-import {insideCabin,flightClock,CABIN_START,CABIN_SECONDS,FLIGHT_SECONDS} from './flight-timing.js?v=051';
+import {insideCabin,flightClock,CABIN_START,CABIN_SECONDS,FLIGHT_SECONDS} from './flight-timing.js?v=052';
 // Only play the recorded foley shipped with the game. No live audio service.
 const names = ['swish','jab','cross','sweep','kick','block','fall','scuff',
  'door','stand','sedan','bike','power','rumble','tires','brake','bump',
- 'jet','cabin','chime','wheels','ice'];
+ 'jet','cabin','chime','wheels','ice','sidearm','reload'];
 const unit=n=>Math.max(0,Math.min(1,n));
 
 // The tachometer, road physics and engine loops share one gearbox.
@@ -96,7 +96,7 @@ export function createSound(game,button){
  button.addEventListener('click',toggle);
  function gesture(e){
   if(e.type==='keydown'){
-   if(e.altKey||e.ctrlKey||e.metaKey||e.repeat)return;
+   if(e.target?.tagName==='INPUT'||e.altKey||e.ctrlKey||e.metaKey||e.repeat)return;
    if(e.code==='KeyM'){e.preventDefault();toggle();return;}
   }
   if(!button.contains(e.target)&&ctx?.state!=='running')unlock();
@@ -165,6 +165,8 @@ export function createSound(game,button){
   }
   if(!enabled||!ctx)return;
   switch(e.type){
+   case 'shot':shot('sidearm',e.enemy?.47:.63,e.enemy?.90:1,e.enemy?.17:-.11);break;
+   case 'reload':shot('reload',.55);break;
    case 'attack':
     if(e.kind==='kick')shot('sweep',.32,.96,.14);
     else shot('swish',.28,1.06,e.kind==='punchL'?-.22:.22);

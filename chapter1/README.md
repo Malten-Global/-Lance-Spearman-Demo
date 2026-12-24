@@ -1,6 +1,6 @@
 # Lance Spearman · Nairobi
 
-[Play Chapter 1](https://malten-global.github.io/-Lance-Spearman-Demo/chapter1/?v=051). The Courier Conspiracy is a standalone WebGL demo. The browser version uses original low-poly graphics and synchronized sound effects. It runs separately from the Unreal project.
+[Play Chapter 1](https://malten-global.github.io/-Lance-Spearman-Demo/chapter1/?v=052). The Courier Conspiracy is a standalone WebGL demo. The browser version uses original low-poly graphics and synchronized sound effects. It runs separately from the Unreal project.
 
 Choose **Practice** for a repeatable encounter with two guards, the gold 504, motorcycle and Toyota Land Cruiser. Practice preserves campaign progress and lets Lance survive at one health point. Guards return after a short delay if their starting spot is clear. Use **R** for a fresh setup at any time.
 
@@ -26,6 +26,14 @@ Choose **Explore Kenya → Jobs → New York → Take case**, or open the KQ tab
 
 The assignment, fugitive and payout are fictional. The scenery and flight times are stylized.
 
+## USA jobs
+
+Choose **USA jobs** on the title screen or in Travel & jobs. Search by city, two-letter state, district or destination code. Start in Baltimore with **Harbor watch**. Each of the 158 destinations has rotating fictional police calls. A transfer to the New York hub is included. Press **E** at JFK to board Delta. The flights, firearm license, locations and cases are fictionalized for play. Most streets share regional scenery with local signs and selected landmarks.
+
+Walk toward the suspect. Press **U** to use the licensed sidearm while on foot on a USA patrol. Aim assistance selects a visible suspect ahead within 18 game metres. The first shot disarms the attacker. Use **J** and **F** to fight, **Q** to dodge, or fire again to subdue. **I** reloads the eight-round magazine. On a controller use RT and D-pad down. On mobile use Shoot and Reload. The sidearm stays off the aircraft and is unavailable outside the patrol.
+
+Walk up to the subdued suspect and press **E** to transfer custody and receive the fictional KSh reward. Press **E** at the return gate to fly back to JFK. Open USA jobs to resume interrupted cases. Each city saves its own checkpoint, separate from the Inspector General case.
+
 ## Sound effects
 
 Select **Practice** or **Start mission** with a click or tap to enable sound. The title screen is silent. Use **M** or the speaker icon to mute or restore sound. Your preference is saved on this browser. If you started with a controller and hear nothing, tap the speaker once. Pausing fades out gameplay sounds.
@@ -34,7 +42,7 @@ A missed swing makes a swish. A hit adds a thud, blocks have a softer impact, an
 
 A boarding chime starts the flight. The aircraft engines fade into cabin ambience while Lance takes a sip of whisky at his window seat. The exterior sound returns on approach, followed by the wheels touching down.
 
-The 22 mono WAV clips in `audio/` are original effects made with Sound for this demo. They were trimmed, layered and leveled, with matched crossfades on engine and tire loops. All sounds are served locally with the game.
+The 24 mono WAV clips in `audio/` are original effects made with Sound for this demo. They were trimmed, layered and leveled, with matched crossfades on engine and tire loops. All sounds are served locally with the game.
 
 ## Controls
 
@@ -57,6 +65,7 @@ The 22 mono WAV clips in `audio/` are original effects made with Sound for this 
 | Manual gas / brake | W / S | RT / LT |
 | Brake | Space | A |
 | Pause / restart | P or Escape / R | View / Menu |
+| USA patrol shoot / reload | U / I | RT / D-pad down |
 | Toggle sound | M or speaker icon | Use the speaker button |
 | Control guide | H or Controls | Open via the controls button |
 

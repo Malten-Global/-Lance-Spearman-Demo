@@ -238,3 +238,30 @@ test('Inspector General case needs two flights, arrest in Manhattan and a single
   }
  }
 });
+
+test('Delta Baltimore rescue, payment on handover, flight back to JFK and next call',()=>{
+ const {game:g,travel:t,until,sceneCheck,click,select,tick}=setup(),b=t.business;
+ click('usQuick');assert.equal(ui('usCity').value,'MD-baltimore');
+ ui('usSearch').value='cleveland';ui('usSearch').oninput();assert.equal(ui('usCity').value,'OH-cleveland');
+ ui('usSearch').value='';ui('usSearch').oninput();select('usCity','MD-baltimore');
+ click('usAccept');assert.equal(g.area.phase,'gate');assert.equal(g.area.carrier,'Delta');assert.equal(g.area.place.code,'JFK');
+ assert.ok(!g.hero.armed);assert.equal(g.area.custody,false);g.action('interact');
+ until(()=>g.area.phase==='flight'&&g.area.t>7);
+ t.drawSpecial(.016);sceneCheck();assert.equal(document.body.dataset.trip,'cabin');
+ until(()=>g.area.kind==='town');tick();t.drawSpecial(.016);sceneCheck();
+ assert.ok(g.area.us);assert.equal(g.area.place.code,'BWI');assert.ok(g.hero.armed);assert.equal(g.hero.ammo,8);
+ assert.equal(g.guards[0].mode,'assault');assert.equal(g.guards[0].victim.side,1);
+ const target=g.guards[0];g.action('interact');assert.equal(b.balance(),24000);
+ until(()=>dist(g.hero,target)<11,gas,5);assert.equal(target.mode,'aim');
+ g.action('shoot');assert.equal(target.armed,false);assert.equal(g.hero.ammo,7);
+ until(()=>!g.hero.cd);g.action('shoot');tick();assert.equal(target.hp,0);
+ assert.equal(b.usCase().stage,3);assert.equal(b.balance(),24000);
+ g.action('interact');assert.equal(b.balance(),24000);
+ until(()=>dist(g.hero,target)<2.8,gas);t.drawSpecial(.016);sceneCheck();
+ g.action('interact');assert.equal(b.balance(),69000);assert.equal(g.area.usReturn,true);assert.equal(g.area.to.code,'JFK');
+ assert.ok(ui('chapter').textContent.includes('69,000'));assert.equal(b.usCase().stage,0);
+ g.action('interact');until(()=>g.area.kind==='town');assert.ok(g.area.hub);assert.equal(g.area.place.code,'JFK');
+ assert.ok(!g.hero.armed);assert.equal(b.balance(),69000);assert.equal(b.stageNY(),null);
+ g.action('interact');assert.ok(t.atlas.visible);select('usCity','IL-chicago');click('usAccept');
+ assert.equal(g.area.to.code,'ORD');assert.equal(g.area.carrier,'Delta');
+});

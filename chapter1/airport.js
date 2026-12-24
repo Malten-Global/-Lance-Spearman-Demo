@@ -2,9 +2,9 @@ import * as THREE from './three.module.js';
 import {studio,canvas,paint,rect,gradient,lettering} from './architecture.js';
 
 const ivory=0xdfddcd,steel=0x859699,iron=0x293d46,glass=0x33586b,painted=0xeabc48,pi=Math.PI;
-function stairsAt(z){
- const {box,cyl,done}=studio('Mobile passenger stairs',8274);
- // Eight equal risers to a .92 m landing flush with the aircraft door.
+function stairsAt(z,airline){
+ const {box,cyl,art,done}=studio('Mobile passenger stairs',8274);
+ // Eight equal risers to a 1.4 m landing flush with the aircraft door.
  for(let i=0;i<8;i++){
    const x=-4.45+i*.30,h=(i+1)*.175;
    box(x,h-.085,z,.301,.17,1.16,0xbab9af,'metal');
@@ -30,12 +30,21 @@ function stairsAt(z){
    }
    cyl(-1.339,1.87,side,.058,.95,.058,painted,'metal');
  }
+ if(airline==='Delta'){
+   // Visible in the narrow gate view as well as from the apron.
+   const panel=canvas(512,116);
+   rect(panel,0,0,512,116,'#132e57');rect(panel,0,103,512,13,'#df3448');
+   lettering(panel,'D E L T A',256,56,85,461,'#ffffff');
+   box(-3.30,1.095,z+.647,2.398,.556,.031,0x132e57,'metal',0,.529);
+   const face=art(panel,-3.30,1.095,z+.67,2.363,.535,0);
+   face.rotation.z=.529;
+ }
  return done();
 }
 
 export function airportTerminal(place,airline='KQ'){
  const {box,cyl,place:put,art,done,choose}=studio((place.name||'Regional')+' • terminal');
- const accent=airline==='Jambojet'?0x98375f:0x196750;
+ const delta=airline==='Delta',accent=delta?0x1a345f:airline==='Jambojet'?0x98375f:0x196750;
  // Glazed façade faces the aircraft stand. The west boarding camera sees the name above the doors.
  box(32,3.802,-6,12.49,7.59,37,0xb7b6a5,'stone');
  box(25.64,3.9,-6,.293,6.77,36.7,glass,'glass');
@@ -60,7 +69,9 @@ export function airportTerminal(place,airline='KQ'){
  rect(board,8,8,279,192,'#e6b340');
  lettering(board,code,147,108,109,257,'#122c3a');
  lettering(board,name+'  AIRPORT',908,81,98,1190,'#f6efe0');
- lettering(board,code==='JFK'?'J O H N   F.   K E N N E D Y     •     U S A':'K A R I B U     •     K E N Y A',903,164,33,1100,'#d8b161');
+ const subtitle=code==='JFK'?'J O H N   F.   K E N N E D Y     •     U S A':
+  delta?[place.district?.toUpperCase(),place.state,'U S A'].filter(Boolean).join('    •    '):'K A R I B U     •     K E N Y A';
+ lettering(board,subtitle,903,164,33,1100,'#d8b161');
  art(board,23.679,6.572,-15,17.6,2.38,-pi/2);
  // Radar mast and octagonal control tower.
  const x=21.92,z=-27.5;
@@ -120,7 +131,7 @@ export function airportTerminal(place,airline='KQ'){
 }
 
 export function airport(place,airline='KQ',destination){
- const {box,cyl,place:put,rand,done}=studio('Runway • '+place.name);
+ const {box,cyl,place:put,art,rand,done}=studio('Runway • '+place.name);
  const asphalt=canvas(512,512);
  rect(asphalt,0,0,512,512,'#5a5b59');
  for(let i=0;i<27500;i++){
@@ -143,6 +154,25 @@ export function airport(place,airline='KQ',destination){
    for(const z of [-74,-491])box(sign*6.321,.014,z,2.17,.016,16.72,ivory);
  }
  for(const offset of [0,-522]){
+   if(airline==='Delta'&&destination){
+     // A portable gate sign stays beside the boarding lane, facing the player.
+     const sign=canvas(768,352),x=-7.39,z=offset-9.85,yaw=-.34;
+     gradient(sign,0,0,768,352,'#203d72','#0c1632');
+     rect(sign,0,0,768,16,'#e13448');
+     lettering(sign,'D E L T A',153,76,53,264,'#ffffff');
+     lettering(sign,offset?'ARRIVALS':'BOARDING',558,76,42,357,'#b1cce8');
+     rect(sign,24,131,720,3,'#90adce');
+     lettering(sign,destination.name.toUpperCase(),384,205,84,709,'#ffffff');
+     lettering(sign,place.code+'   →   '+destination.code,384,296,53,670,'#fedcab');
+     for(const s of [-1,1]){
+       const X=x+s*.895*Math.cos(yaw),Z=z-s*.895*Math.sin(yaw);
+       box(X,.15,Z,.084,.3,.083,steel,'metal',yaw);
+       box(X,.05,Z,.176,.10,.872,iron,'metal',yaw);
+     }
+     // The wheels pass inside this marker. Keep it below the swept wing.
+     box(x,.878,z,2.958,1.402,.103,iron,'metal',yaw);
+     art(sign,x+.057*Math.sin(yaw),.878,z+.057*Math.cos(yaw),2.871,1.316,yaw);
+   }
    // Two concrete ramps meeting the runway, leaving a clear taxi path.
    for(const s of [-1,1]){
      box(s*19.137,-.071,offset,14.244,.141,62.8,0x948e83,'stone');
@@ -162,7 +192,7 @@ export function airport(place,airline='KQ',destination){
    }
    for(let k=0;k<6;k++)box(-7.46,.021,offset-10.7+k,.4,.014,.53,ivory);
  }
- const root=done(),stairs=stairsAt(-7.5),arrivalStairs=stairsAt(-529.5);
+ const root=done(),stairs=stairsAt(-7.5,airline),arrivalStairs=stairsAt(-529.5,airline);
  arrivalStairs.visible=false;
  root.add(runway,stairs,arrivalStairs,airportTerminal(place,airline));
  if(destination){
