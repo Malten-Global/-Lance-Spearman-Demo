@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#101c26">
 <title>Lance Spearman · Nairobi — The Courier Conspiracy</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%230f1b24' d='M0 0h48v48H0z'/%3E%3Cpath fill='%23ffbd43' d='M5 38 21 9h8L17 31h23l-4 7Z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="./game.css?v=050">
-<link rel="stylesheet" href="./travel.css?v=050">
-<link rel="stylesheet" href="./business.css?v=050">
+<link rel="stylesheet" href="./game.css?v=051">
+<link rel="stylesheet" href="./travel.css?v=051">
+<link rel="stylesheet" href="./business.css?v=051">
 </head>
 <body data-screen="title">
 <canvas id="view" tabindex="0" aria-label="Lance Spearman 3D Nairobi game"></canvas>
@@ -35,7 +35,7 @@
  <button id="explore"><svg viewBox="0 0 24 24" width="23" height="23" stroke="currentColor" fill="none" stroke-width="1.6"><circle cx="12" cy="12" r="9.5"/><path d="m16.5 7.5-3 6-6 3 3-6z" fill="currentColor"/></svg> Explore Kenya <span>Travel &amp; jobs</span></button>
  <p id="practiceNote">Nairobi · Tatu City · Nakuru · Eldoret</p>
 </section>
-<footer id="foot"><div><span class="flag"></span>Nairobi CBD</div><span id="build">Browser demo &nbsp; / &nbsp; v0.5.0</span></footer>
+<footer id="foot"><div><span class="flag"></span>Nairobi CBD</div><span id="build">Browser demo &nbsp; / &nbsp; v0.5.1</span></footer>
 <div id="hud" hidden>
  <div id="mission"><div id="chapter"></div><h2 id="mname"></h2><div id="task"></div></div>
  <button id="journey" title="Travel, home and jobs (T)"><span>Travel &amp; jobs</span> <kbd>T</kbd></button>
@@ -44,7 +44,19 @@
  <div id="flash"></div>
  <aside id="stats"><div id="healthrow"><div id="life"><span>+</span> <strong id="hp">100</strong></div><div class="healthbar"><div id="health"></div></div></div>
  <div id="mapbox"><canvas width="300" height="300" id="map"></canvas></div></aside>
- <div id="speed" hidden><span id="gear"></span> <strong id="kmh">0</strong> km/h</div>
+ <section id="speed" hidden aria-label="Vehicle instruments">
+  <div id="shiftGate" role="group" aria-label="Manual gear selector" hidden>
+   <button data-gear="1" aria-label="First gear">1</button><button data-gear="3" aria-label="Third gear">3</button><button data-gear="5" aria-label="Fifth gear">5</button>
+   <button data-gear="0" aria-label="Neutral">N</button>
+   <button data-gear="2" aria-label="Second gear">2</button><button data-gear="4" aria-label="Fourth gear">4</button><button data-gear="-1" aria-label="Reverse">R</button>
+  </div>
+  <div id="dials">
+   <div id="driveLabel"></div>
+   <div class="readouts"><span id="gear"></span><strong id="kmh">0</strong><span>km/h</span></div>
+   <div class="revBar"><div id="revFill"></div></div>
+   <div class="revText"><span id="driveHint"></span><span id="rpm"></span></div>
+  </div>
+ </section>
  <div id="notice" aria-live="polite"></div>
  <div id="prompt"></div>
  <div id="stick"><div id="thumb"></div></div>
@@ -54,9 +66,12 @@
   <button data-action="jump"><kbd>Space</kbd>Jump</button><button data-hold="sprint"><kbd>Shift</kbd>Sprint</button>
   <button data-action="interact"><kbd>E</kbd>Use</button><button data-action="drive" id="carKey"><kbd>V</kbd>Drive</button>
   <button data-action="bike"><kbd>B</kbd>Bike</button>
+  <button data-action="landcruiser" id="lcKey" title="Drive Toyota Land Cruiser (G)"><kbd>G</kbd>4×4</button>
  </div>
  <div class="group" id="inCar" hidden>
-  <button data-hold="gas"><kbd>W</kbd>Gas</button><button data-hold="reverse"><kbd>S</kbd>Reverse</button>
+  <button id="shiftDown" data-action="shiftDown" hidden><kbd>Z</kbd>Shift −</button>
+  <button id="shiftUp" data-action="shiftUp" hidden><kbd>X</kbd>Shift +</button>
+  <button data-hold="gas"><kbd>W</kbd>Gas</button><button id="reverseKey" data-hold="reverse"><kbd>S</kbd>Reverse</button>
   <button data-hold="jump"><kbd>Space</kbd>Brake</button><button data-action="drive"><kbd>V</kbd>Exit</button>
  </div>
 </div>
@@ -80,7 +95,7 @@
       <label for="flightPlace">Fly to</label><select id="flightPlace"></select>
      </div>
      <div id="directions"></div>
-     <div id="driveButtons"><button id="byCar" class="primary">Drive 504</button><button id="byBike" class="secondary">Ride bike</button></div>
+     <div id="driveButtons"><button id="byCar" class="primary">Gold 504<small>5-speed auto</small></button><button id="byBike" class="secondary">Motorcycle<small>6-speed auto</small></button><button id="byLandCruiser" class="secondary">Land Cruiser<small>5-speed manual</small></button></div>
      <button class="primary" id="toGate">Go to gate</button>
      <p id="tripNote"></p>
     </div>
@@ -99,12 +114,17 @@
     <tr><td>Move</td><td>WASD / arrows</td><td>Left stick</td></tr><tr><td>Jump / sprint</td><td>Space / hold Shift</td><td>A / LB</td></tr>
     <tr><td>Look / centre</td><td>Drag / C</td><td>Right stick / R3</td></tr>
     <tr><td>Interact</td><td>E</td><td>X</td></tr><tr><td>Drive / exit</td><td>V near vehicle</td><td>D-pad right</td></tr>
-    <tr><td>Motorcycle</td><td>B near bike</td><td>D-pad up</td></tr><tr><td>Gas / reverse</td><td>W / S</td><td>RT / LT</td></tr>
+    <tr><td>Motorcycle</td><td>B near bike</td><td>D-pad up</td></tr><tr><td>Toyota Land Cruiser</td><td>G near 4×4</td><td>D-pad left</td></tr>
+    <tr><td>Automatic gas / reverse</td><td>W / S</td><td>RT / LT</td></tr>
+    <tr><td>Manual up / down</td><td>X / Z</td><td>RB / LB</td></tr>
+    <tr><td>Manual gas / brake</td><td>W / S</td><td>RT / LT</td></tr>
+    <tr><td>Gear / neutral / reverse</td><td>1–5 / N / 0</td><td>Use gear selector</td></tr>
     <tr><td>Steer / brake</td><td>A, D / Space</td><td>Left stick / A</td></tr>
     <tr><td>Pause / restart</td><td>P or Esc / R</td><td>View / Menu</td></tr>
     <tr><td>Travel, home &amp; jobs</td><td>T</td><td>Use Travel &amp; jobs</td></tr>
     <tr><td>Mute / unmute</td><td>M / speaker icon</td><td>—</td></tr>
    </tbody></table>
+   <p>The 504 and bike shift automatically. The Land Cruiser starts in neutral with clutch assist. Tap a gear on the selector or shift up to first, then press Gas. Stop before choosing R and use Gas to back up. Select first again after a stop.</p>
    <p>Touch the buttons or use the left stick and drag the scene to look around. Tap attacks separately. Get close and release block to strike. Brake before exiting.</p>
   </div>
   <div class="actions"><button id="resume" class="primary">Resume</button><button id="retry" class="secondary">Restart</button><button id="menu" class="secondary">Main menu</button></div>
@@ -118,5 +138,5 @@ el.hidden=false;el.innerHTML='<strong>3D view unavailable</strong><p>Use a WebGL
 }
 window.addEventListener('error',()=>{if(!document.body.dataset.ready)showFailure()});
 </script>
-<script type="module" src="./main.js?v=050" onerror="showFailure()"></script>
+<script type="module" src="./main.js?v=051" onerror="showFailure()"></script>
 </body></html>

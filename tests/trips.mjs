@@ -38,7 +38,7 @@ const gas={y:1},brake={jump:true};
 function setup(){
  elements.clear();storage.clear();
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1.6,.04,600);
- const hero=actor('hero'),cars=[vehicle('sedan'),vehicle('bike')],events=[];
+ const hero=actor('hero'),cars=[vehicle('sedan'),vehicle('bike'),vehicle('landcruiser')],events=[];
  const game=newGame(blocks,e=>events.push(e));
  scene.add(cbd,hero.root,...cars.map(c=>c.root));
  const travel=travelSystem({scene,cbd,blocks,game,hero,cars,camera,rideUI:noop,
@@ -121,7 +121,7 @@ for(const [airline,destination] of [['KQ','Kisumu'],['Jambojet','Malindi']]){
   until(()=>g.area.phase==='landed',{},11);t.drawSpecial(.016);sceneCheck();
   assert.ok(Math.abs(t.focus().z+522)<.1);
   until(()=>g.area.kind==='town',{},4);sceneCheck();
-  assert.equal(t.where().name,destination);assert.equal(g.riding,null);assert.equal(g.cars.length,2);
+  assert.equal(t.where().name,destination);assert.equal(g.riding,null);assert.equal(g.cars.length,3);
   g.action('drive');assert.equal(g.riding?.kind,'sedan');
   const z=g.riding.z;for(let i=0;i<90;i++)tick(gas);
   assert.ok(g.riding.z<z-3);
@@ -166,4 +166,35 @@ test('Nairobi bounty waits for custody and Eldoret protection pays once after a 
  g.action('drive');assert.equal(g.riding,null);assert.equal(g.guards[0].identity,second.rival);
  spar(g,until);until(()=>b.active()===null,{},2);
  assert.equal(b.finishFight(),0);assert.equal(b.balance(),before+first.reward+second.reward);
+});
+
+test('Land Cruiser starts in neutral and holds fifth through Nakuru and the next highway',()=>{
+ const {game:g,travel:t,click,select,until,sceneCheck,tick}=setup();
+ click('explore');click('roadsTab');select('roadPlace','Nakuru');click('byLandCruiser');
+ assert.equal(g.riding.kind,'landcruiser');assert.equal(g.riding.gear,0);
+ for(let i=0;i<90;i++)tick(gas);
+ assert.equal(g.riding.speed,0);
+ for(const [gear,target] of [[1,6],[2,11],[3,17],[4,23],[5,28]]){
+  g.action('shiftUp');assert.equal(g.riding.gear,gear);
+  until(()=>g.riding.speed>target,gas,5);
+ }
+ g.action('gear1');assert.equal(g.riding.gear,5);
+ until(()=>g.area.kind==='town',gas);sceneCheck();
+ assert.equal(t.where().name,'Nakuru');assert.equal(g.riding.gear,5);
+ until(()=>g.area.kind==='road',gas,10);
+ assert.equal(g.area.to.name,'Eldoret');assert.equal(g.riding.gear,5);
+ until(()=>g.riding.speed===0,brake,3);
+ assert.equal(g.riding.gear,5);
+ tick(gas);assert.equal(g.riding.speed,0);
+ g.action('gear1');tick(gas);assert.ok(g.riding.speed>0);
+});
+
+test('Manual SUV leaves the parking space at the house and in practice without hitting another vehicle',()=>{
+ for(const fromHome of [false,true]){
+  const {game:g,click,until,events}=setup();
+  if(fromHome){click('explore');click('homeVisit');}else g.start(0,true);
+  g.action('landcruiser');assert.equal(g.riding?.kind,'landcruiser');assert.equal(g.riding.gear,0);
+  g.action('gear1');until(()=>g.area?.kind==='road',gas,20);
+  assert.equal(g.riding.gear,1);assert.equal(events.some(e=>e.type==='collision'),false);
+ }
 });

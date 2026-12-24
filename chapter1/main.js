@@ -1,13 +1,13 @@
 import * as THREE from './three.module.js';
 import {actor} from './actors.js?v=050';
-import {vehicle} from './vehicles.js?v=050';
+import {vehicle} from './vehicles.js?v=051';
 import {makeCity} from './city.js?v=050';
-import {newGame,missions,clamp,dist,angle,turn} from './simulation.js?v=050';
-import {createSound} from './sound.js?v=040';
+import {newGame,missions,vehicles,clamp,dist,angle,turn} from './simulation.js?v=051';
+import {createSound} from './sound.js?v=051';
 import {daylight} from './daylight.js?v=050';
-import {travelSystem} from './journey.js?v=050';
+import {travelSystem} from './journey.js?v=051';
 import {makeStreets,curbHeight} from './streets.js?v=050';
-import {bind} from './controls.js?v=050';
+import {bind} from './controls.js?v=051';
 
 const $=id=>document.getElementById(id);
 const {sin,cos,abs,PI,min,max}=Math;
@@ -17,7 +17,7 @@ renderer.outputColorSpace=THREE.SRGBColorSpace;
 const drawSky=daylight(scene,renderer);
 const cbd=new THREE.Group();
 const {blocks}=makeCity(cbd);makeStreets(cbd);scene.add(cbd);
-const hero=actor('hero'),cars=[vehicle('sedan'),vehicle('bike')];
+const hero=actor('hero'),cars=vehicles.map(v=>vehicle(v.kind));
 const guards=Array.from({length:4},()=>actor('guard')),boss=actor('boss'),contact=actor('contact');
 const cast=[hero,...guards,boss,contact];
 for(const item of [...cast,...cars])scene.add(item.root);
@@ -62,7 +62,7 @@ function resize(){
 }
 addEventListener('resize',resize);resize();
 function title(){
- travel.reset();game.area=null;game.riding=null;cars[0].setDriver(false);
+ travel.reset();game.area=null;game.riding=null;cars[0].setDriver(false);cars[2].setDriver(false);
  controls.reset();game.status='title';document.body.dataset.screen='title';dialog='';
  sound.sync();
  $('hud').hidden=true;$('panel').hidden=true;$('play').textContent=saved?'Continue 0'+(saved+1):'Start mission';
@@ -70,6 +70,7 @@ function title(){
  scene.add(hero.root);
  for(const obj of [...guards,boss,contact,...footprints])visible(obj,false);
  for(const obj of [hero,...cars])visible(obj,true);
+ visible(cars[2],false);
  place(cars[0],.46,10.85,-2.22);place(cars[1],-4.2,8,2.7);
  cars[0].update(0,0,false,.1);cars[1].update(0,0,false,.1);
 }
@@ -86,10 +87,11 @@ function onEvent(e){
    $('notice').textContent='';$('pins').replaceChildren();
    $('chapter').textContent=game.practice?'Nairobi CBD    /    Free practice':'Chapter 01    /    Mission 0'+(game.level+1)+' of 07';
    $('mname').textContent=game.practice?'Combat & driving':missions[game.level][0];
-   $('task').textContent=game.practice?'Fight the guards, drive the 504 or ride the cruiser.':missions[game.level][1];
+   $('task').textContent=game.practice?'Try the 504, motorcycle or manual Land Cruiser.':missions[game.level][1];
    if(!game.area?.throughDrive)rideUI();
    view.focus({preventScroll:true});break;
   case 'ride':controls.reset();pitch=0;rideUI();toast(game.riding?game.riding.name+'   /   Drive':'On foot');break;
+  case 'shift':$('notice').textContent='';break;
   case 'tip':toast(e.text,2.3);break;
   case 'hit':toast((e.kind==='kick'?'Kick':e.kind==='punchL'?'Left punch':'Right punch')+'  −'+e.damage+' HP'+(e.guard.hp===0?'   /   Knockout':e.combo>1?'   /   '+e.combo+'× combo':''),1);break;
   case 'hurt':toast(e.blocked?'Blocked   −4 HP':'Guard strike   −'+e.damage+' HP',.7);break;
@@ -102,7 +104,13 @@ function onEvent(e){
 }
 function rideUI(){
  const v=game.riding;
- cars[0].setDriver(v?.kind==='sedan');
+ cars[0].setDriver(v?.kind==='sedan');cars[2].setDriver(v?.kind==='landcruiser');
+ $('speed').classList.toggle('manual',!!v?.manual);
+ $('inCar').classList.toggle('manual',!!v?.manual);
+ $('shiftGate').hidden=!v?.manual;
+ $('reverseKey').hidden=!!v?.manual;
+ $('shiftDown').hidden=$('shiftUp').hidden=!v?.manual;
+ $('driveLabel').textContent=v?.manual?'Land Cruiser  /  5 MT':v?.kind==='bike'?'Motorcycle  /  6 AT':'Gold 504  /  5 AT';
  $('onfoot').hidden=!!v;$('inCar').hidden=!v;$('speed').hidden=!v;
  visible(hero,!v||v.kind==='bike');
  if(v?.kind==='bike'){cars[1].mount.add(hero.root);place(hero,0,0,0);hero.pose('ride',0,game.time,0);}
@@ -192,9 +200,9 @@ function intro(){
 }
 function follow(){
  const focus=game.riding||game.hero,wide=camera.aspect>.88;
- const a=game.cam,h=game.riding?1.55:game.area?.kind==='home'?1.68:1.24;
+ const a=game.cam,h=game.riding?.manual?1.85:game.riding?1.55:game.area?.kind==='home'?1.68:1.24;
  const atHome=game.area?.kind==='home';
- const d=game.riding?(wide?6.55:8.2):atHome?(wide?9.05:10.5):wide?3.86:5;
+ const d=game.riding?.manual?(wide?7.8:9.4):game.riding?(wide?6.55:8.2):atHome?(wide?9.05:10.5):wide?3.86:5;
  const tilt=(game.riding?.255:atHome?.081:.216)+pitch;
  const cosA=cos(a),sinA=sin(a);
  const offset=game.riding?0:wide?.66:.095;
@@ -223,7 +231,7 @@ function world(dt){
  if(travel.drawSpecial(dt))return;
  if(!game.riding)figure(hero,game.hero);
  else if(game.riding.kind==='bike')hero.pose('ride',0,game.time,game.riding.speed);
- for(let i=0;i<2;i++){
+ for(let i=0;i<cars.length;i++){
   const v=game.cars[i];visible(cars[i],true);
   const height=(!game.area||game.area.kind==='town')?curbHeight(v.x,v.z):game.area.kind==='home'?.025:0;
   place(cars[i],v.x,v.z,v.a,height);
@@ -288,6 +296,7 @@ function pin(o,y,label,type,pct,force=false){
 }
 function unpin(o){if(o.pin)o.pin.hidden=true;}
 const touch=matchMedia('(pointer:coarse)').matches||innerWidth<760;
+const gateButtons=document.querySelectorAll('#shiftGate [data-gear]');
 function updateHUD(){
  const p=game.hero,v=game.riding;
  if(game.time>noticeUntil)$('notice').textContent='';
@@ -296,7 +305,20 @@ function updateHUD(){
  $('health').style.width=p.hp+'%';$('health').style.background=p.hp<30?'#fe6956':'#77e2a1';
  if(v){
   $('kmh').textContent=Math.round(abs(v.speed)*3.6);
-  $('gear').textContent=v.speed<-.1?'R':v.speed>.1?'D':'N';
+  const manual=v.manual;
+  const ratio=v.gear<0?'R':v.gear===0?'N':(manual?'':'D')+v.gear;
+  if($('gear').textContent!==ratio){
+   $('gear').textContent=ratio;
+   for(const button of gateButtons)button.setAttribute('aria-pressed',String(+button.dataset.gear===v.gear));
+  }
+  const revs=Math.round(v.rpm/50)*50;
+  $('rpm').textContent=revs+' RPM';
+  const pct=clamp(v.rpm/v.redline,0,1);
+  $('revFill').style.transform='scaleX('+pct+')';
+  $('speed').classList.toggle('redline',pct>.91);
+  const message=!manual?'Automatic':!v.gear?(touch?'Select 1 or R':'X to start  /  Z for R'):v.needFirst?'Select 1 to start':
+   v.gear<0?'Reverse':pct>.89&&v.gear<5?'Shift up':pct<.31&&v.gear>1?'Shift down':'Manual';
+  if($('driveHint').textContent!==message)$('driveHint').textContent=message;
  }
  let close=null,nearest=Infinity;
  for(const g of game.guards){
@@ -315,7 +337,7 @@ function updateHUD(){
  }
  const targetList=game.targets.filter(t=>!t.done);
  const next=targetList[0];
- let task=game.practice?'Fight the guards, drive the 504 or ride the cruiser.':missions[game.level][1];
+ let task=game.practice?'Try the 504, motorcycle or manual Land Cruiser.':missions[game.level][1];
  if(!game.practice&&!game.area){
   if(game.level===0)task=close?'Defeat both guards  ·  '+(2-game.guards.filter(g=>g.hp).length)+'/2':'Meet the market contact.';
   else if(game.boss)task='Defeat Victor Kane on foot.';
@@ -328,7 +350,7 @@ function updateHUD(){
   else pin(t,2.39,t.label+'  '+Math.ceil(dist(p,t))+' m','gold',null,t===next);
  }
  for(const car of game.cars){
-  if(!v&&dist(p,car)<14)pin(car,car.kind==='bike'?1.45:1.85,car.name,'blue');
+  if(!v&&dist(p,car)<14)pin(car,car.manual?2.48:car.kind==='bike'?1.45:1.85,car.name,'blue');
   else unpin(car);
  }
  let prompt='';
@@ -336,10 +358,11 @@ function updateHUD(){
  else if(p.block)prompt='Blocking   ·   Release to attack';
  else if(next&&dist(p,next)<2.65&&game.level!==2&&!(game.level===0&&close))prompt=touch?'Tap Intel to interact':'E    Interact';
  else if(nearest<2.5)prompt=touch?'Tap Punch or Kick':'J  Punch     /     F  Kick';
- else if(game.nearCar())prompt=touch?'Tap Drive or Bike':'V  Drive     /     B  Bike';
+ else if(game.nearCar())prompt=touch?'Choose a nearby vehicle':'V  Drive    /    B  Bike    /    G  4×4';
  else if(game.practice)prompt=touch?'Use the stick to move':'WASD  Move     /     R  Reset';
  if($('prompt').textContent!==prompt)$('prompt').textContent=prompt;
  if(game.area)travel.hud();
+ if(v?.manual)$('prompt').textContent='';
  if(!['airport','lounge','road'].includes(game.area?.kind))map();
 }
 let accumulator=0,sampleTime=0,frames=0;

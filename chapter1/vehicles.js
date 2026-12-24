@@ -145,13 +145,13 @@ function sign(text,fg,bg,w,h,x,y,z,angle=0,italic=false) {
 
 function wheel(kind) {
   if(wheels.has(kind))return wheels.get(kind).clone();
-  const bike=kind==='bike',r=bike?.345:kind==='matatu'?.386:.34;
-  const {pipe,mesh,surface}=builder(),half=bike?.082:.102,n=bike?40:32;
+  const bike=kind==='bike',suv=kind==='landcruiser',r=bike?.345:suv?.415:kind==='matatu'?.386:.34;
+  const {pipe,mesh,surface}=builder(),half=bike?.082:suv?.136:.102,n=bike?40:32;
   function lathe(c,...profile){
     surface(c,profile.map(([x,R])=>Array.from({length:n},(_,i)=>[x,R*cos(i*TAU/n),R*sin(i*TAU/n)])),true);
   }
   function cylinder(c,x1,x2,radius){pipe(c,[x1,0,0],[x2,0,0],radius,20);}
-  const rim=bike?.24:.208;
+  const rim=bike?.24:suv?.232:.208;
   for(const s of sides){
     const H=s*half;
     lathe(black,[0,r],[H*.49,r-.002],[H*.78,r-(bike?.021:.008)],[H*.93,r-.024],
@@ -166,6 +166,23 @@ function wheel(kind) {
       }
       cylinder(iron,H*.2,H,.082);cylinder(chrome,H,H*1.18,.048);
       lathe(grey,[H*.83,.075],[H*.83,.141],[H*.92,.141],[H*.92,.075]);
+    }else if(suv){
+      // Broken shoulder tread, six recessed vents and a six-stud hub.
+      for(let i=0;i<n;i++){
+        const a=TAU*(i+(s<0?.5:0))/n;
+        const point=(x,t,R)=>[x*H,R*cos(a+t),R*sin(a+t)];
+        surface(0x2b2d30,[[.09,.065,r+.001],[.68,0,r],[.92,-.013,r-.011],[1,-.024,r-.04]].map(
+          ([x,t,R])=>[point(x,t-.051,R),point(x,t+.051,R)]));
+      }
+      cylinder(iron,H*.64,H*.74,rim-.014);
+      for(let i=0;i<6;i++){
+        const a=i*PI/3;
+        pipe(grey,[H*.76,.058*cos(a),.058*sin(a)],[H*.83,.2*cos(a),.2*sin(a)],.044,6);
+        pipe(chrome,[H*.95,.083*cos(a),.083*sin(a)],[H*1.14,.083*cos(a),.083*sin(a)],.012,6);
+      }
+      cylinder(grey,H*.76,H*1.02,.103);
+      cylinder(iron,H*1.02,H*1.16,.065);
+      cylinder(chrome,H*1.16,H*1.18,.04);
     }else{
       cylinder(iron,H*.71,H*.82,rim-.018);
       for(let i=0;i<12;i++){
@@ -335,6 +352,148 @@ function sedan(body,brakes,mount,c,traffic) {
   return occupant;
 }
 
+// A tall utility wagon with a rain-gutter roof, split tailgate and rear spare.
+function landCruiser(body,brakes,mount,c) {
+  const {pipe,shell,box,surface,oval,tri,face}=body;
+  const panes=builder(),leather=0x594333,cream=0xe6deca,accent=0xd1b378;
+  const stations=[-2.294,-2.26,-2.2,-2.15,-2.07,-1.04,-.81,-.4,.15,.82,1.9,2.08,2.132,2.186,2.22];
+  for(const a of sides){
+    for(let i=0;i<=16;i++)stations.push(a*1.4+.472*cos(i*PI/16));
+    stations.push(a*1.4-.48,a*1.4+.48);
+  }
+  stations.sort((a,b)=>a-b);
+  const section=z=>{
+    const inset=max(0,-z-2.15,z-2.08);
+    const w=.957-4.1*inset**2,hood=max(0,-z-1.04)*.06;
+    const d=abs(z)-1.4;
+    const bottom=abs(d)<=.47201?.415+sqrt(max(0,.472**2-d*d)):.395;
+    const side=s=>[[s*(w-.029),bottom,z],[s*w,.952,z],[s*(w-.012),1.096-hood,z],
+      [s*(w-.025),1.147-hood,z],[s*(w-.069),1.169-hood,z],[s*w*.75,1.17-hood,z]];
+    return [...side(-1),[0,1.183-hood,z],...side(1).reverse()];
+  };
+  surface(c,stations.map(section));
+  for(const z of [stations[0],stations.at(-1)]){
+    const edge=section(z);
+    for(let i=1;i<edge.length-1;i++)tri(c,edge[0],edge[i],edge[i+1]);
+  }
+  box(black,0,.49,0,1.413,.4,4.37);
+  for(const z of sides)pipe(iron,[-.8,.415,z*1.4],[.8,.415,z*1.4],.085);
+  shell(c,[1.119,.931,-1.117,2.212,.09],[1.206,.91,-1.077,2.214,.091]);
+  shell(black,[1.808,.865,-.613,2.134,.11],[1.842,.881,-.625,2.142,.112]);
+  shell(cream,[1.84,.888,-.641,2.15,.093],[1.868,.886,-.638,2.147,.097],
+    [1.938,.819,-.539,2.077,.147],[1.951,.692,-.42,1.964,.168]);
+
+  // Right-hand-drive interior. Glass is a separate transparent draw.
+  box(black,0,1.18,-.813,1.66,.153,.38);
+  box(leather,0,1.24,1.49,1.54,.178,.206);
+  const driver=builder();
+  driver.oval(0xb47e47,.414,1.341,.019,.245,.204,.151);
+  driver.oval(0x633723,.414,1.539,-.039,.111,.139,.119);
+  driver.oval(black,.414,1.628,-.04,.112,.089,.127);
+  driver.oval(black,.414,1.618,-.04,.174,.011,.191);
+  for(const s of sides){
+    driver.pipe(0xb47e47,[.414+s*.156,1.43,-.01],[.414+s*.152,1.32,-.46],.057);
+    oval(leather,s*.411,1.256,.237,.295,.222,.123);
+    oval(leather,s*.411,1.52,.273,.162,.101,.082);
+    oval(leather,s*.455,1.386,1.496,.157,.096,.081);
+    const at=(z,t)=>[s*(.908-.094*t),1.199+.628*t,z];
+    const front=(x,t)=>[x*(.845-.052*t),1.201+.625*t,-1.077+.494*t+.044*x*x];
+    const rear=(x,t)=>[x*(.82-.036*t),1.201+.625*t,2.208-.1*t];
+    panes.face(shine,at(-1.036,0),at(2.144,0),at(2.054,1),at(-.53,1));
+    panes.face(shine,rear(0,0),rear(s,0),rear(s,1),rear(0,1));
+    face(c,at(-1.036,0),at(-.53,1),front(s,1),front(s,0));
+    face(c,at(2.144,0),at(2.054,1),rear(s,1),rear(s,0));
+    for(const [a,b,r,col] of [[-1.03,-.536,.058,c],[.052,.062,.062,iron],
+        [1.03,1.033,.061,c],[1.58,1.583,.016,black],[2.121,2.033,.072,c]]){
+      pipe(col,at(a,0),at(b,1),r);
+      pipe(black,at(a-r,0),at(b-r,1),.011);
+    }
+    pipe(c,front(s,0),front(s,1),.069);
+    pipe(black,front(s*.95,0),front(s*.95,1),.024);
+    pipe(black,front(s*.64,.035),front(s*.64+.43,.095),.012);
+    pipe(c,[s*.647,1.114,-2.179],[s*.611,1.187,-1.072],.022);
+    pipe(iron,[s*.898,1.27,-.855],[s*1.087,1.33,-.855],.021);
+    oval(iron,s*1.086,1.386,-.865,.126,.092,.058);
+    oval(glass,s*1.086,1.386,-.827,.113,.077,.031);
+    // Wide flares wrap the open wheel wells down to the running boards.
+    for(const axle of sides){
+      const arch=[];
+      for(let i=0;i<=18;i++){
+        const a=i*PI/18;
+        arch.push([.464,.468,.487,.525,.541].map((r,j)=>
+          [s*[.74,1.024,1.05,1.035,.932][j],.414+r*sin(a),axle*1.4+r*cos(a)]));
+      }
+      surface(iron,arch);
+      box(black,s*.858,.349,axle*1.4+.472,.262,.235,.021);
+    }
+    box(iron,s*.97,.364,0,.212,.072,1.799);
+    box(grey,s*1.069,.378,0,.029,.047,1.74);
+    box(iron,s*.956,.563,0,.064,.143,1.767);
+    box(chrome,s*.988,.626,0,.01,.013,1.724);
+    box(accent,s*.959,.984,.068,.01,.022,4.258);
+    box(accent,s*.957,1.008,.068,.01,.006,4.241);
+    box(amber,s*.961,.961,-1.968,.031,.063,.156);
+    for(const z of [-.956,.057,1.014]){
+      pipe(black,[s*.923,1.187,z],[s*.958,.942,z],.006,4);
+      pipe(black,[s*.958,.942,z],[s*.938,abs(z)>.9?.77:.402,z],.006,4);
+    }
+    for(const z of [-.135,.829]){
+      oval(black,s*.947,1.065,z,.024,.037,.113,10,4);
+      box(chrome,s*.983,1.08,z,.035,.033,.187);
+    }
+    // Raised tubular roof rack with stanchions and transverse slats.
+    for(const z of [-.335,.786,1.927]){
+      pipe(black,[s*.811,1.872,z],[s*.726,2.003,z],.024);
+      pipe(iron,[s*.724,1.997,z],[s*.724,2.11,z],.017);
+    }
+    for(const y of [2.003,2.107])pipe(iron,[s*.726,y,-.411],[s*.726,y,1.985],.024);
+    box(iron,s*.822,.816,2.213,.213,.562,.061);
+    brakes.box(red,s*.821,.813,2.248,.179,.251,.021);
+    box(amber,s*.821,1.013,2.25,.177,.119,.023);
+    box(white,s*.821,.623,2.25,.177,.085,.023);
+    for(const y of [.711,.765,.819,.873,.927])box(0x861815,s*.821,y,2.263,.172,.005,.006);
+    for(const y of [1.252,1.712])box(iron,s*.841,y,2.202,.122,.043,.061);
+    // Chrome surrounds and round recessed headlamps.
+    box(iron,s*.672,.864,-2.301,.424,.346,.054);
+    pipe(chrome,[s*.617,.863,-2.32],[s*.617,.863,-2.355],.149,20);
+    oval(white,s*.617,.863,-2.359,.129,.129,.032,20,6);
+    box(amber,s*.821,.868,-2.339,.09,.226,.034);
+    box(iron,0,.532,s<0?-2.307:2.236,1.926,.194,.175);
+    box(grey,0,.589,s<0?-2.393:2.322,1.914,.036,.015);
+    box(white,s*.651,.507,-2.399,.212,.074,.018);
+    box(black,s*.388,.569,-2.414,.104,.304,.104);
+  }
+  panes.surface(shine,[0,1].map(t=>Array.from({length:9},(_,i)=>[(i/4-1)*(.845-.052*t),
+    1.201+.625*t,-1.077+.494*t+.044*(i/4-1)**2])));
+  for(let i=0;i<9;i++){
+    const z=-.41+i*.299;
+    box(iron,0,2.001,z,1.482,.032,.046);
+    if(!i||i===8)pipe(iron,[-.732,2.107,z],[.732,2.107,z],.024);
+  }
+  box(chrome,0,.864,-2.324,.955,.371,.061);
+  box(black,0,.864,-2.357,.903,.314,.017);
+  for(let i=0;i<6;i++)box(grey,0,.742+i*.049,-2.374,.882,.013,.027);
+  mount.add(sign('TOYOTA','#f0ede2','#131a1d',.565,.123,0,.87,-2.391,PI));
+  mount.add(sign('KLC 470T','#151619','#f7f3e7',.519,.125,0,.515,-2.411,PI));
+  pipe(c,[.156,1.175,2.21],[.156,1.817,2.12],.041);
+  pipe(black,[.149,.665,2.232],[.149,1.198,2.232],.006,4);
+  pipe(black,[-.625,1.244,2.225],[-.156,1.328,2.208],.012);
+  box(black,0,1.812,2.139,.451,.053,.046);
+  brakes.box(red,0,1.812,2.167,.378,.031,.017);
+  box(iron,-.245,.978,2.268,.536,.299,.105);
+  const spare=wheel('landcruiser');
+  spare.rotation.y=-PI/2;spare.position.set(-.273,1.075,2.39);mount.add(spare);
+  box(black,.433,.869,2.233,.563,.185,.036);
+  mount.add(sign('KLC 470T','#151619','#ffbd3e',.526,.142,.433,.869,2.255));
+  mount.add(sign('LAND CRUISER','#f7e9ca','#1b2424',.564,.099,.432,1.102,2.239));
+  box(chrome,.339,.726,2.24,.186,.038,.039);
+  pipe(grey,[.613,.326,1.811],[.613,.302,2.311],.053);
+  pipe(black,[.613,.302,2.311],[.613,.302,2.318],.044);
+  const occupant=driver.mesh();occupant.visible=false;
+  mount.add(panes.mesh(tint),occupant);
+  return occupant;
+}
+
 function matatu(body,brakes,mount,c) {
   const {box,shell,face,pipe}=body;
   shell(iron,[.253,.865,-2.48,2.48,.09],[.488,.993,-2.513,2.529,.106]);
@@ -447,20 +606,21 @@ function bike(body,brakes,mount,c) {
 }
 
 export function vehicle(kind='sedan',color) {
-  const moto=kind==='bike',bus=kind==='matatu';
+  const moto=kind==='bike',bus=kind==='matatu',suv=kind==='landcruiser';
   const root=new THREE.Group(),mount=new THREE.Group(),body=builder(),brakes=builder();
-  root.add(footprint(moto?.78:bus?2.04:1.85,moto?2.44:bus?5.24:4.6),mount);
+  root.add(footprint(moto?.78:bus||suv?2.04:1.85,moto?2.44:bus?5.24:suv?4.98:4.6),mount);
   let driver;
   if(moto)bike(body,brakes,mount,color??0x2c3641);
   else if(bus)matatu(body,brakes,mount,color??0x0c867e);
+  else if(suv)driver=landCruiser(body,brakes,mount,color??0x395f50);
   else driver=sedan(body,brakes,mount,color??0xe9a33c,color!==undefined);
   const lights=brakes.mesh(new THREE.MeshBasicMaterial({vertexColors:true}));
   mount.add(body.mesh(),lights);
-  const turns=[],r=moto?.345:bus?.386:.34;
+  const turns=[],r=moto?.345:bus?.386:suv?.415:.34;
   for(const side of (moto?[0]:sides)){
     for(const axle of sides){
       const pivot=new THREE.Group(),tire=wheel(kind);
-      pivot.position.set(side*(bus?.91:.815),r,axle*(moto?.875:bus?1.649:1.361));
+      pivot.position.set(side*(bus?.91:suv?.87:.815),r,axle*(moto?.875:bus?1.649:suv?1.4:1.361));
       pivot.add(tire);mount.add(pivot);
       turns.push({pivot,tire,front:axle<0});
     }

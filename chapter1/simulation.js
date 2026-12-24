@@ -1,3 +1,4 @@
+import {initialize,advance,shift,selectGear} from './transmission.js?v=051';
 // Chapter 1 simulation. Metres, seconds, +Y up, heading 0 looks down -Z.
 export const clamp=(n,min,max)=>Math.min(max,Math.max(n,min));
 export const angle=(a,b)=>Math.atan2(b.x-a.x,a.z-b.z);
@@ -15,7 +16,8 @@ export const missions=[
 ];
 export const vehicles=[
  {kind:'sedan',name:'Gold 504',x:2.35,z:13.2,r:1.0,len:1.21},
- {kind:'bike',name:'Cruiser',x:-4.55,z:13.3,r:.48,len:.70}
+ {kind:'bike',name:'Motorcycle',x:-4.55,z:13.3,r:.48,len:.70},
+ {kind:'landcruiser',name:'Toyota Land Cruiser',x:-2.9,z:17.4,r:1.05,len:1.40}
 ];
 export function makeFighter(x,z,boss=false){
  return {x,z,homeX:x,homeZ:z,y:0,vy:0,a:PI,hp:boss?7:3,max:boss?7:3,boss,aggro:false,
@@ -38,6 +40,7 @@ export function newGame(blocks=[],events=()=>{}){
   const p=Object.assign(makeFighter(-.8,14),{a:0,hp:100,max:100,combo:0,lastPunch:-5,dodgeReady:0,block:false,next:null});
   Object.assign(s,{level,practice,area,blocks:area?.blocks||blocks,status:'playing',hero:p,cam:0,camAge:0,time:0,riding:null,progress:0,combo:0,chain:0,
    cars:vehicles.map(v=>({...v,a:0,speed:0,steer:0,braking:false})),targets:[],guards:[],boss:false,impact:0,flash:0});
+  for(const car of s.cars)initialize(car);
   if(area){result('start');return s;}
   if(!practice)s.targets=missions[level][2].map(([label,x,z])=>({label,x,z,done:false}));
   const enemies=practice||!level?spawn:level===2?[]:level===1?[[1,5],[-20,-2]]:
@@ -86,14 +89,14 @@ export function newGame(blocks=[],events=()=>{}){
     const x=v.x+sin(v.a+offset)*d,z=v.z-cos(v.a+offset)*d;
     if(free(x,z,.45)&&!s.guards.some(g=>g.hp&&dist({x,z},g)<1)){
      Object.assign(p,{x,z,a:v.a,speed:0,block:false});pose(p,'idle',1);
-     v.speed=v.steer=0;v.braking=false;s.riding=null;s.cam=v.a;result('ride');return;
+     v.speed=v.steer=0;v.braking=false;initialize(v);s.riding=null;s.cam=v.a;result('ride');return;
     }
    }
    return tip('Move to an open spot to get out.');
   }
   if(p.y>0||p.vy>0||!clear(p))return tip('Finish your move first.');
-  const car=nearCar(which);if(!car)return tip(which==='bike'?'Get closer to the motorcycle.':'Move closer to a vehicle.');
-  s.riding=car;s.cam=car.a;s.camAge=2;p.block=false;p.next=null;p.speed=0;pose(p,'idle',1);result('ride');
+  const car=nearCar(which);if(!car)return tip(which==='landcruiser'?'Move closer to the Land Cruiser or use Travel & jobs.':which==='bike'?'Get closer to the motorcycle.':'Move closer to a vehicle.');
+  initialize(car);s.riding=car;s.cam=car.a;s.camAge=2;p.block=false;p.next=null;p.speed=0;pose(p,'idle',1);result('ride');
  }
  function complete(){
   s.status=s.level===6?'victory':'complete';result('complete');
@@ -142,7 +145,13 @@ export function newGame(blocks=[],events=()=>{}){
   const p=s.hero;
   if(key==='restart')return start(s.level,s.practice,s.area);
   if(key==='center'){s.cam=(s.riding||p).a;s.camAge=3;return;}
-  if(key==='drive'||key==='bike')return drive(key==='bike'?'bike':undefined);
+  if(key==='shiftUp'||key==='shiftDown'||/^gear(?:[0-5]|-1)$/.test(key)){
+   const v=s.riding;if(!v?.manual)return;
+   const message=key.startsWith('gear')?selectGear(v,Number(key.slice(4))):shift(v,key==='shiftUp'?1:-1);
+   if(message)tip(message);else result('shift',{gear:v.gear});
+   return;
+  }
+  if(key==='drive'||key==='bike'||key==='landcruiser')return drive(key==='drive'?undefined:key);
   if(key==='interact')return interact();
   if(s.riding||p.hp<=0||p.y>0||p.vy>0||p.mode==='hurt'||p.mode==='dodge')return;
   if(key==='punch'||key==='kick'){
@@ -258,15 +267,11 @@ export function newGame(blocks=[],events=()=>{}){
   }
  }
  function tickCar(v,dt,c){
-  const bike=v.kind==='bike',throttle=c.y;
-  v.braking=c.jump||throttle*v.speed<-.1;
-  let accel=throttle*(v.braking?18:bike?11:8.3);
-  if(c.jump||!throttle){
-   const amt=(c.jump?21:3.9)*dt;v.speed-=clamp(v.speed,-amt,amt);
-  }else v.speed=clamp(v.speed+accel*dt,-7.5,(bike?26:22)*(s.area?.kind==='road'?1.35:1));
+  const bike=v.kind==='bike';
+  advance(v,dt,c,s.area?.kind==='road');
   v.steer+=(c.x-v.steer)*min(1,dt*8);
   const sign=Math.sign(v.speed);
-  const a=v.a+v.steer*dt*(bike?2.1:1.65)*clamp(v.speed/4,-1,1)*(c.jump?1.5:1);
+  const a=v.a+v.steer*dt*(bike?2.1:v.manual?1.42:1.65)*clamp(v.speed/4,-1,1)*(c.jump?1.5:1);
   const x=v.x+sin(a)*v.speed*dt,z=v.z-cos(a)*v.speed*dt;
   const test={x,z,a};
   if([-v.len,0,v.len].every(i=>{const b=points(test,i);return free(b.x,b.z,v.r,v);})){

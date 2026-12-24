@@ -72,3 +72,70 @@ body[data-screen=play]::after{content:'';position:absolute;pointer-events:none;i
  #journey{top:calc(95px + env(safe-area-inset-top));font-size:12px}
  #stats{top:calc(129px + env(safe-area-inset-top))}
 }
+
+/* Vehicle instruments and the five-speed selector */
+#driveButtons{display:grid;grid-template-columns:.9fr 1fr 1.2fr;gap:7px}
+#driveButtons button{border-radius:4px;letter-spacing:.02em;font:17px Barlow;padding:10px 2px;white-space:nowrap}
+#driveButtons small{display:block;font:13px Barlow;opacity:.84;letter-spacing:.03em;margin-top:3px}
+#driveButtons .primary:after{display:none}
+#byLandCruiser{color:#a6f0c9;border-color:#79cfaa8a;background:#16423485}
+#byLandCruiser:hover{background:#205342}
+#lcKey{color:#a6f0c9;border-color:#88dbae99}
+#speed{display:flex;align-items:center;gap:14px;background:#091724ee;border:1px solid #c6deea50;right:max(18px,env(safe-area-inset-right));padding:10px 14px;font:16px Barlow;box-shadow:0 3px 15px #09172438}
+#dials{width:171px}
+#driveLabel{letter-spacing:.09em;color:#c4cdd7;font-size:14px;text-transform:uppercase}
+.readouts{display:flex;align-items:baseline;gap:6px}
+#gear{display:block;min-width:43px;font:30px Anton;letter-spacing:0}
+#kmh{font:38px Anton;margin:0 0 0 auto}
+.revBar{height:5px;overflow:hidden;background:#51616a;position:relative;margin:3px 0 4px}
+.revBar:after{content:'';position:absolute;inset:0;background:linear-gradient(to right,transparent 87%,#ff64578a 87%),repeating-linear-gradient(90deg,#091724 0px 2px,transparent 2px 5%)}
+#revFill{height:100%;background:#73e3b5;transform-origin:left}
+.redline #revFill{background:#ff7057}
+.revText{display:flex;align-items:center;justify-content:space-between;gap:4px;font:14px Barlow}
+#driveHint{color:#a9ddf4}
+.manual #driveHint{color:var(--gold)}
+.redline #driveHint{color:#ff917a}
+#rpm{white-space:nowrap}
+#shiftGate{display:grid;grid-template-columns:repeat(3,1fr);justify-items:center;align-items:center;position:relative;gap:1px 8px;padding-right:12px;border-right:1px solid #ffffff29;pointer-events:auto}
+#shiftGate:before{content:'';position:absolute;top:14px;bottom:14px;left:16px;right:28px;border-inline:2px solid #8ba0ab;background:linear-gradient(transparent calc(50% - 1px),#8ba0ab calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px)),linear-gradient(to right,transparent calc(50% - 1px),#8ba0ab calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px));pointer-events:none}
+#shiftGate button{position:relative;background:#1c3345;border:1px solid #607583;border-radius:100%;width:34px;height:31px;font:18px Barlow;touch-action:manipulation}
+#shiftGate [data-gear="0"]{grid-column:1/-1;width:42px;height:24px;border-radius:16px;font-size:16px}
+#shiftGate [data-gear="-1"]{color:#ffa38b}
+#shiftGate button:hover{border-color:var(--gold)}
+#shiftGate button[aria-pressed=true]{color:#091724;background:var(--gold);border-color:#ffecc1;box-shadow:0 0 12px #ffc34d50}
+#shiftUp,#shiftDown{border-color:#ffca688c}
+#speed:not([hidden])~#prompt{max-width:calc(100% - 470px)}
+@media(pointer:coarse),(max-width:760px){
+ #lcKey{grid-column:1/-1;height:36px}
+ #lcKey:after{content:'Land Cruiser';font:14px Barlow}
+ #lcKey{display:flex;gap:7px;justify-content:center;align-items:center}
+ #inCar.manual{grid-template-columns:repeat(3,1fr)}
+ #inCar.manual [data-action=drive]{grid-column:span 2}
+ #speed{right:max(10px,env(safe-area-inset-right));bottom:calc(var(--bt) + clamp(101px,22vmin,137px));gap:9px;padding:8px 10px;font:14px Barlow}
+ #speed:not([hidden])~#prompt{display:none}
+ #dials{width:153px}
+ #gear{font-size:24px}#kmh{font-size:30px}#driveLabel,.revText{font-size:13px}
+ #shiftGate{gap:1px 6px;padding-right:8px}
+ #shiftGate button{width:37px;height:34px}
+ #shiftGate:before{left:18px;right:26px}
+ #shiftGate [data-gear="0"]{height:30px}
+ #onfoot:not([hidden]){max-width:55vw}
+ #prompt,#usePlace{bottom:calc(var(--bt) + clamp(188px,33vmin + 45px,239px))}
+}
+@media(max-width:365px){
+ #driveButtons{gap:4px}
+ #driveButtons button{font-size:14px}
+ #driveButtons small{font-size:12px}
+ #dials{width:141px}
+ #speed{right:5px;gap:6px;padding:6px 7px}
+ .revText{font-size:12px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #speed{bottom:calc(var(--bt) + clamp(96px,22vmin,132px))}
+ #speed.manual{padding:4px 9px}
+ #shiftGate button{height:27px;width:32px}
+ #shiftGate [data-gear="0"]{height:23px}
+ #shiftGate:before{left:15px;right:23px}
+ #prompt,#usePlace{bottom:var(--bt)}
+ #speed:not([hidden])~#prompt{display:none}
+}

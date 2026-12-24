@@ -1,8 +1,9 @@
+import {advance} from './transmission.js?v=051';
 import * as T from './three.module.js';
 import {stop,route,nextStop,centre} from './routes.js?v=050';
-import {makeFighter,angle,turn,dist,clamp} from './simulation.js?v=050';
+import {makeFighter,angle,turn,dist,clamp} from './simulation.js?v=051';
 import {createBusiness} from './business.js?v=050';
-import {setupAtlas} from './atlas.js?v=050';
+import {setupAtlas} from './atlas.js?v=051';
 import {countryside} from './countryside.js?v=050';
 import {residence,lounge} from './residence.js?v=050';
 import {town} from './town.js?v=050';
@@ -25,7 +26,7 @@ const write=(id,str)=>{if($(id).textContent!==str)$(id).textContent=str;};
 export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,cars,camera,rideUI}){
  const region=new T.Group();
  scene.add(region);
- let jet,ramp,air,action=null,disposeList=[];
+ let jet,ramp,air,action=null,disposeList=[],retainedGear=null;
  const where=()=>game.area?.place||base;
  const focus=()=>$('view').focus({preventScroll:true});
  const storage={getItem:key=>localStorage.getItem(key),setItem:(key,v)=>localStorage.setItem(key,v)};
@@ -50,6 +51,7 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
  function begin(a,kind){
   // Keep a held key or captured touch button down through a district change.
   const throughDrive=!!kind&&game.riding?.kind===kind;
+  retainedGear=throughDrive?game.riding.gear:null;
   reset();a.interact=use;
   if(!throughDrive)controls.reset();
   cbd.visible=a.kind==='town'&&a.place===base;
@@ -63,15 +65,20 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
  }
  function equipped(kind,x,z,a,speed=0){
   const v=game.cars.find(c=>c.kind===kind);
-  Object.assign(v,{x,z,a,speed});game.riding=v;game.cam=a;game.camAge=3;
+  // Keep a manually selected ratio on continuous journeys, even in town.
+  if(retainedGear!==null&&(v.manual||speed>0))v.gear=retainedGear;
+  Object.assign(v,{x,z,a,speed});advance(v,0,{y:0},game.area.kind==='road');game.riding=v;game.cam=a;game.camAge=3;
   Object.assign(game.hero,{x,z,a});rideUI();
  }
  function home(kind=null){
   begin({kind:'home',place:house,blocks:courtyard},kind);
   add(natural(house));add(residence());
   Object.assign(game.hero,{x:0,z:9});
-  for(const [i,v] of game.cars.entries())Object.assign(v,{x:i?4:-4,z:10.4,a:PI});
-  if(kind)equipped(kind,kind==='bike'?4:-4,10.4,PI);
+  for(const v of game.cars){
+   const [x,z]=v.manual?[2.25,12.8]:[v.kind==='bike'?4.45:-4,10.4];
+   Object.assign(v,{x,z,a:PI});
+   if(kind===v.kind)equipped(kind,x,z,PI);
+  }
  }
  function inside(){
   begin({kind:'lounge',place:house,blocks:[]});add(lounge());
@@ -93,7 +100,12 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
    add(natural(place));const district=new T.Group();makeStreets(district,true);
    district.add(town(place));add(district);
   }
-  if(kind)equipped(kind,-2,21,0,min(8,max(0,retainSpeed)));
+  if(kind){
+   equipped(kind,-2,21,0,min(8,max(0,retainSpeed)));
+   // The two parked vehicles stay clear of the inbound lane.
+   for(const [i,v] of game.cars.filter(v=>v!==game.riding).entries())
+    Object.assign(v,{x:i?4.65:-5.7,z:15,a:0});
+  }
   if(job){
    const g=makeFighter(.36,-1.4);g.hp=g.max=job.type==='bounty'?4:5;
    g.identity=job.rival;game.guards.push(g);
@@ -105,7 +117,8 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
   begin({kind:'road',place:from,to,bounds:700,blocks:[],via:route(from.name,to.name)},kind);
   add(natural(to));add(highway(from,to));
   equipped(kind,-2.25,0,0,max(0,speed));
-  Object.assign(game.cars.find(v=>v!==game.riding),{x:7.5,z:28});
+  for(const [i,v] of game.cars.filter(v=>v!==game.riding).entries())
+   Object.assign(v,{x:7.5,z:25+i*7});
  }
  function gate(place,to,carrier){
   air={kind:'airport',place,to,carrier,bounds:700,blocks:[],phase:'gate',t:0};
@@ -163,7 +176,7 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
   const a=game.area;
   if(a?.kind==='airport')return board(dt);
   if(a?.kind==='lounge'){game.time+=dt;return;}
-  if(a?.kind==='road'&&game.riding&&!c.x&&c.y>0){
+  if(a?.kind==='road'&&game.riding&&game.riding.gear>0&&!c.x&&c.y>0){
    const v=game.riding;
    // A gentle lane assist on straight-through drives. Steering always overrides it.
    if(Math.cos(v.a)>.45){
@@ -194,7 +207,7 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
   if(max(abs(p.x),abs(p.z))>threshold){
    const side=abs(p.x)>abs(p.z)?(p.x>0?'east':'west'):(p.z>0?'south':'north');
    const target=stop(nextStop(where().name,side)),kind=v?.kind;
-   if(v)depart(target,kind,max(2,v.speed));
+   if(v)depart(target,kind,v.manual?max(0,v.speed):max(2,v.speed));
    else arrive(target);
   }
  }
@@ -245,7 +258,7 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
    case 'home':
     name='Tatu City  /  Home';task='Your house · Drive out or open Travel & jobs.';
     if(!v&&dist(p,door)<3.05)press='E  ·  Enter home';
-    else if(!v)hint='V  ·  Car     B  ·  Bike';
+    else if(!v)hint='V  ·  504     B  ·  Bike     G  ·  Land Cruiser';
     break;
    case 'airport':
     label=a.carrier+'   /   '+a.place.code+' → '+a.to.code;

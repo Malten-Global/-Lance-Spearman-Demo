@@ -1,5 +1,6 @@
 // Run with node tests/game.mjs. Exercises the production simulation directly.
 // These checks do not synthesize browser/device events or inspect rendered frames.
+import { initialize,advance,selectGear } from '../chapter1/transmission.js';
 import { motorMix } from '../chapter1/sound.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -376,25 +377,37 @@ for(const level of [0,1,3,4,5,6]){
   });
 }
 
-for (const [kind,limit] of [['sedan',7],['bike',9]]) {
-  test(kind+' sound follows throttle, shifts, braking and reverse',()=>{
-    const at=(speed,gas,gear=0,braking=false)=>motorMix({kind,speed,braking},gas,gear);
-    const idle=at(0,0), rolling=at(3,0), accelerating=at(3,1);
+for (const [kind,limit] of [['sedan',7],['bike',9],['landcruiser',6.9]]) {
+  test(kind+' sound follows real engine RPM, shifts, braking and reverse',()=>{
+    const v=initialize({kind});
+    const idle=motorMix(v,0);
     assert.equal(idle.road.gain,0);
     assert.equal(idle.rev.gain,0);
     assert.ok(idle.idle.gain>0);
+    if(v.manual)selectGear(v,1);
+    const at=(speed,gas,braking=false)=>{
+      v.speed=speed;
+      advance(v,0,{y:gas,jump:braking});
+      const mix=motorMix(v,gas);
+      assert.equal(mix.gear,v.gear);
+      return mix;
+    };
+    const rolling=at(3,0),accelerating=at(3,1);
     assert.ok(rolling.road.gain>0);
     assert.ok(accelerating.rev.gain>rolling.rev.gain);
-    assert.ok(accelerating.rev.rate>rolling.rev.rate);
-    const shift=at(limit+.1,1);
-    assert.equal(shift.gear,1);
-    assert.ok(shift.rev.rate<at(limit,1).rev.rate);
-    assert.equal(at(limit-.1,0,shift.gear).gear,1);
-    assert.equal(at(limit-2,0,shift.gear).gear,0);
-    assert.ok(at(3,1,0,true).rev.gain<accelerating.rev.gain);
-    assert.ok(at(-3,-1).road.gain>0);
-    assert.ok(at(-3,-1).rev.rate>idle.rev.rate);
-    assert.equal(at(-7.5,-1,2).gear,0,'no forward gear shifts in reverse');
+    assert.ok(at(3,1,true).rev.gain<accelerating.rev.gain);
+    const before=at(limit,1);
+    assert.ok(before.rev.rate>rolling.rev.rate);
+    if(v.manual)selectGear(v,2);
+    const after=at(limit+.1,1);
+    assert.equal(after.gear,2);
+    assert.ok(after.rev.rate<before.rev.rate);
+    v.speed=0;
+    if(v.manual)selectGear(v,-1);
+    const reverse=at(-3,v.manual?1:-1);
+    assert.equal(reverse.gear,-1);
+    assert.ok(reverse.road.gain>0);
+    assert.ok(reverse.rev.rate>idle.rev.rate);
   });
 }
 test('One dodge cue, no phantom impact when a guard misses',()=>{

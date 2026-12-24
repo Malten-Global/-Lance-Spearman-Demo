@@ -39,7 +39,7 @@ export function setupAtlas({game,controls,sound,business,where,depart,gate,home,
   $('origin').textContent=air?'Departing '+from.name+' · '+from.code:'From '+from.name+' · 47 counties';
   $('directions').textContent=air?carrier.value+'   /   '+from.code+' → '+target.code+'   ·   '+target.name:route(origin.name,target.name).join('   →   ');
   $('tripNote').textContent=air?(from!==origin?'Transfer to '+from.name+' included. ':'')+'Board at the stairs with E. Simulated passenger flights.':
-   'Hold W or Gas to drive. Steer with A and D. Trips use compressed distances and lead into explorable districts.';
+   'W or Gas to drive. A / D to steer. In the Land Cruiser, select 1 before accelerating. Distances are compressed.';
   chart(from,target,air);
  }
  function flights(){
@@ -82,6 +82,7 @@ export function setupAtlas({game,controls,sound,business,where,depart,gate,home,
  $('atlasClose').onclick=close;road.onchange=fly.onchange=refresh;carrier.onchange=flights;
  $('homeVisit').onclick=()=>{close();home();};
  $('byCar').onclick=()=>{close();depart(stop(road.value),'sedan');};
+ $('byLandCruiser').onclick=()=>{close();depart(stop(road.value),'landcruiser');};
  $('byBike').onclick=()=>{close();depart(stop(road.value),'bike');};
  $('toGate').onclick=()=>{close();gate(hub,stop(fly.value),carrier.value);};
  panel.addEventListener('click',e=>{if(e.target===panel)close();});

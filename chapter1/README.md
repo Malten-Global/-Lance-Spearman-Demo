@@ -1,16 +1,22 @@
 # Lance Spearman · Nairobi
 
-[Play Chapter 1](https://malten-global.github.io/-Lance-Spearman-Demo/chapter1/?v=050). The Courier Conspiracy is a standalone WebGL demo. The browser version uses original low-poly graphics and synchronized sound effects. It runs separately from the Unreal project.
+[Play Chapter 1](https://malten-global.github.io/-Lance-Spearman-Demo/chapter1/?v=051). The Courier Conspiracy is a standalone WebGL demo. The browser version uses original low-poly graphics and synchronized sound effects. It runs separately from the Unreal project.
 
-Choose **Practice** for a repeatable encounter with two guards, the gold 504 and a cruiser. Practice preserves campaign progress and lets Lance survive at one health point. Guards return after a short delay if their starting spot is clear. Use **R** for a fresh setup at any time.
+Choose **Practice** for a repeatable encounter with two guards, the gold 504, motorcycle and Toyota Land Cruiser. Practice preserves campaign progress and lets Lance survive at one health point. Guards return after a short delay if their starting spot is clear. Use **R** for a fresh setup at any time.
 
 For a quick combat test, stand at spawn, press **J**, wait about half a second, then press **F**. The nearest guard has three health points. Punches deal one, kicks deal two. A frontal block reduces incoming damage. Dodge the red windup cue. Wait for landing, release block and aim at a nearby opponent before striking. The next punch alternates hands if timed within the combo window.
 
-Press **V** at spawn for the sedan or **B** for the motorcycle. W accelerates, S slows then reverses, A and D steer. Hold Space to brake, then press V to get out. Driving is arcade-style. Traffic and pedestrians provide scenery.
+## Gearboxes
+
+At the start of Practice, use **V** for the five-speed automatic 504, **B** for the six-speed automatic motorcycle or **G** for the five-speed manual Toyota Land Cruiser. You can also select any vehicle from Roads in Explore Kenya. A and D steer. Hold Space to brake, then press V to get out. Driving is arcade-style. Traffic and pedestrians provide scenery.
+
+The 504 and motorcycle shift up and down automatically. Press W to accelerate and S to slow down and reverse. The speedometer shows the gear and engine RPM.
+
+The Land Cruiser starts in neutral. Press X to select first, then W to accelerate. X shifts up and Z shifts down. The clutch is assisted. You can select a gear directly by tapping the H-pattern selector or pressing 1 through 5, N for neutral, or 0 for reverse. Stop before changing direction. Use W for gas in reverse, S or Space to brake. After stopping, select first to pull away. A downshift that would exceed the engine redline is refused.
 
 ## Explore Kenya
 
-Choose **Explore Kenya** on the title screen or **T** in play. Select a destination, pick the car or bike and hold the accelerator to follow the road. Leaving Nairobi by road can also start a trip toward Nakuru. The 50 stops use compressed road segments and shared scenery across 47 counties. Routes, airlines and fares are fictional gameplay elements. Choose a flight and use **E** at the gate to board. Visit Tatu City and use **E** to enter or leave the house.
+Choose **Explore Kenya** on the title screen or **T** in play. Select a destination, pick a vehicle and hold the accelerator to follow the road. Leaving Nairobi by road can also start a trip toward Nakuru. The 50 stops use compressed road segments and shared scenery across 47 counties. Routes, airlines and fares are fictional gameplay elements. Choose a flight and use **E** at the gate to board. Visit Tatu City and use **E** to enter or leave the house.
 
 Under **Jobs**, hire drivers, send cargo and track the delivery earnings. Police bounties require a handover with **E** near the subdued suspect. Fighting contracts are commissioned by fictional politicians. All amounts are in fictional KSh, stored in this browser when storage is available.
 
@@ -37,7 +43,10 @@ The 17 mono WAV clips in `audio/` are original effects made with Sound for this 
 | Travel and jobs | T | Use the travel button |
 | Nearest vehicle / exit | V | D-pad right |
 | Motorcycle | B | D-pad up |
-| Accelerate / reverse | W / S | RT / LT |
+| Land Cruiser | G | D-pad left |
+| Automatic gas / reverse | W / S | RT / LT |
+| Manual up / down | X / Z | RB / LB |
+| Manual gas / brake | W / S | RT / LT |
 | Brake | Space | A |
 | Pause / restart | P or Escape / R | View / Menu |
 | Toggle sound | M or speaker icon | Use the speaker button |
@@ -61,6 +70,6 @@ The next mission saves to browser storage when available. Restart retries the cu
 
 Run `python3 -m http.server 8123 --directory chapter1` from the repository root and open http://localhost:8123/. Three.js r160 and the fonts are served with the project. Their licenses are included here.
 
-Run `node tests/game.mjs`, `node tests/business.mjs`, `node tests/actors.mjs` and `node tests/trips.mjs` for simulation tests. With Chrome, playwright-core 1.56.1 and the local server running, use `node tests/browser.mjs` and `node tests/travel.mjs` to exercise the actual rendered page. Set CHROME_PATH if needed. The controller test injects virtual input into the browser Gamepad API. Real controller and handset testing remain separate.
+Run `node tests/transmission.mjs`, `node tests/game.mjs`, `node tests/business.mjs`, `node tests/actors.mjs` and `node tests/trips.mjs` for simulation tests. With Chrome, playwright-core 1.56.1 and the local server running, use `node tests/browser.mjs`, `node tests/gears.mjs` and `node tests/travel.mjs` to exercise the actual rendered page. Set CHROME_PATH if needed. The controller test injects virtual input into the browser Gamepad API. Real controller and handset testing remain separate.
 
 The repository homepage redirects to the stable `/chapter1/` address. The previous Shadows of Africa prototype is preserved unchanged at `prototype.html`. The branch-based Pages build publishes on push. The manual deployment workflow uses the same URL layout.

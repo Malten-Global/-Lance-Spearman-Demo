@@ -3,21 +3,17 @@ const names = ['swish','jab','cross','sweep','kick','block','fall','scuff',
  'door','stand','sedan','bike','power','rumble','tires','brake','bump'];
 const unit=n=>Math.max(0,Math.min(1,n));
 
-// Keep the current gear across a small speed band so a steady turn doesn't hunt.
-export function motorMix(v,throttle,gear=0){
- const bike=v.kind==='bike', speed=Math.abs(v.speed);
- const up=bike?[9,17,23]:[7,13,19];
- if(v.speed<=0)gear=0;
- while(gear<up.length&&v.speed>up[gear])gear++;
- while(gear>0&&speed<up[gear-1]-1.5)gear--;
+// The tachometer, road physics and engine loops share one gearbox.
+export function motorMix(v,throttle){
+ const bike=v.kind==='bike',suv=v.kind==='landcruiser',speed=Math.abs(v.speed);
  const gas=v.braking?0:Math.abs(throttle);
- const rpm=unit(speed/(bike?[10,18,25,32]:[8,15,22,28])[gear]+.085*gas);
- const blend=unit(rpm*1.65-.21);
- const load=.75+.25*gas;
+ const rpm=unit((v.rpm-v.idleRPM)/(v.redline-v.idleRPM));
+ const blend=unit(rpm*1.45+gas*.12);
+ const load=(.75+.25*gas)*(v.shiftTime>0?.65:1);
  return {
-  gear,
-  idle:{rate:1+rpm*(bike?.59:1.2),gain:(bike?.37:.34)*(1-.90*blend)},
-  rev:{rate:bike?.69+rpm*.92:.52+rpm*.84,gain:(bike?.56:.48)*blend*load},
+  gear:v.gear,
+  idle:{rate:(suv?.82:1)+rpm*(bike?.59:suv?.83:1.2),gain:(bike?.37:.34)*(1-.90*blend)},
+  rev:{rate:bike?.69+rpm*.92:suv?.46+rpm*.71:.52+rpm*.84,gain:(bike?.56:.48)*blend*load},
   road:{rate:.74+speed*.024,gain:unit(speed/20)*(bike?.127:.106)}
  };
 }
@@ -25,7 +21,7 @@ export function motorMix(v,throttle,gear=0){
 export function createSound(game,button){
  const Audio=window.AudioContext||window.webkitAudioContext;
  let ctx,master,bus,unavailable=!Audio,enabled=true,active=false;
- let motor=null,gear=0,braked=false,brakeTime=-5,epoch=0;
+ let motor=null,braked=false,brakeTime=-5,epoch=0;
  const buffers=new Map(), loading=new Map(), missing=new Set(), playing=new Set();
  try{enabled=localStorage.getItem('lance-sfx')!=='off';}catch{}
  function display(){
@@ -134,7 +130,7 @@ export function createSound(game,button){
  }
  function stopMotor(){
   if(motor){stop(motor.idle);stop(motor.rev);stop(motor.road);}
-  motor=null;gear=0;braked=false;
+  motor=null;braked=false;
  }
  function silence(){
   epoch++;stopMotor();
@@ -209,8 +205,8 @@ export function createSound(game,button){
   const v=game.riding;
   if(!active||!v||ctx?.state!=='running'){if(motor)stopMotor();return;}
   if(motor?.kind!==v.kind){stopMotor();motor={kind:v.kind};}
-  const levels=motorMix(v,throttle,gear);gear=levels.gear;
-  updateLayer('idle',v.kind,levels.idle);
+  const levels=motorMix(v,throttle);
+  updateLayer('idle',v.kind==='bike'?'bike':'sedan',levels.idle);
   updateLayer('rev',v.kind==='bike'?'rumble':'power',levels.rev);
   updateLayer('road','tires',levels.road);
   if(v.braking&&!braked&&Math.abs(v.speed)>5&&game.time-brakeTime>1){
