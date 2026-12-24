@@ -1,40 +1,22 @@
 import * as THREE from './three.module.js';
-import {actor} from './actors.js';
-import {vehicle} from './vehicles.js';
-import {makeCity} from './city.js';
-import {newGame,missions,clamp,dist,angle,turn} from './simulation.js?v=040';
+import {actor} from './actors.js?v=050';
+import {vehicle} from './vehicles.js?v=050';
+import {makeCity} from './city.js?v=050';
+import {newGame,missions,clamp,dist,angle,turn} from './simulation.js?v=050';
 import {createSound} from './sound.js?v=040';
-import {bind} from './controls.js';
+import {daylight} from './daylight.js?v=050';
+import {travelSystem} from './journey.js?v=050';
+import {makeStreets,curbHeight} from './streets.js?v=050';
+import {bind} from './controls.js?v=050';
 
 const $=id=>document.getElementById(id);
 const {sin,cos,abs,PI,min,max}=Math;
-const view=$('view'),scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(60,1,.055,245);
+const view=$('view'),scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(60,1,.065,520);
 const renderer=new THREE.WebGLRenderer({canvas:view,antialias:true,alpha:false,powerPreference:'high-performance'});
 renderer.outputColorSpace=THREE.SRGBColorSpace;
-scene.background=new THREE.Color('#f8d7a5');
-scene.fog=new THREE.Fog('#f9daba',29,181);
-const dome=new THREE.Mesh(new THREE.SphereGeometry(188,32,24),new THREE.ShaderMaterial({
- side:THREE.BackSide,depthWrite:false,
- vertexShader:'varying vec3 pos; void main(){pos=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
- fragmentShader:`varying vec3 pos;
- void main(){
-  vec3 v=normalize(pos);
-  vec3 c=mix(vec3(1.,.79,.56),vec3(.18,.57,.78),smoothstep(.0,.48,v.y));
-  c=mix(c, vec3(.04,.28,.52),smoothstep(.42,.90,v.y));
-  float d=max(0.,dot(v, normalize(vec3(.32,.24,-1.))));
-  c+=vec3(1.,.62,.25)*pow(d,26.)*.48+vec3(1.,.96,.76)*pow(d,400.)*.83;
-  c+=vec3(.8,.8,.5)*smoothstep(.9989,.9992,d);
-  gl_FragColor=vec4(c,1.);
-  #include <colorspace_fragment>
- }`
-}));
-dome.renderOrder=-10;scene.add(dome);
-scene.add(new THREE.HemisphereLight(0xfff8ee,0xd4bbb0,1.83));
-const sunlight=new THREE.DirectionalLight(0xffe0aa,2.12);
-sunlight.position.set(9,12,-6);
-const fill=new THREE.DirectionalLight(0xcbe7ff,.59);fill.position.set(-3,4,8);
-scene.add(sunlight,fill);
-const {blocks}=makeCity(scene);
+const drawSky=daylight(scene,renderer);
+const cbd=new THREE.Group();
+const {blocks}=makeCity(cbd);makeStreets(cbd);scene.add(cbd);
 const hero=actor('hero'),cars=[vehicle('sedan'),vehicle('bike')];
 const guards=Array.from({length:4},()=>actor('guard')),boss=actor('boss'),contact=actor('contact');
 const cast=[hero,...guards,boss,contact];
@@ -47,7 +29,7 @@ const traffic=[
  [vehicle('matatu',0x06817a),-34,1],[vehicle('sedan',0x9b4232),34,-1],
  [vehicle('matatu',0xcb5530),-68,-1],[vehicle('sedan',0xf0ecd5),68,1]
 ];
-for(const [m] of traffic)scene.add(m.root);
+for(const [m] of traffic)cbd.add(m.root);
 const gold=new THREE.MeshBasicMaterial({color:0xffc044});
 const footprints=Array.from({length:3},()=>{
  const root=new THREE.Group();scene.add(root);
@@ -69,15 +51,18 @@ const controls=bind(game,command,(dx,dy)=>{
  if(game.status!=='playing')return;
  game.cam+=dx;game.camAge=0;pitch=clamp(pitch+dy,-.28,.62);
 });
+const travel=travelSystem({scene,cbd,blocks,game,hero,cars,controls,sound,camera,rideUI,toast});
+let density=1;
 function resize(){
  const ratio=innerWidth/innerHeight;
  camera.aspect=ratio;
- renderer.setPixelRatio(min(devicePixelRatio||1,1.55,Math.sqrt(2250000/(innerWidth*innerHeight))));
+ renderer.setPixelRatio(density*min(devicePixelRatio||1,1.5,Math.sqrt(2000000/(innerWidth*innerHeight))));
  renderer.setSize(innerWidth,innerHeight,false);
  camera.updateProjectionMatrix();
 }
 addEventListener('resize',resize);resize();
 function title(){
+ travel.reset();game.area=null;game.riding=null;cars[0].setDriver(false);
  controls.reset();game.status='title';document.body.dataset.screen='title';dialog='';
  sound.sync();
  $('hud').hidden=true;$('panel').hidden=true;$('play').textContent=saved?'Continue 0'+(saved+1):'Start mission';
@@ -85,7 +70,7 @@ function title(){
  scene.add(hero.root);
  for(const obj of [...guards,boss,contact,...footprints])visible(obj,false);
  for(const obj of [hero,...cars])visible(obj,true);
- place(cars[0],.75,10.9,-2.24);place(cars[1],-4.2,8,2.7);
+ place(cars[0],.46,10.85,-2.22);place(cars[1],-4.2,8,2.7);
  cars[0].update(0,0,false,.1);cars[1].update(0,0,false,.1);
 }
 function toast(msg,seconds=1.55){
@@ -95,6 +80,7 @@ function onEvent(e){
  sound.event(e);
  switch(e.type){
   case 'start':
+   if(!game.area)travel.reset();
    controls.reset();dialog='';pitch=0;was='';noticeUntil=0;
    document.body.dataset.screen='play';$('hud').hidden=false;$('panel').hidden=true;$('pause').hidden=false;
    $('notice').textContent='';$('pins').replaceChildren();
@@ -115,14 +101,16 @@ function onEvent(e){
 }
 function rideUI(){
  const v=game.riding;
+ cars[0].setDriver(v?.kind==='sedan');
  $('onfoot').hidden=!!v;$('inCar').hidden=!v;$('speed').hidden=!v;
  visible(hero,!v||v.kind==='bike');
  if(v?.kind==='bike'){cars[1].mount.add(hero.root);place(hero,0,0,0);hero.pose('ride',0,game.time,0);}
  else scene.add(hero.root);
 }
 function start(practice=false){game.start(saved,practice);}
-function retry(){game.start(game.level,game.practice);}
+function retry(){if(!travel.restart())game.start(game.level,game.practice);}
 function command(action){
+ if(travel.atlas.visible)return;
  if(action==='help'){if(dialog==='help')closeDialog();else openDialog('help');return;}
  if(action==='pause'){
   if(dialog==='help'||dialog==='paused')closeDialog();
@@ -134,6 +122,7 @@ function command(action){
  }
  if(action==='practice'){if(!dialog)start(true);return;}
  if(action==='restart'&&game.status!=='title'&&dialog!=='help'){retry();return;}
+ if(['airport','lounge'].includes(game.area?.kind)&&action!=='interact')return;
  if(action==='center')pitch=0;
  if(!dialog)game.action(action);
 }
@@ -173,12 +162,16 @@ $('full').onclick=async()=>{try{
 }catch{$('full').hidden=true;}};
 title();
 function ambience(dt){
+ const populated=!game.area||game.area.kind==='town';
+ for(const {root} of pedestrians)root.visible=populated;
+ if(!populated)return;
  for(let i=0;i<pedestrians.length;i++){
   const npc=pedestrians[i],cycle=(visualTime*1.05+12*i)%28;
   const z=[1,1,-33,-33,35,35][i]+(cycle<=14?cycle:28-cycle);
   place(npc,i%2?7.65:-7.65,z,cycle<14?PI:0,.075);
   npc.pose('walk',0,visualTime+i,1.1);
  }
+ if(!cbd.visible)return;
  for(const [car,z,dir] of traffic){
   const x=((visualTime*6+z*1.3+240)%150-75)*dir;
   const visibleHere=game.status==='title'||Math.hypot(x-game.hero.x,z-game.hero.z)>5;
@@ -190,43 +183,51 @@ function ambience(dt){
 function intro(){
  const portrait=camera.aspect<.8;
  const a=sin(visualTime*.34)*.035;
- const x=portrait?.39:camera.aspect*.67;
+ const x=portrait?.39:Math.min(camera.aspect*.675,1.84);
  place(hero,x,14,PI+.41+a);hero.pose('idle',0,visualTime,0);
- camera.fov=portrait?48:39;
- camera.position.set(.05+sin(visualTime*.20)*.14,portrait?.92:1.20,17.25);
- camera.lookAt(portrait?.09:0,portrait?.45:1.07,14);camera.updateProjectionMatrix();
+ camera.fov=portrait?48:38;
+ camera.position.set(.05+sin(visualTime*.20)*.14,portrait?.92:1.32,17.16);
+ camera.lookAt(portrait?.09:0,portrait?.45:1.14,14);camera.updateProjectionMatrix();
 }
 function follow(){
  const focus=game.riding||game.hero,wide=camera.aspect>.88;
  const a=game.cam,h=game.riding?1.55:1.24;
- const d=game.riding?(wide?7.3:8.2):wide?4.12:5.05;
- const tilt=(game.riding?.345:.287)+pitch;
+ const atHome=game.area?.kind==='home';
+ const d=game.riding?(wide?6.55:8.2):atHome?(wide?5.8:7.3):wide?3.86:5;
+ const tilt=(game.riding?.255:atHome?.125:.216)+pitch;
  const cosA=cos(a),sinA=sin(a);
- const offset=game.riding?0:wide?-.36:-.1;
+ const offset=game.riding?0:wide?.66:.095;
  const cx=focus.x+cosA*offset,cz=focus.z+sinA*offset;
  let r=d;
  for(let l=.4;l<=d;l+=.2){
   const x=cx-sinA*l,z=cz+cosA*l;
-  if(blocks.some(b=>abs(x-b.x)<b.w/2+.28&&abs(z-b.z)<b.d/2+.28)){r=max(.42,l-.24);break;}
+  if(game.blocks.some(b=>abs(x-b.x)<b.w/2+.28&&abs(z-b.z)<b.d/2+.28)){r=max(.42,l-.24);break;}
  }
  const shake=game.impact*.31;
  camera.position.set(cx-sinA*r+sin(game.time*203)*shake,h+Math.tan(tilt)*r+.13+shake,cz+cosA*r);
  camera.lookAt(cx+sinA*1.7,h+.12,cz-cosA*1.7);
- camera.fov=(wide?58:69)+(game.riding?min(10,abs(focus.speed)*.44):0);
+ camera.fov=(wide?59:68)+(game.riding?min(10,abs(focus.speed)*.44):0);
  camera.updateProjectionMatrix();
 }
 function figure(item,o){
  visible(item,true);
- place(item,o.x,o.z,o.a,o.y);
- item.pose(o.mode,clamp(o.t/o.duration,0,1),game.time,o.speed);
+ const curb=(!game.area||game.area.kind==='town')?curbHeight(o.x,o.z):game.area.kind==='home'?.03:0;
+ const foe=o===game.hero?game.target(3.2):game.hero;
+ const range=foe?dist(o,foe):Infinity;
+ place(item,o.x,o.z,o.a,o.y+curb);
+ item.pose(o.mode,clamp(o.t/o.duration,0,1),game.time,o.speed,range);
 }
 function world(dt){
+ for(const g of [...guards,boss,contact,...footprints])visible(g,false);
+ if(travel.drawSpecial(dt))return;
  if(!game.riding)figure(hero,game.hero);
+ else if(game.riding.kind==='bike')hero.pose('ride',0,game.time,game.riding.speed);
  for(let i=0;i<2;i++){
-  const v=game.cars[i];place(cars[i],v.x,v.z,v.a);
+  const v=game.cars[i];visible(cars[i],true);
+  const height=(!game.area||game.area.kind==='town')?curbHeight(v.x,v.z):game.area.kind==='home'?.025:0;
+  place(cars[i],v.x,v.z,v.a,height);
   cars[i].update(v.speed,v.steer,v.braking,dt);
  }
- for(const g of [...guards,boss,contact,...footprints])visible(g,false);
  game.guards.forEach((g,i)=>{if(g.hp||g.dead<2.7)figure(g.boss?boss:guards[i],g);});
  game.targets.forEach((obj,i)=>{
   if(obj.done||game.level===2&&game.progress!==i)return;
@@ -245,7 +246,7 @@ function map(){
  c.clearRect(0,0,300,300);c.save();c.translate(150,150);c.rotate(-game.cam);
  c.scale(scale,scale);c.translate(-p.x,-p.z);
  c.fillStyle='#455361';c.fillRect(-73,-73,146,146);
- for(const b of blocks){
+ for(const b of game.blocks){
   c.fillStyle='#1a2a37';c.fillRect(b.x-b.w/2,b.z-b.d/2,b.w,b.d);
  }
  c.strokeStyle='#879198';c.lineWidth=.24;c.setLineDash([2,2]);
@@ -298,10 +299,15 @@ function updateHUD(){
  }
  let close=null,nearest=Infinity;
  for(const g of game.guards){
-  if(!g.hp){unpin(g);continue;}
+  if(!g.hp){
+   if(game.area?.job?.type==='bounty')pin(g,.63,'Custody','gold',null,true);
+   else unpin(g);
+   continue;
+  }
   const d=dist(g,p);
   const alert=g.mode==='windup',focus=!game.practice&&(g.boss||game.level===0);
-  const title=g.boss?'Kane':g.flash?'Hit':alert?'Block!':d>5?'Guard  '+Math.round(d)+' m':'Guard';
+  const tag=g.identity?(game.area.job?.type==='bounty'?'Wanted':'Rival'):'Guard';
+  const title=g.boss?'Kane':g.flash?'Hit':alert?'Block!':d>5?tag+'  '+Math.round(d)+' m':tag;
   if(d<16||focus)pin(g,2.09,title,'red'+(alert?' warn':g.flash?' hit':''),100*g.hp/g.max,focus&&d>4);
   else unpin(g);
   if(d<nearest){nearest=d;close=g;}
@@ -309,12 +315,12 @@ function updateHUD(){
  const targetList=game.targets.filter(t=>!t.done);
  const next=targetList[0];
  let task=game.practice?'Fight the guards, drive the 504 or ride the cruiser.':missions[game.level][1];
- if(!game.practice){
+ if(!game.practice&&!game.area){
   if(game.level===0)task=close?'Defeat both guards  ·  '+(2-game.guards.filter(g=>g.hp).length)+'/2':'Meet the market contact.';
   else if(game.boss)task='Defeat Victor Kane on foot.';
   else task+='  '+game.progress+'/'+game.targets.length;
  }
- if(was!==task){$('task').textContent=task;was=task;}
+ if(!game.area&&was!==task){$('task').textContent=task;was=task;}
  for(const t of game.targets){
   const locked=(t.label==='Contact'&&!!close)||(t.label==='Informant'&&game.progress<2);
   if(t.done||locked||t!==next&&game.level===2)unpin(t);
@@ -332,25 +338,35 @@ function updateHUD(){
  else if(game.nearCar())prompt=touch?'Tap Drive or Bike':'V  Drive     /     B  Bike';
  else if(game.practice)prompt=touch?'Use the stick to move':'WASD  Move     /     R  Reset';
  if($('prompt').textContent!==prompt)$('prompt').textContent=prompt;
- map();
+ if(game.area)travel.hud();
+ if(!['airport','lounge','road'].includes(game.area?.kind))map();
 }
-let accumulator=0;
+let accumulator=0,sampleTime=0,frames=0;
 function frame(time){
- const dt=min(.1,max(0,(time-last)*.001));last=time;
+ const raw=max(0,(time-last)*.001),dt=min(.1,raw);last=time;
+ if(!document.hidden&&raw<1){
+  sampleTime+=raw;frames++;
+  if(frames===16){
+   const next=sampleTime>1.2?.66:sampleTime>.74?.83:sampleTime<.37?1:density;
+   if(next!==density){density=next;resize();}
+   sampleTime=frames=0;
+  }
+ }
  const c=controls.read(dt);
- if(!dialog){visualTime+=dt;ambience(dt);}
+ travel.frame(dt);
+ if(!dialog&&!travel.atlas.visible){visualTime+=dt;ambience(dt);}
  if(game.status==='title')intro();
  else{
   if(game.status==='playing'){
    accumulator+=dt;
    while(accumulator>=1/90){
-    game.step(1/90,c);accumulator-=1/90;
+    travel.step(1/90,c);accumulator-=1/90;
    }
   }
   world(dt);
  }
  sound.tick(c.y);
- dome.position.copy(camera.position);
+ drawSky(camera,game.status==='title'?{x:0,z:13}:travel.focus(),game.area?.kind);
  renderer.render(scene,camera);
  if(game.status!=='title')updateHUD();
  if(!document.body.dataset.ready){

@@ -291,6 +291,7 @@ async function desktop() {
   await key('v');
   await until('V enters nearest sedan',g => g.riding?.kind==='sedan');
   await show('#speed');
+  await capture('sedan.jpg');
   await heard('Sedan engine idle', 'idle');
   await markSound();
   await key('m');
@@ -331,6 +332,7 @@ async function desktop() {
   const bike = await heard('Motorcycle engine idle', 'idle');
   assert.ok(bike.loops.some(b => !sedan.loops.some(s => s.id === b.id)), 'distinct motorcycle audio');
   report('Sedan and motorcycle use different loops');
+  await capture('bike.jpg');
   await recordMix();
   await markSound();
   await page.keyboard.down('ArrowUp');

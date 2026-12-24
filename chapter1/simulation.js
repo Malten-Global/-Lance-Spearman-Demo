@@ -33,11 +33,12 @@ export function newGame(blocks=[],events=()=>{}){
  const s={blocks,events,time:0,practice:false,level:0,status:'title',cam:0,camAge:0};
  const result=(type,data={})=>events({type,...data});
  const tip=(text)=>result('tip',{text});
- function start(level=0,practice=false){
+ function start(level=0,practice=false,area=null){
   level=clamp(Math.floor(Number(level)||0),0,6);
   const p=Object.assign(makeFighter(-.8,14),{a:0,hp:100,max:100,combo:0,lastPunch:-5,dodgeReady:0,block:false,next:null});
-  Object.assign(s,{level,practice,status:'playing',hero:p,cam:0,camAge:0,time:0,riding:null,progress:0,combo:0,chain:0,
+  Object.assign(s,{level,practice,area,blocks:area?.blocks||blocks,status:'playing',hero:p,cam:0,camAge:0,time:0,riding:null,progress:0,combo:0,chain:0,
    cars:vehicles.map(v=>({...v,a:0,speed:0,steer:0,braking:false})),targets:[],guards:[],boss:false,impact:0,flash:0});
+  if(area){result('start');return s;}
   if(!practice)s.targets=missions[level][2].map(([label,x,z])=>({label,x,z,done:false}));
   const enemies=practice||!level?spawn:level===2?[]:level===1?[[1,5],[-20,-2]]:
    level===3?[[-3,22],[-21,36],[-34,15]]:
@@ -48,7 +49,8 @@ export function newGame(blocks=[],events=()=>{}){
   result('start');return s;
  }
  function free(x,z,r,ignore=null){
-  if(abs(x)>73-r||abs(z)>73-r||blocks.some(b=>collision({x,z},r,b)))return false;
+  const limit=s.area?.bounds||73;
+  if(abs(x)>limit-r||abs(z)>limit-r||s.blocks.some(b=>collision({x,z},r,b)))return false;
   for(const car of s.cars){
    if(car===ignore)continue;
    const dx=x-car.x,dz=z-car.z;
@@ -65,7 +67,8 @@ export function newGame(blocks=[],events=()=>{}){
   }return true;
  }
  function move(o,dx,dz,r=.35){
-  const x=clamp(o.x+dx,-72,72),z=clamp(o.z+dz,-72,72);
+  const limit=(s.area?.bounds||73)-1;
+  const x=clamp(o.x+dx,-limit,limit),z=clamp(o.z+dz,-limit,limit);
   if(free(x,o.z,r))o.x=x;
   if(free(o.x,z,r))o.z=z;
  }
@@ -105,6 +108,8 @@ export function newGame(blocks=[],events=()=>{}){
  }
  function interact(){
   if(s.riding)return drive();
+  if(s.area&&s.area.interact?.())return;
+  if(s.area)return nearCar()?drive():tip('Use T for routes and jobs.');
   const p=s.hero;
   if(s.practice){if(nearCar())return drive();return tip('Use R to reset the practice area.');}
   if(s.level===2)return nearCar()?drive():tip('Get in a vehicle and follow the gold checkpoints.');
@@ -127,12 +132,15 @@ export function newGame(blocks=[],events=()=>{}){
   const left=!kick&&s.time-p.lastPunch<.85&&p.combo===1;
   p.combo=kick?0:left?2:1;p.lastPunch=s.time;p.cd=kick?.75:.35;p.hit=false;
   pose(p,kick?'kick':left?'punchL':'punchR',kick?.56:.32);
+  // Step into range as the strike winds up, keeping the hand or foot at the point of impact.
+  p.advance=enemy?max(0,dist(p,enemy)-(kick?1.9:1.84)):0;
+  p.advanceSpeed=p.advance/(p.duration*.42);
   result('attack',{kind:p.mode});
  }
  function action(key){
   if(s.status!=='playing')return;
   const p=s.hero;
-  if(key==='restart')return start(s.level,s.practice);
+  if(key==='restart')return start(s.level,s.practice,s.area);
   if(key==='center'){s.cam=(s.riding||p).a;s.camAge=3;return;}
   if(key==='drive'||key==='bike')return drive(key==='bike'?'bike':undefined);
   if(key==='interact')return interact();
@@ -157,7 +165,7 @@ export function newGame(blocks=[],events=()=>{}){
   s.combo=s.chain>0?s.combo+1:1;s.chain=1.3;s.impact=kick?.16:.1;
   result('hit',{guard:g,damage,combo:s.combo,kind:p.mode});
   if(g.boss&&!g.hp)return complete();
-  if(!g.hp&&!s.practice&&s.level===0&&!s.guards.some(activeGuard))tip('Area clear. Meet the contact at the gold marker.');
+  if(!g.hp&&!s.area&&!s.practice&&s.level===0&&!s.guards.some(activeGuard))tip('Area clear. Meet the contact at the gold marker.');
  }
  function hurt(g){
   const p=s.hero;
@@ -181,6 +189,10 @@ export function newGame(blocks=[],events=()=>{}){
    return;
   }
   if(isStrike(p.mode)){
+   if(!p.hit&&p.advance>0){
+    const step=min(p.advance,p.advanceSpeed*dt);
+    move(p,sin(p.a)*step,-cos(p.a)*step);p.advance-=step;
+   }
    if(!p.hit&&p.t>=p.duration*.42)hit();
    if(p.t>=p.duration)pose(p,'idle',1);
   }
@@ -221,7 +233,7 @@ export function newGame(blocks=[],events=()=>{}){
    return;
   }
   if(g.mode==='punchR'){
-   if(g.t>=.13&&!g.hit){g.hit=true;hurt(g);}
+   if(g.t>=g.duration*.42&&!g.hit){g.hit=true;hurt(g);}
    if(g.t<g.duration)return;pose(g,'idle',1);
   }
   if(!s.riding&&(g.aggro||d<(s.practice?1.42:g.boss?10:7))&&d<16&&sight(g,p)){
@@ -251,7 +263,7 @@ export function newGame(blocks=[],events=()=>{}){
   let accel=throttle*(v.braking?18:bike?11:8.3);
   if(c.jump||!throttle){
    const amt=(c.jump?21:3.9)*dt;v.speed-=clamp(v.speed,-amt,amt);
-  }else v.speed=clamp(v.speed+accel*dt,-7.5,bike?26:22);
+  }else v.speed=clamp(v.speed+accel*dt,-7.5,(bike?26:22)*(s.area?.kind==='road'?1.35:1));
   v.steer+=(c.x-v.steer)*min(1,dt*8);
   const sign=Math.sign(v.speed);
   const a=v.a+v.steer*dt*(bike?2.1:1.65)*clamp(v.speed/4,-1,1)*(c.jump?1.5:1);

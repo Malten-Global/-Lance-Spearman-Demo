@@ -1,0 +1,241 @@
+// Fictional contracts and game-time freight. All money stays inside this save.
+import {places} from './routes.js?v=050';
+
+const jobs=[
+ ['b1','Kenya Police','Kito “Copper” Mwavu','Nairobi',10500,'Recover the stolen courier files.'],
+ ['b2','Kenya Police','Baru “Sparks” Ndilo','Mombasa',14700,'Trace the missing port shipments.'],
+ ['b3','Kenya Police','Faro “Ace” Kilevu','Nakuru',12800,'Stop a car theft ring.'],
+ ['b4','Kenya Police','Jali “Switch” Wambo','Kisumu',15300,'Recover the forged shipping seals.'],
+ ['b5','Kenya Police','Makori “Jackal” Tawi','Eldoret',16400,'Intercept a warehouse raider.'],
+ ['b6','Kenya Police','Pendo “Rook” Mavika','Garissa',17300,'Secure the missing customs ledger.'],
+ ['c1','MP Amara Kivuli','Kendi Mavuno','Eldoret',13500,'Protect a witness at the public forum.'],
+ ['c2','Senator Jabali Tendwa','Fundi Zinga','Thika',11800,'Keep the campaign office safe.'],
+ ['c3','MP Zuri Ngome','Maro Kitali','Kitale',15400,'Defend a community fundraiser.'],
+ ['c4','Governor Nuru Majivu','Kato Kisiwa','Malindi',16700,'Stop an ambush at the harbour.'],
+ ['c5','MP Tumaini Ndevo','Wendo Tamari','Kakamega',14200,'Protect a school opening.'],
+ ['c6','Senator Imani Chui','Biko Nyaru','Nyeri',12500,'Escort a reporter to the debate.']
+].map(([id,client,rival,town,reward,brief])=>Object.freeze({
+ id,client,rival,town,reward,brief,type:id.startsWith('b')?'bounty':'contract'
+}));
+const drivers=[
+ {id:'d1',name:'Asha Wekesa',vehicle:'Panel van',fee:2600,pace:0,bonus:0},
+ {id:'d2',name:'Sam Kibet',vehicle:'Pickup',fee:3400,pace:4,bonus:350},
+ {id:'d3',name:'Neema Odhiambo',vehicle:'Box truck',fee:4900,pace:-4,bonus:1050}
+];
+const cargo=[
+ {id:'tea',name:'Tea',cost:950,profit:1700,seconds:0},
+ {id:'flowers',name:'Flowers',cost:1450,profit:2300,seconds:5},
+ {id:'spares',name:'Auto parts',cost:1950,profit:3100,seconds:10}
+];
+const destinations=[...new Set(places.map(p=>p.name))].sort((a,b)=>a.localeCompare(b));
+const town=name=>places.find(p=>p.name===name);
+const jobById=id=>jobs.find(j=>j.id===id);
+const cargoById=id=>cargo.find(c=>c.id===id);
+const driverById=id=>drivers.find(d=>d.id===id);
+const money=n=>'KSh '+n.toLocaleString('en-US');
+const storageKey='lance-business-v1';
+const escape=value=>String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const integer=(v,n=0)=>Number.isSafeInteger(v)&&v>=0?v:n;
+const clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
+
+function tripTerms(d,origin,destination,cargoId){
+ const a=town(origin),b=town(destination),load=cargoById(cargoId);
+ if(!d||!a||!b||!load||origin===destination)return null;
+ const band=a.county===b.county?0:a.zone===b.zone?1:2;
+ const seconds=clamp(24+band*8+load.seconds-d.pace,20,60);
+ const cost=load.cost+band*420, profit=load.profit+d.bonus+band*620;
+ return {origin,destination,cargo:load.id,seconds,cost,profit,payout:cost+profit};
+}
+
+export function createBusiness(persist,location,acceptFight){
+ let raw;
+ try{raw=JSON.parse(persist.getItem(storageKey));}catch{}
+ if(!raw||typeof raw!=='object')raw={};
+ const current=()=>{const name=location();return town(name)?name:'Nairobi';};
+ const state={
+  cash:integer(raw.cash,24000),job:jobById(raw.job)?.id||null,
+  cursor:{contract:integer(raw.cursor?.contract),bounty:integer(raw.cursor?.bounty)},
+  records:Array.isArray(raw.records)?raw.records.filter(r=>typeof r?.label==='string'&&Number.isSafeInteger(r.delta))
+    .slice(0,5).map(r=>({label:r.label.slice(0,120),delta:r.delta})):[],
+  team:{}
+ };
+ // Restore routes from trusted terms; a stored payout is never applied directly.
+ for(const d of drivers){
+  const record=raw.team?.[d.id];
+  if(record?.hired!==true)continue;
+  const at=town(record.at)?record.at:current(),old=record.trip;
+  const trip=old&&tripTerms(d,at,old.destination,old.cargo);
+  if(trip)trip.elapsed=clamp(Number(old.elapsed)||0,0,trip.seconds);
+  state.team[d.id]={hired:true,at,trip:trip||null};
+ }
+ let host=null,panel=null,message='',sinceSave=0,canSave=true;
+ const selection=new Map();
+ function save(){
+  sinceSave=0;
+  try{persist.setItem(storageKey,JSON.stringify(state));canSave=true;}
+  catch{canSave=false;}
+ }
+ function post(label,delta){
+  state.cash+=delta;
+  state.records.unshift({label,delta});
+  state.records.length=Math.min(5,state.records.length);
+ }
+ function active(){return jobById(state.job)||null;}
+ function offers(type){
+  const list=jobs.filter(j=>(!type||j.type===type)&&town(j.town));
+  if(!type||!list.length)return list;
+  const i=state.cursor[type]%list.length;
+  return list.slice(i).concat(list.slice(0,i));
+ }
+ function accept(id){
+  const job=jobById(id);
+  if(!job||!town(job.town)||state.job&&state.job!==id)return false;
+  state.job=id;message='';save();
+  acceptFight(job);
+  return true;
+ }
+ function finishFight(id=state.job){
+  const job=active();
+  if(!job||id!==state.job)return 0;
+  state.job=null;
+  const list=jobs.filter(j=>j.type===job.type&&town(j.town));
+  state.cursor[job.type]=(list.indexOf(job)+1)%Math.max(1,list.length);
+  post((job.type==='bounty'?'Bounty':'Protection')+' · '+job.town,job.reward);
+  message=job.rival+'  ·  +'+money(job.reward);save();
+  return job.reward;
+ }
+ function hire(id){
+  const d=driverById(id);
+  if(!d||state.team[id]||state.cash<d.fee)return false;
+  state.team[id]={at:current(),hired:true,trip:null};
+  post(d.name+' · hired',-d.fee);
+  message=d.name+' is ready in '+state.team[id].at+'.';save();return true;
+ }
+ function quote(id,to,load='tea'){
+  const d=driverById(id),driver=state.team[id];
+  return d&&driver&&!driver.trip?tripTerms(d,driver.at,to,load):null;
+ }
+ function dispatch(id,to,load='tea'){
+  const offer=quote(id,to,load);
+  if(!offer||state.cash<offer.cost)return false;
+  const d=driverById(id);
+  state.team[id].trip={...offer,elapsed:0};
+  post(cargoById(load).name+' to '+to+' · expenses',-offer.cost);
+  message=d.name+' left for '+to+'. Keep playing for '+offer.seconds+' seconds to earn '+money(offer.profit)+' profit.';
+  selection.delete(id);save();return true;
+ }
+ function tick(dt){
+  if(!Number.isFinite(dt)||dt<=0)return '';
+  const complete=[];
+  let moving=false;
+  for(const d of drivers){
+   const driver=state.team[d.id],trip=driver?.trip;
+   if(!trip)continue;
+   moving=true;
+   const before=Math.ceil(trip.seconds-trip.elapsed);
+   trip.elapsed+=dt;
+   if(trip.elapsed>=trip.seconds-1e-7){
+    driver.at=trip.destination;driver.trip=null;
+    post(d.name+' · '+trip.destination+' delivered',trip.payout);
+    complete.push(trip);
+   }else if(before!==Math.ceil(trip.seconds-trip.elapsed)&&panel?.isConnected){
+    const row=panel.querySelector('[data-trip="'+d.id+'"]');
+    if(row){
+     row.querySelector('progress').value=trip.elapsed;
+     row.querySelector('time').textContent=Math.ceil(trip.seconds-trip.elapsed)+'s';
+    }
+   }
+  }
+  if(complete.length){
+   const profit=complete.reduce((n,t)=>n+t.profit,0);
+   message=(complete.length===1?complete[0].destination+' delivered':complete.length+' deliveries')+' · +'+money(profit)+' profit';
+   save();
+   if(panel?.isConnected&&host?.contains(panel))render(host);
+   return message;
+  }
+  if(moving&&(sinceSave+=dt)>=1)save();
+  return '';
+ }
+ function fleet(){
+  return drivers.map(d=>{
+   const driver=state.team[d.id];
+   return {...d,hired:!!driver,at:driver?.at||current(),trip:driver?.trip?{...driver.trip}:null};
+  });
+ }
+ function jobCard(j){
+  const bounty=j.type==='bounty',resume=j.id===state.job;
+  const title=bounty?'Police bounty':'Political protection';
+  return '<article class="biz-card '+(bounty?'biz-police':'biz-office')+'">'+
+    '<div class="biz-line"><strong>'+title+'</strong><span>'+escape(j.town)+'</span></div>'+
+    '<div class="biz-sub">'+escape(j.client)+'</div><div class="biz-rival">'+(bounty?'Wanted':'Rival')+' · '+escape(j.rival)+'</div>'+
+    '<div class="biz-sub">'+escape(j.brief)+'</div>'+
+    '<div class="biz-actions"><b>'+money(j.reward)+'</b>'+
+    (resume?'':'<button class="biz-more" data-next="'+j.type+'" aria-label="Next '+title.toLowerCase()+'">Next</button>')+
+    '<button class="biz-start" data-job="'+j.id+'">'+(resume?'Resume':bounty?'Take bounty':'Take contract')+'</button></div></article>';
+ }
+ function driverCard(d){
+  const open='<article class="biz-driver"><div class="biz-person"><b>'+d.name+'</b><small>'+d.vehicle+
+    (d.hired?' · '+escape(d.at):'')+'</small></div>';
+  if(!d.hired)return open+'<div class="biz-offer">Driver and vehicle · One-time fee</div><button class="biz-hire" data-driver="'+d.id+'" '+
+   (d.fee>state.cash?'disabled':'')+'>Hire · '+money(d.fee)+'</button></article>';
+  if(d.trip){
+   const t=d.trip;
+   return open+'<div class="biz-trip" data-trip="'+d.id+'"><div class="biz-line">'+
+    '<span>'+cargoById(t.cargo).name+' → '+escape(t.destination)+'</span><time>'+Math.ceil(t.seconds-t.elapsed)+'s</time></div>'+
+    '<progress value="'+t.elapsed+'" max="'+t.seconds+'" aria-label="Delivery progress"></progress>'+
+    '<small>'+money(t.payout)+' due · '+money(t.profit)+' profit</small></div></article>';
+  }
+  const eligible=destinations.filter(n=>n!==d.at);
+  let choice=selection.get(d.id);
+  if(!choice||!eligible.includes(choice.to)){
+   choice={to:eligible.includes('Mombasa')?'Mombasa':eligible.includes('Nairobi')?'Nairobi':eligible[0],load:'tea'};
+   selection.set(d.id,choice);
+  }
+  const select=(key,label,items,chosen)=>'<label>'+label+'<select class="biz-'+key+'" data-driver="'+d.id+'" aria-label="'+label+' for '+d.name+'">'+
+   items.map(([value,text])=>'<option value="'+escape(value)+'" '+(value===chosen?'selected':'')+'>'+escape(text)+'</option>').join('')+'</select></label>';
+  return open+'<div class="biz-route">'+select('cargo','Cargo',cargo.map(c=>[c.id,c.name]),choice.load)+
+   select('dest','Destination',eligible.map(name=>[name,name]),choice.to)+
+   '<div class="biz-quote"></div></div><button class="biz-dispatch" data-driver="'+d.id+'">Dispatch</button></article>';
+ }
+ function price(id){
+  const btn=panel.querySelector('.biz-dispatch[data-driver="'+id+'"]');
+  if(!btn)return;
+  const row=btn.closest('.biz-driver');
+  const to=row.querySelector('.biz-dest').value,load=row.querySelector('.biz-cargo').value;
+  selection.set(id,{to,load});
+  const offer=quote(id,to,load);
+  btn.disabled=!offer||offer.cost>state.cash;
+  row.querySelector('.biz-quote').textContent=!offer?'Choose another town.':
+   money(offer.cost)+' now · '+money(offer.payout)+' paid · +'+money(offer.profit)+' profit · '+offer.seconds+'s';
+  btn.textContent=btn.disabled?'Low funds':'Dispatch';
+ }
+ function render(container){
+  host=container;
+  const job=active(),shown=job?[job]:[offers('bounty')[0],offers('contract')[0]].filter(Boolean);
+  container.innerHTML='<div class="biz">'+
+   '<div class="biz-ledger"><div><strong>Jobs board</strong><small>'+escape(current())+' · Game funds</small></div><span class="biz-balance">'+money(state.cash)+'</span></div>'+
+   '<div class="biz-receipt" role="status">'+escape(message)+(canSave?'':' Saving is unavailable in this browser.')+'</div>'+
+   '<div class="biz-board">'+shown.map(jobCard).join('')+'</div>'+
+   '<div class="biz-hint">All cases and characters are fictional. Finish a job to collect its reward.</div>'+
+   '<div class="biz-line biz-heading"><strong>Freight dispatch</strong><small>Drivers work while you play</small></div>'+
+   '<div class="biz-list">'+fleet().map(driverCard).join('')+'</div>'+
+   (state.records.length?'<div class="biz-history"><strong>Recent transactions</strong>'+state.records.map(r=>'<div class="biz-line"><span>'+escape(r.label)+'</span><b class="'+(r.delta>0?'biz-credit':'')+'">'+(r.delta>0?'+':'−')+money(Math.abs(r.delta))+'</b></div>').join('')+'</div>':'')+'</div>';
+  panel=container.querySelector('.biz');
+  for(const d of drivers)price(d.id);
+  panel.onchange=e=>{if(e.target.tagName==='SELECT')price(e.target.dataset.driver);};
+  panel.onclick=e=>{
+   const button=e.target.closest('button');
+   if(!button||button.disabled)return;
+   const {driver,job:id,next}=button.dataset;
+   if(id){accept(id);return;}
+   if(next){state.cursor[next]=(state.cursor[next]+1)%offers(next).length;save();}
+   if(driver){
+    if(button.classList.contains('biz-hire'))hire(driver);
+    else{const choice=selection.get(driver);if(choice)dispatch(driver,choice.to,choice.load);}
+   }
+   render(container);
+  };
+ }
+ return {render,tick,active,accept,finishFight,balance:()=>state.cash,offers,hire,quote,dispatch,fleet,
+  history:()=>state.records.map(r=>({...r})),save};
+}

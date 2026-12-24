@@ -1,0 +1,98 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {places} from '../chapter1/routes.js';
+import {createBusiness} from '../chapter1/business.js';
+
+function fixture(){
+ const data=new Map(),calls=[];
+ const store={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
+ let location='Nairobi';
+ const reload=()=>createBusiness(store,()=>location,job=>calls.push(job));
+ return {app:reload(),reload,calls,travel:name=>location=name};
+}
+test('One active case, resume, single payout and rotation in both categories',()=>{
+ const {app,calls,reload}=fixture();
+ assert.equal(app.balance(),24000);
+ assert.equal(app.offers('bounty')[0].town,'Nairobi');
+ assert.equal(app.accept('bogus'),false);
+ assert.equal(app.finishFight(),0);
+ let game=app;
+ for(const type of ['bounty','contract']){
+  const options=game.offers(type);
+  assert.ok(options.length>=4);
+  for(const job of options){
+   assert.ok(places.some(p=>p.name===job.town));
+   const before=game.balance();
+   assert.equal(game.offers(type)[0].id,job.id);
+   assert.equal(game.accept(job.id),true);
+   assert.equal(calls.at(-1).id,job.id);
+   assert.equal(game.accept(type==='bounty'?'c1':'b1'),false);
+   game=reload();
+   assert.equal(game.active().id,job.id);
+   assert.equal(game.accept(job.id),true);
+   assert.equal(game.finishFight('different'),0);
+   assert.equal(game.finishFight(),job.reward);
+   assert.equal(game.finishFight(),0);
+   game=reload();
+   assert.equal(game.active(),null);
+   assert.equal(game.balance(),before+job.reward);
+  }
+  assert.equal(game.offers(type)[0].id,options[0].id);
+ }
+});
+test('Freight, persisted progress, independent driver location and no duplicate delivery',()=>{
+ const {app,reload,travel}=fixture();
+ const d=app.fleet()[0],before=app.balance();
+ assert.equal(app.dispatch(d.id,'Nakuru'),false);
+ assert.ok(app.hire(d.id));
+ assert.equal(app.hire(d.id),false);
+ assert.equal(app.balance(),before-d.fee);
+ assert.equal(app.dispatch(d.id,'Nairobi'),false);
+ assert.equal(app.dispatch(d.id,'Nowhere'),false);
+ assert.equal(app.dispatch(d.id,'Eldoret','unknown'),false);
+ for(const p of places.filter(p=>p.name!=='Nairobi')){
+  const q=app.quote(d.id,p.name,'tea');
+  assert.ok(q.seconds>=20&&q.seconds<=60&&q.payout-q.cost===q.profit&&q.profit>0);
+ }
+ const q=app.quote(d.id,'Mombasa','flowers');
+ assert.ok(app.dispatch(d.id,'Mombasa','flowers'));
+ assert.equal(app.balance(),before-d.fee-q.cost);
+ assert.equal(app.dispatch(d.id,'Thika'),false);
+ assert.equal(app.tick(8),'');
+ travel('Tatu City');
+ const saved=reload();
+ assert.equal(saved.fleet()[0].trip.elapsed,8);
+ assert.equal(saved.fleet()[0].at,'Nairobi');
+ assert.ok(saved.tick(q.seconds-8).includes('Mombasa'));
+ assert.equal(saved.fleet()[0].at,'Mombasa');
+ assert.equal(saved.tick(60),'');
+ const latest=reload();
+ assert.equal(latest.balance(),before-d.fee+q.profit);
+ assert.ok(latest.dispatch(d.id,'Nairobi','spares'));
+ assert.equal(latest.history().length,4);
+});
+test('Parallel drivers settle their loads independently of mission payments',()=>{
+ const {app,reload}=fixture();
+ const drivers=app.fleet();
+ let cash=app.balance();
+ for(const d of drivers){
+  assert.ok(app.hire(d.id));cash-=d.fee;
+  const terms=app.quote(d.id,'Kisumu','spares');
+  assert.ok(app.dispatch(d.id,'Kisumu','spares')); cash+=terms.profit;
+ }
+ const j=app.offers('bounty')[0];
+ assert.ok(app.accept(j.id));
+ assert.equal(app.tick(-1),'');
+ assert.equal(app.tick(Infinity),'');
+ assert.match(app.tick(60),/3 deliveries/);
+ assert.equal(app.balance(),cash);
+ assert.equal(app.finishFight(),j.reward);
+ assert.equal(reload().balance(),cash+j.reward);
+});
+test('Unavailable local storage leaves a functional in-memory game',()=>{
+ const denied=()=>{throw new Error('storage unavailable')};
+ const app=createBusiness({getItem:denied,setItem:denied},()=> 'Nairobi',()=>{});
+ assert.ok(app.hire('d1'));assert.ok(app.dispatch('d1','Thika'));
+ assert.ok(app.tick(60));
+ assert.equal(app.fleet()[0].at,'Thika');
+});

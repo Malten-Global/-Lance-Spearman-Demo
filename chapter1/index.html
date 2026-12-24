@@ -6,7 +6,9 @@
 <meta name="theme-color" content="#101c26">
 <title>Lance Spearman · Nairobi — The Courier Conspiracy</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%230f1b24' d='M0 0h48v48H0z'/%3E%3Cpath fill='%23ffbd43' d='M5 38 21 9h8L17 31h23l-4 7Z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="./game.css?v=040">
+<link rel="stylesheet" href="./game.css?v=050">
+<link rel="stylesheet" href="./travel.css?v=050">
+<link rel="stylesheet" href="./business.css?v=050">
 </head>
 <body data-screen="title">
 <canvas id="view" tabindex="0" aria-label="Lance Spearman 3D Nairobi game"></canvas>
@@ -30,11 +32,14 @@
  <h1>Lance<br><span>Spearman</span></h1>
  <div class="subtitle">The Courier Conspiracy</div>
  <div class="actions"><button class="primary" id="play">Start mission</button><button id="practice" class="secondary">Practice</button></div>
- <p id="practiceNote">Practice combat and driving with unlimited retries.</p>
+ <button id="explore"><svg viewBox="0 0 24 24" width="23" height="23" stroke="currentColor" fill="none" stroke-width="1.6"><circle cx="12" cy="12" r="9.5"/><path d="m16.5 7.5-3 6-6 3 3-6z" fill="currentColor"/></svg> Explore Kenya <span>Travel &amp; jobs</span></button>
+ <p id="practiceNote">Nairobi · Tatu City · Nakuru · Eldoret</p>
 </section>
-<footer id="foot"><div><span class="flag"></span>Nairobi CBD</div><span id="build">Browser demo &nbsp; / &nbsp; v0.4.0</span></footer>
+<footer id="foot"><div><span class="flag"></span>Nairobi CBD</div><span id="build">Browser demo &nbsp; / &nbsp; v0.5.0</span></footer>
 <div id="hud" hidden>
  <div id="mission"><div id="chapter"></div><h2 id="mname"></h2><div id="task"></div></div>
+ <button id="journey" title="Travel, home and jobs (T)"><span>Travel &amp; jobs</span> <kbd>T</kbd></button>
+ <button id="usePlace" hidden></button>
  <div id="pins"></div>
  <div id="flash"></div>
  <aside id="stats"><div id="healthrow"><div id="life"><span>+</span> <strong id="hp">100</strong></div><div class="healthbar"><div id="health"></div></div></div>
@@ -47,13 +52,42 @@
   <button data-action="punch"><kbd>J</kbd>Punch</button><button data-action="kick"><kbd>F</kbd>Kick</button>
   <button data-hold="block"><kbd>L</kbd>Block</button><button data-action="dodge"><kbd>Q</kbd>Dodge</button>
   <button data-action="jump"><kbd>Space</kbd>Jump</button><button data-hold="sprint"><kbd>Shift</kbd>Sprint</button>
-  <button data-action="interact"><kbd>E</kbd>Intel</button><button data-action="drive" id="carKey"><kbd>V</kbd>Drive</button>
+  <button data-action="interact"><kbd>E</kbd>Use</button><button data-action="drive" id="carKey"><kbd>V</kbd>Drive</button>
   <button data-action="bike"><kbd>B</kbd>Bike</button>
  </div>
  <div class="group" id="inCar" hidden>
   <button data-hold="gas"><kbd>W</kbd>Gas</button><button data-hold="reverse"><kbd>S</kbd>Reverse</button>
   <button data-hold="jump"><kbd>Space</kbd>Brake</button><button data-action="drive"><kbd>V</kbd>Exit</button>
  </div>
+</div>
+<div id="atlas" hidden>
+ <section role="dialog" aria-modal="true" aria-label="Explore Kenya">
+  <header><div><div id="regionLabel" class="eyebrow">NAIROBI</div><h2>Explore Kenya</h2></div>
+    <div id="balance"></div><button aria-label="Close travel" id="atlasClose">×</button></header>
+  <nav><button id="roadsTab">Roads</button><button id="airTab">Flights</button><button id="jobsTab">Jobs</button><button id="homeVisit">Tatu City home</button></nav>
+  <div id="pages">
+   <div id="routePage">
+    <div id="chart"><svg viewBox="0 0 360 366" id="country" aria-label="Schematic Kenya route map"></svg><span>KENYA &nbsp; / &nbsp; GAME MAP</span></div>
+    <div id="options">
+     <div class="eyebrow" id="origin"></div>
+     <div id="roadFields">
+      <label for="roadPlace">Drive to</label>
+      <select id="roadPlace"></select>
+      <div id="quickPicks"></div>
+     </div>
+     <div id="airFields" hidden>
+      <label for="carrier">Airline</label><select id="carrier"><option value="KQ">Kenya Airways · KQ</option><option value="Jambojet">Jambojet</option></select>
+      <label for="flightPlace">Fly to</label><select id="flightPlace"></select>
+     </div>
+     <div id="directions"></div>
+     <div id="driveButtons"><button id="byCar" class="primary">Drive 504</button><button id="byBike" class="secondary">Ride bike</button></div>
+     <button class="primary" id="toGate">Go to gate</button>
+     <p id="tripNote"></p>
+    </div>
+   </div>
+   <div id="jobPage" hidden></div>
+  </div>
+ </section>
 </div>
 <div id="panel" hidden>
  <section role="dialog" aria-modal="true" aria-labelledby="ptitle">
@@ -68,6 +102,7 @@
     <tr><td>Motorcycle</td><td>B near bike</td><td>D-pad up</td></tr><tr><td>Gas / reverse</td><td>W / S</td><td>RT / LT</td></tr>
     <tr><td>Steer / brake</td><td>A, D / Space</td><td>Left stick / A</td></tr>
     <tr><td>Pause / restart</td><td>P or Esc / R</td><td>View / Menu</td></tr>
+    <tr><td>Travel, home &amp; jobs</td><td>T</td><td>Use Travel &amp; jobs</td></tr>
     <tr><td>Mute / unmute</td><td>M / speaker icon</td><td>—</td></tr>
    </tbody></table>
    <p>Touch the buttons or use the left stick and drag the scene to look around. Tap attacks separately. Get close and release block to strike. Brake before exiting.</p>
@@ -83,5 +118,5 @@ el.hidden=false;el.innerHTML='<strong>3D view unavailable</strong><p>Use a WebGL
 }
 window.addEventListener('error',()=>{if(!document.body.dataset.ready)showFailure()});
 </script>
-<script type="module" src="./main.js?v=040" onerror="showFailure()"></script>
+<script type="module" src="./main.js?v=050" onerror="showFailure()"></script>
 </body></html>

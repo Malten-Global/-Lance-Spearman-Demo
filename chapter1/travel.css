@@ -1,0 +1,74 @@
+#explore,#journey,#usePlace{display:flex;align-items:center;justify-content:center;gap:10px;background:#102031e8;pointer-events:auto;font:20px Barlow;letter-spacing:.04em;text-transform:uppercase;padding:12px 19px;border:1px solid #ffd07770;border-radius:5px;color:var(--gold)}
+#explore{margin-top:11px;min-width:min(342px,87vw)}
+#explore span{font:15px Barlow;color:#fffbf2;letter-spacing:.06em;margin-left:auto}
+#explore:hover,#journey:hover,#usePlace:hover{background:#264051}
+#journey,#usePlace{position:absolute;z-index:3}
+#journey{top:max(68px,calc(50px + env(safe-area-inset-top)));right:20px;font-size:16px;padding:7px 10px}
+#journey kbd{border:1px solid #ffc34d66;padding:0 4px;border-radius:3px}
+#usePlace{left:50%;bottom:calc(var(--bt) + 85px);transform:translateX(-50%);background:#ffca5b;color:#141d26;white-space:nowrap}
+#usePlace:hover{background:#ffdb8b}
+#usePlace:not([hidden])~#prompt{display:none}
+#atlas{position:absolute;z-index:15;inset:0;display:grid;place-items:center;background:radial-gradient(at 14% 15%,#183746a6,#051017ee);padding:12px;touch-action:pan-y}
+#atlas>section{width:min(856px,100%);max-height:94dvh;overflow:auto;background:#101c26;border-top:3px solid var(--gold);box-shadow:0 19px 95px #040d16b8;touch-action:pan-y;border-radius:6px}
+#atlas header,#atlas nav,#driveButtons{display:flex;align-items:center;gap:12px}
+#atlas header{padding:19px 26px 14px;background:linear-gradient(130deg,#1a3140,#13212d)}
+#atlas h2{font:normal 35px Anton;text-transform:uppercase;margin:3px 0 0;line-height:1.2}
+#balance{color:#8ae0b2;font:22px Barlow;margin-left:auto}
+#atlasClose{height:36px;width:36px;background:#ffffff0e;border:1px solid #ffffff48;border-radius:100%;font-size:24px}
+#atlas nav{border-bottom:1px solid #ffffff22;gap:0;background:#142430}
+#atlas nav button{font:19px Barlow;text-transform:uppercase;letter-spacing:.045em;flex:1;color:#c2cdd3;line-height:1;height:47px;border-bottom:3px solid transparent}
+#atlas nav button:last-child{color:var(--gold);flex:1.28}
+#atlas nav button[aria-selected=true]{color:var(--gold);border-bottom-color:var(--gold);background:#ffdd9709}
+#atlas nav button:hover,#atlasClose:hover,#quickPicks button:hover{background:#fff1}
+#routePage{display:grid;grid-template-columns:.94fr 1.06fr;min-height:335px}
+#chart{position:relative;background:radial-gradient(at 60% 36%,#204653,#0a1b27);overflow:hidden;display:grid;align-items:center}
+#country{display:block;width:100%;max-height:365px;overflow:visible}
+#chart>span{position:absolute;bottom:14px;left:15px;font:12px Barlow;color:#b9cdd3;letter-spacing:.11em}
+#options{padding:23px 24px}
+#origin{font-size:15px}
+#options label{display:block;font:16px Barlow;color:#c0cfdc;margin:16px 0 6px;text-transform:uppercase;letter-spacing:.08em}
+#options select{padding:9px 10px;border-radius:4px;color:#fff;border:1px solid #ffffff4f;background:#182d3b;font:21px Barlow;width:100%;min-height:44px}
+#directions{padding:16px 0;color:#e9ecef;font:18px/1.3 Barlow}
+#quickPicks{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+#quickPicks button{border:1px solid #526876;color:#e1e9ed;padding:5px 8px;border-radius:4px;font:15px Barlow}
+#driveButtons button,#toGate{font-size:18px;padding:10px 14px;flex:1}
+#tripNote{font:13px/1.45 Arial;color:#bccdd7;margin:13px 0 0}
+#jobPage{padding:16px 24px 23px}
+#pages,#pages *{touch-action:pan-y}
+body[data-trip=special] :is(#onfoot,#inCar,#stats,#stick,#speed){display:none}
+body[data-trip=room] :is(#onfoot,#inCar,#stats,#stick,#speed){display:none}
+body[data-trip=road] #mapbox{display:none}
+body[data-trip=road] #healthrow{margin-bottom:4px}
+body[data-screen=play]::after{content:'';position:absolute;pointer-events:none;inset:0;box-shadow:inset 0 0 14vmin #05121b39;z-index:1}
+#view{filter:contrast(1.045) saturate(.94)}
+@media(pointer:coarse),(max-width:760px){
+ #journey{top:max(54px,calc(env(safe-area-inset-top) + 52px));right:10px;font-size:14px;padding:6px 10px}
+ #journey kbd{display:none}
+ #stats{top:max(89px,calc(86px + env(safe-area-inset-top)))}
+ #usePlace{font-size:16px;bottom:calc(var(--bt) + 148px);padding:10px 14px}
+ body[data-trip=special] #usePlace,body[data-trip=room] #usePlace{bottom:calc(var(--bt) + 15px)}
+ #explore{min-width:min(290px,87vw);padding:9px 13px;font-size:17px}
+ #explore span{font-size:13px}
+ #atlas{padding:6px}#atlas header{padding:12px 13px;gap:8px}
+ #atlas h2{font-size:27px}#atlas nav button{font-size:16px}
+ #balance{font-size:18px}#regionLabel{font-size:12px}
+ #options,#jobPage{padding:13px 14px}
+}
+@media(max-width:600px){
+ #routePage{display:flex;flex-direction:column}#chart{order:2}#country{max-height:196px}
+ #atlas nav button{font-size:14px;letter-spacing:.025em}
+ #atlas nav button:last-child{flex:1.52}
+ #atlas>section{max-height:96dvh}
+ #options select{font-size:19px}
+ #options label{margin-top:10px}#directions{padding:12px 0}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #explore{margin-top:6px;padding:6px 10px}#title{top:51%}
+ #usePlace{bottom:12px}
+ #atlas h2{font-size:21px}#atlas header{padding:6px 14px}
+ #stats{top:88px}#mapbox{width:57px}
+}
+@media(max-width:380px) and (orientation:portrait){
+ #journey{top:calc(95px + env(safe-area-inset-top));font-size:12px}
+ #stats{top:calc(129px + env(safe-area-inset-top))}
+}

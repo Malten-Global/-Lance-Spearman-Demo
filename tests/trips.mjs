@@ -1,0 +1,169 @@
+// Exercise the production journey, business and simulation modules via their
+// public inputs. The stand-ins below only replace browser UI and drawing I/O.
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import * as T from '../chapter1/three.module.js';
+import {makeCity} from '../chapter1/city.js';
+import {travelSystem} from '../chapter1/journey.js';
+import {newGame,dist,angle,turn} from '../chapter1/simulation.js';
+import {actor} from '../chapter1/actors.js';
+import {vehicle} from '../chapter1/vehicles.js';
+
+const noop=()=>{},elements=new Map(),storage=new Map();
+function canvasContext(canvas){
+ const gradient=()=>({addColorStop:noop});
+ return new Proxy({canvas,createLinearGradient:gradient,createRadialGradient:gradient,
+  createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4),width:w,height:h}),
+  getImageData:(_x,_y,w,h)=>({data:new Uint8ClampedArray(w*h*4),width:w,height:h}),
+  measureText:text=>({width:text.length*10})},{get:(o,key)=>o[key]??noop});
+}
+function element(id){
+ return {id,hidden:id==='panel'||id==='atlas',value:id==='carrier'?'KQ':'',
+  children:[],firstElementChild:{},dataset:{},textContent:'',innerHTML:'',
+  addEventListener:noop,focus:noop,setAttribute:noop,
+  replaceChildren(...nodes){this.children=nodes;this.value=nodes[0]?.value??'';},
+  append(node){this.children.push(node);},getContext(){return canvasContext(this);}};
+}
+function ui(id){
+ if(!elements.has(id))elements.set(id,element(id));
+ return elements.get(id);
+}
+globalThis.document={body:element('body'),createElement:element,getElementById:ui,addEventListener:noop};
+globalThis.window={addEventListener:noop};
+globalThis.localStorage={getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value)};
+globalThis.Option=class{constructor(text,value){this.text=text;this.value=value;}};
+
+const cbd=new T.Group(),{blocks}=makeCity(cbd);
+const gas={y:1},brake={jump:true};
+function setup(){
+ elements.clear();storage.clear();
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1.6,.04,600);
+ const hero=actor('hero'),cars=[vehicle('sedan'),vehicle('bike')],events=[];
+ const game=newGame(blocks,e=>events.push(e));
+ scene.add(cbd,hero.root,...cars.map(c=>c.root));
+ const travel=travelSystem({scene,cbd,blocks,game,hero,cars,camera,rideUI:noop,
+  toast:text=>events.push({type:'toast',text}),controls:{reset:noop},sound:{sync:noop}});
+ const click=id=>ui(id).onclick();
+ function select(id,value){
+  const node=ui(id);
+  if(node.children.length)assert.ok(node.children.some(o=>o.value===value),'Option '+value);
+  node.value=value;node.onchange();
+ }
+ function tick(input={}){
+  const dt=1/90;
+  travel.step(dt,{x:0,y:0,...input});travel.frame(dt);
+ }
+ function until(predicate,controls={},timeout=35){
+  for(let i=0;i<timeout*90;i++){
+   if(predicate()){travel.hud();return;}
+   tick(typeof controls==='function'?controls():controls);
+  }
+  throw Error('Trip stalled at '+JSON.stringify([game.area?.kind,travel.where().name,game.area?.phase,game.hero.x,game.hero.z,game.status]));
+ }
+ function sceneCheck(){
+  let count=0;
+  scene.updateMatrixWorld(true);
+  scene.traverseVisible(o=>{
+   assert.ok(o.matrixWorld.elements.every(Number.isFinite),o.name);
+   if(!o.isMesh)return;
+   assert.ok(o.geometry.attributes.position.count>0);
+   if(o.isInstancedMesh)assert.ok(o.instanceMatrix.array.every(Number.isFinite));
+   count++;
+  });
+  assert.ok(count>10,'generated a populated scene');
+  travel.hud();
+ }
+ return {click,select,game,travel,events,tick,until,sceneCheck,camera};
+}
+
+test('Holding gas from practice leaves the Nairobi CBD and reaches Nakuru without the atlas',()=>{
+ const {game:g,travel:t,until,sceneCheck}=setup();
+ g.start(0,true);g.action('drive');
+ assert.equal(g.riding?.kind,'sedan');assert.equal(g.area,null);
+ until(()=>g.area?.kind==='road',gas,10);
+ assert.equal(g.area.to.name,'Nakuru');assert.ok(g.riding.speed>2);sceneCheck();
+ until(()=>g.area.kind==='town',gas);
+ assert.equal(t.where().name,'Nakuru');assert.equal(g.riding.kind,'sedan');sceneCheck();
+});
+
+for(const kind of ['sedan','bike']){
+ test(kind+' drives Nairobi to Nakuru, continues north to Eldoret, brakes and dismounts',()=>{
+  const {game:g,travel:t,click,select,until,sceneCheck}=setup();
+  click('explore');click('roadsTab');select('roadPlace','Nakuru');
+  assert.match(ui('directions').textContent,/Nairobi.*Naivasha.*Nakuru/);
+  click(kind==='bike'?'byBike':'byCar');
+  assert.equal(g.area.kind,'road');assert.equal(g.riding.kind,kind);sceneCheck();
+  until(()=>g.area.kind==='town',gas);
+  assert.equal(t.where().name,'Nakuru');assert.equal(g.riding.kind,kind);sceneCheck();
+  until(()=>g.area.kind==='road',gas,8);
+  assert.equal(g.area.to.name,'Eldoret');
+  assert.deepEqual(g.area.via,['Nakuru','Burnt Forest','Eldoret']);
+  until(()=>g.area.kind==='town',gas);
+  assert.equal(t.where().name,'Eldoret');assert.equal(g.riding.kind,kind);sceneCheck();
+  until(()=>g.riding.speed===0,brake,2);
+  g.action('drive');assert.equal(g.riding,null);assert.equal(g.status,'playing');
+  g.action(kind==='bike'?'bike':'drive');assert.equal(g.riding.kind,kind);
+ });
+}
+
+for(const [airline,destination] of [['KQ','Kisumu'],['Jambojet','Malindi']]){
+ test(airline+' boards in Nairobi, takes off, lands in '+destination+' and drives',()=>{
+  const {game:g,travel:t,click,select,until,sceneCheck,camera,tick}=setup();
+  click('explore');click('airTab');select('carrier',airline);select('flightPlace',destination);click('toGate');
+  assert.equal(g.area.phase,'gate');assert.equal(g.area.carrier,airline);
+  assert.equal(t.drawSpecial(.016),true);sceneCheck();
+  assert.match(ui('chapter').textContent,new RegExp(airline));
+  assert.ok(ui('mname').textContent.includes(destination));
+  g.action('interact');assert.equal(g.area.phase,'boarding');
+  until(()=>g.area.phase==='flight'&&g.area.t>6,{},12);
+  t.drawSpecial(.016);sceneCheck();
+  assert.ok(t.focus().y>20);assert.ok(camera.position.y>20);
+  until(()=>g.area.phase==='landed',{},11);t.drawSpecial(.016);sceneCheck();
+  assert.ok(Math.abs(t.focus().z+522)<.1);
+  until(()=>g.area.kind==='town',{},4);sceneCheck();
+  assert.equal(t.where().name,destination);assert.equal(g.riding,null);assert.equal(g.cars.length,2);
+  g.action('drive');assert.equal(g.riding?.kind,'sedan');
+  const z=g.riding.z;for(let i=0;i<90;i++)tick(gas);
+  assert.ok(g.riding.z<z-3);
+ });
+}
+
+test('Tatu City front door, lounge, exit and motorcycle',()=>{
+ const {game:g,travel:t,click,sceneCheck}=setup();
+ click('explore');click('homeVisit');sceneCheck();
+ assert.equal(t.where().name,'Tatu City');assert.equal(g.area.kind,'home');
+ g.action('interact');assert.equal(g.area.kind,'lounge');
+ assert.equal(t.drawSpecial(.016),true);sceneCheck();
+ g.action('interact');assert.equal(g.area.kind,'home');
+ g.action('bike');assert.equal(g.riding?.kind,'bike');
+});
+
+function spar(g,until){
+ const opponent=g.guards[0];assert.ok(opponent?.hp>0);
+ until(()=>opponent.hp===0,()=>{
+  const d=dist(g.hero,opponent);
+  if(d<2.3&&!g.hero.cd)g.action('kick');
+  if(d<1.85)return {};
+  const a=turn(g.cam,angle(g.hero,opponent));
+  return {x:Math.sin(a),y:Math.cos(a)};
+ },20);
+ assert.equal(g.status,'playing');
+}
+
+test('Nairobi bounty waits for custody and Eldoret protection pays once after a fight',()=>{
+ const {game:g,travel:t,until,sceneCheck,events}=setup();
+ const b=t.business,before=b.balance();
+ const first=b.offers('bounty')[0];assert.ok(b.accept(first.id));
+ assert.equal(t.where().name,'Nairobi');assert.equal(g.guards[0].identity,first.rival);sceneCheck();
+ spar(g,until);
+ assert.equal(b.balance(),before);assert.ok(b.active());
+ g.action('interact');assert.equal(b.active(),null);assert.equal(g.guards.length,0);
+ assert.equal(b.balance(),before+first.reward);
+ assert.ok(events.some(e=>e.type==='toast'&&e.text.includes('police custody')));
+ const second=b.offers('contract')[0];assert.ok(b.accept(second.id));
+ assert.equal(g.area.to.name,'Eldoret');
+ until(()=>g.area.kind==='town',gas);until(()=>!g.riding.speed,brake,2);
+ g.action('drive');assert.equal(g.riding,null);assert.equal(g.guards[0].identity,second.rival);
+ spar(g,until);until(()=>b.active()===null,{},2);
+ assert.equal(b.finishFight(),0);assert.equal(b.balance(),before+first.reward+second.reward);
+});
