@@ -1,6 +1,6 @@
 # Lance Spearman — UE 5.4 Windows foundation
 
-Status: source foundation only. No Unreal compilation, cooking or Windows gameplay validation has been performed here. The browser prototype in chapter1/ is separate.
+Status: source foundation only. See [v0.2.0 combat and mobility](Docs/COMBAT_MOBILITY_V0.2.0.md) for controls, free rule checks and the pending Windows test gate. No Unreal compilation, cooking or Windows gameplay validation has been performed here. The browser prototype in chapter1/ is separate.
 
 ## Structure
 Open the repository-root LanceSpearman.uproject (EngineAssociation 5.4).

@@ -53,5 +53,5 @@ void ASpearmanGameMode::InitGame(const FString& MapName, const FString& Options,
  // Primitive patrol stand-ins; replace with skeletal-mesh AI after Windows build verification.
  GetWorld()->SpawnActor<ASpearmanGuard>(FVector(-450.f,-220.f,100.f),FRotator::ZeroRotator);
  GetWorld()->SpawnActor<ASpearmanGuard>(FVector(850.f,200.f,100.f),FRotator::ZeroRotator);
- if(GEngine)GEngine->AddOnScreenDebugMessage(-1,20.f,FColor::Yellow,TEXT("CHAPTER 1 / LEVEL 1: Arrival at the Market | Find the contact marker and press E | WASD move, Shift sprint, R restart"));
+ if(GEngine)GEngine->AddOnScreenDebugMessage(-1,20.f,FColor::Yellow,TEXT("CHAPTER 1 / LEVEL 1: Arrival at the Market | Defeat guards, collect package and extract | WASD move, LMB punch, F kick, R restart"));
 }
