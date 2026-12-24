@@ -39,6 +39,11 @@ jobs:
               sleep 6
             done
             [[ "${ready:-}" == true ]] || { echo "::error::Live game or redirect differs from release"; exit 1; }
+            for clip in chapter1/audio/*.wav; do
+              curl --retry 2 --max-time 15 -fsSL "${base}${clip}" -o "$RUNNER_TEMP/fx.wav"
+              cmp "$clip" "$RUNNER_TEMP/fx.wav"
+              echo "Verified live WAV ${clip}"
+            done
           else
             python3 -m http.server 8123 --bind 127.0.0.1 --directory chapter1 > "$RUNNER_TEMP/http.log" 2>&1 &
             sleep 1

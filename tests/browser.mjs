@@ -215,12 +215,25 @@ async function desktop() {
   await markSound();
   await key('f');
   await until('F finished the guard with a kick', g => g.guards[0].hp===0);
+  await until('Knockout landing finished',g=>g.guards[0].dead>1.38);
   const kick = await heard('Audible kick');
+  assert.ok(kick.effects.length>=3,'knockout needs swing, impact and fall');
+  assert.ok(kick.peak>.35 && kick.peak<1,'kick lands above the swish without clipping');
   assert.ok(kick.effects.some(id => !punch.effects.includes(id)), 'kick needs a distinct sample');
   report('Punch and kick use different clips');
   await reviewMix('combat');
   await key('r');
   await until('R reset the fight', g => g.guards[0].hp===3 && g.hero.hp===100);
+  await held('w','Approach the guard',g=>g.guards[0].mode==='windup');
+  await markSound();
+  await held('l','Guard strikes a raised block',g=>g.hero.block&&g.hero.hp===96);
+  const block=await heard('Blocked hit sounds');
+  assert.ok(block.effects.some(id=>!punch.effects.includes(id)),'block uses a different impact');
+  await markSound();
+  await until('Next guard punch lands unblocked',g=>g.hero.hp<96);
+  const counter=await heard('Unblocked guard hit sounds');
+  assert.ok(counter.effects.some(id=>!block.effects.includes(id)),'unblocked impact differs from block');
+  await key('r');
   await held('l','L blocks', g => g.hero.block);
   await until('Release block', g => !g.hero.block);
   await key('q');
@@ -322,7 +335,7 @@ async function desktop() {
   await markSound();
   await page.keyboard.down('ArrowUp');
   try {
-    await until('Motorcycle moves', g => g.riding.z<13 && g.riding.speed>3);
+    await until('Motorcycle moves', g => g.riding.z<13 && g.riding.speed>10);
     await heard('Motorcycle engine pitch responds to acceleration', 'drive');
   } finally { await page.keyboard.up('ArrowUp'); }
   await held('Space','Motorcycle brake',g => Math.abs(g.riding.speed)<.01);

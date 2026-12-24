@@ -394,6 +394,7 @@ for (const [kind,limit] of [['sedan',7],['bike',9]]) {
     assert.ok(at(3,1,0,true).rev.gain<accelerating.rev.gain);
     assert.ok(at(-3,-1).road.gain>0);
     assert.ok(at(-3,-1).rev.rate>idle.rev.rate);
+    assert.equal(at(-7.5,-1,2).gear,0,'no forward gear shifts in reverse');
   });
 }
 test('One dodge cue, no phantom impact when a guard misses',()=>{

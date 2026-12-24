@@ -8,7 +8,7 @@ export function motorMix(v,throttle,gear=0){
  const bike=v.kind==='bike', speed=Math.abs(v.speed);
  const up=bike?[9,17,23]:[7,13,19];
  if(v.speed<=0)gear=0;
- while(gear<up.length&&speed>up[gear])gear++;
+ while(gear<up.length&&v.speed>up[gear])gear++;
  while(gear>0&&speed<up[gear-1]-1.5)gear--;
  const gas=v.braking?0:Math.abs(throttle);
  const rpm=unit(speed/(bike?[10,18,25,32]:[8,15,22,28])[gear]+.085*gas);
