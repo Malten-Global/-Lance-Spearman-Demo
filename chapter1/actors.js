@@ -349,7 +349,7 @@ export function actor(kind='hero'){
   }
   const hips=part(root,'pelvis',0,.96), chest=part(hips,'chest',0,0), head=part(chest,'head',0,.697,-.027);
   const limbs=[-1,1].map(s=>{
-    const arm=part(chest,'upper',s*.266,.474),fore=part(arm,'fore',0,-.318);
+    const arm=part(chest,'upper',s*.231,.465),fore=part(arm,'fore',0,-.318);
     const thigh=part(hips,'thigh',s*.103,0),shin=part(thigh,'shin',0,-.422);
     fore.scale.x=s;
     const foot=part(shin,'foot',0,-.43);
@@ -524,6 +524,10 @@ export function actor(kind='hero'){
         }else{
           x-=.044*chamber;y-=.079*chamber;z+=.131*chamber;
         }
+      }else if(state==='portrait'){
+        // Rest the left glove on the lapel. Relax the opposite shoulder.
+        if(s<0){x=-.056;y=.308+.009*breath;z=-.215;elbow=.37;behind=.065;}
+        else {x=.266;y=-.198;z=-.149;elbow=.21;}
       }else if(ride){
         x=s*.32;y=1.10-py;z=-.43-pz;
       }else{

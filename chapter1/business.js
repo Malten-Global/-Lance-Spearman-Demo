@@ -48,8 +48,9 @@ function tripTerms(d,origin,destination,cargoId){
 }
 
 export function createBusiness(persist,location,acceptFight){
- let raw;
- try{raw=JSON.parse(persist.getItem(storageKey));}catch{}
+ const conflict='Jobs saved in another tab. Reload here to resume saving.';
+ let raw,baseline=null,warning='',pendingWarning='';
+ try{baseline=persist.getItem(storageKey)??null;raw=JSON.parse(baseline);}catch{}
  if(!raw||typeof raw!=='object')raw={};
  const current=()=>{const name=location();return town(name)?name:'Nairobi';};
  const state={
@@ -68,12 +69,26 @@ export function createBusiness(persist,location,acceptFight){
   if(trip)trip.elapsed=clamp(Number(old.elapsed)||0,0,trip.seconds);
   state.team[d.id]={hired:true,at,trip:trip||null};
  }
- let host=null,panel=null,message='',sinceSave=0,canSave=true;
+ let host=null,panel=null,message='',sinceSave=0;
  const selection=new Map();
+ function showWarning(text){
+  if(warning===text)return;
+  warning=text;
+  if(text===conflict)pendingWarning=text;
+  const status=panel?.querySelector('.biz-receipt');
+  if(status)status.textContent=warning||message;
+ }
  function save(){
   sinceSave=0;
-  try{persist.setItem(storageKey,JSON.stringify(state));canSave=true;}
-  catch{canSave=false;}
+  // A suspended tab can resume with old trips and a stale balance. Protect
+  // the newer ledger and let this session keep playing in memory.
+  if(warning===conflict)return;
+  try{
+   if((persist.getItem(storageKey)??null)!==baseline)return showWarning(conflict);
+   const snapshot=JSON.stringify(state);
+   persist.setItem(storageKey,snapshot);
+   baseline=snapshot;showWarning('');
+  }catch{showWarning('Saving is unavailable in this browser.');}
  }
  function post(label,delta){
   state.cash+=delta;
@@ -151,10 +166,10 @@ export function createBusiness(persist,location,acceptFight){
    message=(complete.length===1?complete[0].destination+' delivered':complete.length+' deliveries')+' · +'+money(profit)+' profit';
    save();
    if(panel?.isConnected&&host?.contains(panel))render(host);
-   return message;
-  }
-  if(moving&&(sinceSave+=dt)>=1)save();
-  return '';
+  }else if(moving&&(sinceSave+=dt)>=1)save();
+  const notice=pendingWarning||(complete.length?message:'');
+  pendingWarning='';
+  return notice;
  }
  function fleet(){
   return drivers.map(d=>{
@@ -214,7 +229,7 @@ export function createBusiness(persist,location,acceptFight){
   const job=active(),shown=job?[job]:[offers('bounty')[0],offers('contract')[0]].filter(Boolean);
   container.innerHTML='<div class="biz">'+
    '<div class="biz-ledger"><div><strong>Jobs board</strong><small>'+escape(current())+' · Game funds</small></div><span class="biz-balance">'+money(state.cash)+'</span></div>'+
-   '<div class="biz-receipt" role="status">'+escape(message)+(canSave?'':' Saving is unavailable in this browser.')+'</div>'+
+   '<div class="biz-receipt" role="status">'+escape(warning||message)+'</div>'+
    '<div class="biz-board">'+shown.map(jobCard).join('')+'</div>'+
    '<div class="biz-hint">All cases and characters are fictional. Finish a job to collect its reward.</div>'+
    '<div class="biz-line biz-heading"><strong>Freight dispatch</strong><small>Drivers work while you play</small></div>'+

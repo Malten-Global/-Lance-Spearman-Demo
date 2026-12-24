@@ -59,7 +59,7 @@ jobs:
       - name: Preview public game frames
         if: always() && github.ref_name == 'browser-nairobi-controls'
         run: |
-          for frame in title play mobile sedan bike atlas home road gate flight; do
+          for frame in title play mobile sedan bike atlas home road gate flight jobs; do
             if test -f "$frame.jpg"; then
               base64 -w 3800 "$frame.jpg" | sed "s|^|PREVIEW-$frame |"
             fi

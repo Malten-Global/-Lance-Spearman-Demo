@@ -31,7 +31,6 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
  const storage={getItem:key=>localStorage.getItem(key),setItem:(key,v)=>localStorage.setItem(key,v)};
  const business=createBusiness(storage,()=>where().name,accept);
  const atlas=setupAtlas({game,controls,sound,business,where,depart,gate,home,focus});
- window.addEventListener('pagehide',()=>business.save());
  $('usePlace').onclick=()=>{if(game.status==='playing')use();};
  // Only the district currently occupied is resident. Keep the CBD and vehicle pools.
  function reset(){
@@ -48,15 +47,19 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
   cbd.visible=true;document.body.dataset.trip='';$('usePlace').hidden=true;
  }
  function add(obj){region.add(obj);disposeList.push(obj);}
- function begin(a){
+ function begin(a,kind){
+  // Keep a held key or captured touch button down through a district change.
+  const throughDrive=!!kind&&game.riding?.kind===kind;
   reset();a.interact=use;
+  if(!throughDrive)controls.reset();
   cbd.visible=a.kind==='town'&&a.place===base;
+  a.throughDrive=throughDrive;
   game.start(0,false,a);
+  delete a.throughDrive;
   if(a.kind==='airport'||a.kind==='lounge'){
    document.body.dataset.trip=a.kind==='lounge'?'room':'special';
    game.cars.length=0;
   }else document.body.dataset.trip=a.kind;
-  controls.reset();
  }
  function equipped(kind,x,z,a,speed=0){
   const v=game.cars.find(c=>c.kind===kind);
@@ -64,7 +67,7 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
   Object.assign(game.hero,{x,z,a});rideUI();
  }
  function home(kind=null){
-  begin({kind:'home',place:house,blocks:courtyard});
+  begin({kind:'home',place:house,blocks:courtyard},kind);
   add(natural(house));add(residence());
   Object.assign(game.hero,{x:0,z:9});
   for(const [i,v] of game.cars.entries())Object.assign(v,{x:i?4:-4,z:10.4,a:PI});
@@ -85,7 +88,7 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
   if(place===house)return home(kind);
   const job=business.active()?.town===place.name?business.active():null;
   const a={kind:'town',place,blocks:place===base?blocks:townLots,job};
-  begin(a);
+  begin(a,kind);
   if(place!==base){
    add(natural(place));const district=new T.Group();makeStreets(district,true);
    district.add(town(place));add(district);
@@ -99,7 +102,7 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
  }
  function depart(to,kind='sedan',speed=0,from=where()){
   if(to===from)return arrive(to,kind);
-  begin({kind:'road',place:from,to,bounds:700,blocks:[],via:route(from.name,to.name)});
+  begin({kind:'road',place:from,to,bounds:700,blocks:[],via:route(from.name,to.name)},kind);
   add(natural(to));add(highway(from,to));
   equipped(kind,-2.25,0,0,max(0,speed));
   Object.assign(game.cars.find(v=>v!==game.riding),{x:7.5,z:28});
@@ -109,7 +112,7 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
   const a=air;begin(a);air=a;
   add(natural(to));ramp=airport(place,carrier,to);jet=aircraft(carrier);
   add(ramp.root);add(jet.root);
-  Object.assign(game.hero,{x:-5.8,z:-7.5,a:PI/2});
+  Object.assign(game.hero,{x:-5.8,z:-7.5,a:PI/2});hud();
  }
  function use(){
   if(!game.area||game.riding)return false;
@@ -272,7 +275,7 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
     break;
   }
   write('chapter',label);write('mname',name);write('task',task);
-  if(hint)write('prompt',hint);
+  if(hint||a.kind==='airport'||a.kind==='lounge')write('prompt',hint);
   $('usePlace').hidden=!press;if(press)write('usePlace',press);
  }
  return {atlas,reset,step,drawSpecial,hud,frame,restart,where,business,focus:()=>jet?.root.position||game.hero};

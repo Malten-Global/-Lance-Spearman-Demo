@@ -80,14 +80,15 @@ function onEvent(e){
  sound.event(e);
  switch(e.type){
   case 'start':
-   if(!game.area)travel.reset();
-   controls.reset();dialog='';pitch=0;was='';noticeUntil=0;
+   if(!game.area){travel.reset();controls.reset();}
+   dialog='';pitch=0;was='';noticeUntil=0;
    document.body.dataset.screen='play';$('hud').hidden=false;$('panel').hidden=true;$('pause').hidden=false;
    $('notice').textContent='';$('pins').replaceChildren();
    $('chapter').textContent=game.practice?'Nairobi CBD    /    Free practice':'Chapter 01    /    Mission 0'+(game.level+1)+' of 07';
    $('mname').textContent=game.practice?'Combat & driving':missions[game.level][0];
    $('task').textContent=game.practice?'Fight the guards, drive the 504 or ride the cruiser.':missions[game.level][1];
-   rideUI();view.focus({preventScroll:true});break;
+   if(!game.area?.throughDrive)rideUI();
+   view.focus({preventScroll:true});break;
   case 'ride':controls.reset();pitch=0;rideUI();toast(game.riding?game.riding.name+'   /   Drive':'On foot');break;
   case 'tip':toast(e.text,2.3);break;
   case 'hit':toast((e.kind==='kick'?'Kick':e.kind==='punchL'?'Left punch':'Right punch')+'  −'+e.damage+' HP'+(e.guard.hp===0?'   /   Knockout':e.combo>1?'   /   '+e.combo+'× combo':''),1);break;
@@ -108,7 +109,7 @@ function rideUI(){
  else scene.add(hero.root);
 }
 function start(practice=false){game.start(saved,practice);}
-function retry(){if(!travel.restart())game.start(game.level,game.practice);}
+function retry(){controls.reset();if(!travel.restart())game.start(game.level,game.practice);}
 function command(action){
  if(travel.atlas.visible)return;
  if(action==='help'){if(dialog==='help')closeDialog();else openDialog('help');return;}
@@ -134,7 +135,7 @@ function openDialog(which){
  dialog=which;
  const settings={
   help:['Field guide','Controls','', 'Back'],
-  paused:['Nairobi, Kenya','Paused','Pick up where you left off or restart this mission.','Resume'],
+  paused:[game.area?game.area.place.name+', Kenya':'Nairobi, Kenya','Paused',game.area?'Resume your trip or restart this stop.':'Pick up where you left off or restart this mission.','Resume'],
   down:['Agent down','Mission failed','Block incoming strikes or dodge as the guard winds up.','Try again'],
   complete:['Mission 0'+(game.level+1)+' complete','Case updated','Next mission — '+(missions[game.level+1]?.[0]||''),'Next mission'],
   victory:['Chapter 01 complete','Kane defeated','The courier network is secure. All seven Nairobi missions are complete.','Play again']
@@ -184,17 +185,17 @@ function intro(){
  const portrait=camera.aspect<.8;
  const a=sin(visualTime*.34)*.035;
  const x=portrait?.39:Math.min(camera.aspect*.675,1.84);
- place(hero,x,14,PI+.41+a);hero.pose('idle',0,visualTime,0);
+ place(hero,x,14,PI+.39+a);hero.pose('portrait',0,visualTime,0);
  camera.fov=portrait?48:38;
  camera.position.set(.05+sin(visualTime*.20)*.14,portrait?.92:1.32,17.16);
  camera.lookAt(portrait?.09:0,portrait?.45:1.14,14);camera.updateProjectionMatrix();
 }
 function follow(){
  const focus=game.riding||game.hero,wide=camera.aspect>.88;
- const a=game.cam,h=game.riding?1.55:1.24;
+ const a=game.cam,h=game.riding?1.55:game.area?.kind==='home'?1.68:1.24;
  const atHome=game.area?.kind==='home';
- const d=game.riding?(wide?6.55:8.2):atHome?(wide?5.8:7.3):wide?3.86:5;
- const tilt=(game.riding?.255:atHome?.125:.216)+pitch;
+ const d=game.riding?(wide?6.55:8.2):atHome?(wide?9.05:10.5):wide?3.86:5;
+ const tilt=(game.riding?.255:atHome?.081:.216)+pitch;
  const cosA=cos(a),sinA=sin(a);
  const offset=game.riding?0:wide?.66:.095;
  const cx=focus.x+cosA*offset,cz=focus.z+sinA*offset;

@@ -70,6 +70,7 @@ async function jobs(){
  await click('.biz-more[data-next="contract"]');
  assert.match(await page.locator('.biz-office').innerText(),/Jabali Tendwa/);
  report('Fictional clients, opponents, driver and rotating contracts listed');
+ await capture('jobs');
  await click(hire);
  await visible(dispatch);
  await choose('.biz-cargo[data-driver="d1"]','tea');
@@ -122,6 +123,13 @@ async function transport(){
  report('Tatu City home visit preserves funds');
  await click('#atlasClose');
  await until('Closing dashboard resumes the visit',g=>g.status==='playing'&&g.area?.kind==='home');
+ await key('v');
+ await until('Enter the 504 outside the house',g=>g.riding?.kind==='sedan');
+ await page.keyboard.down('w');
+ try{
+  await until('W stays down from the driveway onto the highway',g=>
+   g.area?.kind==='road'&&g.area.to.name==='Nairobi'&&g.riding?.speed>16,45000);
+ }finally{await page.keyboard.up('w');}
  await key('t');
  await departByRoad('sedan','Eldoret');
  await click('#journey');

@@ -96,3 +96,36 @@ test('Unavailable local storage leaves a functional in-memory game',()=>{
  assert.ok(app.tick(60));
  assert.equal(app.fleet()[0].at,'Thika');
 });
+test('Closing a stale tab cannot revert hires, dispatch or bounty payouts',()=>{
+ const {app:old,reload}=fixture(),current=reload();
+ assert.ok(current.hire('d1'));assert.ok(current.dispatch('d1','Kisumu'));
+ assert.ok(current.accept('b1'));assert.equal(current.finishFight(),10500);
+ old.save();
+ assert.match(old.tick(.02),/another tab/i);
+ assert.equal(old.tick(.02),'');
+ assert.ok(old.hire('d2')); // stale session can continue in memory
+ const restored=reload();
+ assert.equal(restored.balance(),current.balance());
+ assert.deepEqual(restored.fleet(),current.fleet());
+ assert.deepEqual(restored.history(),current.history());
+});
+test('Stale freight autosaves and completion cannot overwrite another tab',()=>{
+ const {app:old,reload}=fixture();
+ assert.ok(old.hire('d1'));assert.ok(old.dispatch('d1','Mombasa'));
+ const current=reload();
+ current.tick(7);
+ assert.match(old.tick(1),/another tab/i);
+ assert.equal(reload().fleet()[0].trip.elapsed,7);
+ assert.ok(current.accept('c1'));
+ old.tick(60);
+ assert.equal(reload().active().id,'c1');
+ assert.equal(reload().balance(),current.balance());
+ assert.equal(reload().fleet()[0].trip.elapsed,7);
+ current.tick(60);
+ assert.equal(reload().fleet()[0].at,'Mombasa');
+ assert.equal(reload().balance(),current.balance());
+ const panel={querySelector:()=>null};
+ const container={querySelector:()=>panel};
+ old.render(container);
+ assert.match(container.innerHTML,/Reload here to resume saving/);
+});
