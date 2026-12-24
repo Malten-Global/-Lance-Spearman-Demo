@@ -204,7 +204,7 @@ export function chaseEffects(root,own){
     const a=seed+i*2.39996;
     const d=e*size*(.74+.64*fract(i*.413));
     const dx=x+d*cos(a),dz=z+d*sin(a),dy=y+size*(u*2.4+(.6+.57*sin(i))*e);
-    fire.add(dx,dy,dz,size*(.38+1.59*e),a+u,1,.15+.66*(1-u)**2,.034,(1-u)**2*1.84);
+    fire.add(dx,dy,dz,size*(.38+1.59*e),a+u,1,.093+.5*(1-u)**2,.021,(1-u)**2*1.48);
     if(u>.12)smoke.add(dx,dy+.26,dz,size*(.66+e),a+u,.16,.125,.104,.39*(1-u));
    }
   }

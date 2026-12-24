@@ -73,7 +73,7 @@ function setup(){
   assert.ok(count>10,'generated a populated scene');
   travel.hud();
  }
- return {click,select,game,travel,events,tick,until,sceneCheck,camera};
+ return {click,select,game,travel,events,tick,until,sceneCheck,camera,scene};
 }
 
 test('Holding gas from practice leaves the Nairobi CBD and reaches Nakuru without the atlas',()=>{
@@ -345,7 +345,7 @@ function stopConvoy(g,t,until,tick,sceneCheck,manualReload){
 }
 for(const [city,kind,right] of [['Nairobi','sedan',false],['Baltimore','bike',true],['Tokyo','landcruiser',false]]){
  test('Pursuit, incoming fire, controlled stop, riders, five vehicle wrecks, melee and single payout in '+city,()=>{
-  const {game:g,travel:t,until,tick,select,click,sceneCheck,events}=setup(),b=t.business;
+  const {game:g,travel:t,until,tick,select,click,sceneCheck,events,scene}=setup(),b=t.business;
   const dest=courses.find(p=>p.name===city),before=b.balance();
   click('worldQuick');ui('worldSearch').value=city;ui('worldSearch').oninput();
   assert.equal(ui('worldCity').value,dest.key);
@@ -383,6 +383,19 @@ for(const [city,kind,right] of [['Nairobi','sedan',false],['Baltimore','bike',tr
   assert.equal(events.filter(e=>e.type==='falling').length,1);
   const blasts=events.filter(e=>e.type==='blast');
   assert.equal(blasts.length,5);
+  t.drawSpecial(.016);
+  for(const id of ['Pursuit sedan','Pursuit bike','Pursuit helicopter']){
+   const wreck=scene.getObjectByName(id);
+   assert.ok(wreck);
+   let checked=0;
+   wreck.traverseVisible(o=>{
+    if(!o.isMesh||!o.material.isMeshStandardMaterial)return;
+    const c=o.material.color;
+    assert.ok(Math.max(c.r,c.g,c.b)<.17,id+' wreck has an overbright material');
+    checked++;
+   });
+   assert.ok(checked>0,id+' should have a visible wreck');
+  }
   assert.equal(new Set(blasts.map(e=>e.vehicle)).size,5,'One blast per destroyed target');
   assert.ok(!g.hero.armed);g.action('shoot');assert.equal(g.hero.ammo,remaining);
   t.drawSpecial(.016);sceneCheck();

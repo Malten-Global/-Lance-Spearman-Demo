@@ -614,7 +614,10 @@ export function vehicle(kind='sedan',color) {
   else if(bus)matatu(body,brakes,mount,color??0x0c867e);
   else if(suv)driver=landCruiser(body,brakes,mount,color??0x395f50);
   else driver=sedan(body,brakes,mount,color??0xe9a33c,color!==undefined);
-  const lights=brakes.mesh(new THREE.MeshBasicMaterial({vertexColors:true}));
+  // Wrecks replace the whole mesh material. Brightening the brake lights
+  // must never recolour the shared charred body finish.
+  const brakeMaterial=new THREE.MeshBasicMaterial({vertexColors:true});
+  const lights=brakes.mesh(brakeMaterial);
   mount.add(body.mesh(),lights);
   const turns=[],r=moto?.345:bus?.386:suv?.415:.34;
   for(const side of (moto?[0]:sides)){
@@ -631,7 +634,7 @@ export function vehicle(kind='sedan',color) {
       if(front)pivot.rotation.y=-steer*(moto?.32:.428);
       tire.rotation.x=(tire.rotation.x-speed*dt/r)%(2*Math.PI);
     }
-    lights.material.color.setScalar(braking?2.97:.66);
+    brakeMaterial.color.setScalar(braking?2.97:.66);
     if(moto){
       lean+=(-steer*Math.min(Math.abs(speed)*.022,.37)-lean)*(1-Math.exp(-8*dt));
       mount.rotation.z=lean;
