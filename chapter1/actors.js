@@ -750,7 +750,7 @@ export function actor(kind='hero',witness=false){
       solve(chestQ,hips.position,arm,fore,hand,pole,true);
     }
   }
-  function sidearm(active,aim=false,flash=false,reload=false){
+  function sidearm(active,aim=false,flash=false,reload=false,elevation=0){
     if(!active||!canEquip){
       if(weapon?.visible){
         weapon.visible=false;
@@ -765,9 +765,10 @@ export function actor(kind='hero',witness=false){
     const raised=(aim||flash)&&!reload;
     const kick=burst.visible?1:0;
     const bob=.006*sin(lastTime*3.4);
-    weapon.rotation.set(reload?.65:raised?.095*kick:-.54,reload?.32:0,reload?-.42:0,'YXZ');
-    weapon.position.set(.012,reload?.284:raised?.521+.032*kick+bob:.290+bob,
-      reload?-.334:raised?-.593+.041*kick:-.48).add(hips.position);
+    const lift=raised?Math.max(-.42,Math.min(.66,elevation)):0;
+    weapon.rotation.set(reload?.65:raised?.095*kick+lift:-.54,reload?.32:0,reload?-.42:0,'YXZ');
+    weapon.position.set(.012,reload?.284:raised?.521+.032*kick+bob+.52*sin(lift):.290+bob,
+      reload?-.334:raised?-.593*cos(lift)+.041*kick:-.48).add(hips.position);
     chestQ.multiplyQuaternions(hips.quaternion,chest.quaternion);
     for(const {s,arm,fore} of limbs){
       fore.geometry=m.sleeve;

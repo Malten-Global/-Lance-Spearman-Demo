@@ -1,14 +1,15 @@
-import {makeFighter,clamp,angle,dist,turn} from './simulation.js?v=053';
-import {advance} from './transmission.js?v=053';
-import {createPursuers} from './pursuers.js?v=053';
-import {chaseRoad} from './chase-roads.js?v=053';
+import {makeFighter,clamp,angle,dist,turn} from './simulation.js?v=054';
+import {convoyFire} from './convoy-fire.js?v=054';
+import {advance} from './transmission.js?v=054';
+import {createPursuers} from './pursuers.js?v=054';
+import {chaseRoad} from './chase-roads.js?v=054';
 const {sin,cos,PI,abs,min,max,sign,hypot,ceil}=Math;
 const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
 const mix=(a,b,t)=>a+(b-a)*t;
 const cash=n=>'KSh '+n.toLocaleString('en-US');
 const $=id=>document.getElementById(id);
 function write(id,value){if($(id).textContent!==value)$(id).textContent=value;}
-const motions=['drive','shoot','fight','secure','complete'];
+const motions=['drive','shoot','vehicles','fight','secure','complete'];
 const vehicle=(x,z)=>({x,z,a:0,speed:0,steer:0,braking:false});
 
 // All driving and combat decisions use the simulation clock. Camera and mesh
@@ -25,8 +26,9 @@ export function createChase({game,add,begin,region,controls,rideUI,sound,toast,o
  const state={bikes:[vehicle(-4.8,3.2),vehicle(3.9,4.4)],car:vehicle(-1.8,8),backup:vehicle(2.6,11),
   heli:{x:3,y:5.9,z:14,a:0,visible:true},target:p};
  a.convoy=state;
+ const fire=convoyFire(game,a,state,toast);
  const all=[...state.bikes,state.car,state.backup];
- let side=-1,stopZ=0,parkStart,arrivals,brakeTime,parkTime,flightTime=0,change=-1;
+ let side=-1,stopZ=0,parkStart,arrivals,brakeTime,parkTime,change=-1;
  const lunges=[{at:88,side:1},{at:172,side:-1},{at:258,side:1}];
  // When a bike tries to sideswipe Lance it commits to his current lane.
  // A change of lane dodges the impact. Each pass can only do damage once.
@@ -86,7 +88,7 @@ export function createChase({game,add,begin,region,controls,rideUI,sound,toast,o
   if(abs(v.x)>edge){v.x=sign(v.x)*edge;if(v.a*v.x>0)v.a=0;}
   p.x=v.x;p.z=v.z;game.cam=0;
   a.metres=max(0,-v.z);
-  pressure();pursue(dt);
+  pressure();pursue(dt);fire.drive();
  }
  function pullOver(){
   if(a.parking)return;
@@ -161,10 +163,11 @@ export function createChase({game,add,begin,region,controls,rideUI,sound,toast,o
     phase('complete');toast('Police handover  /  +'+cash(place.reward),3);
    }
   }else if(a.phase==='complete')openBoard();
-  else toast(a.phase==='shoot'?'Stop both armed riders.':'Defeat both drivers.');
+  else toast(a.phase==='shoot'?'Stop both armed riders.':a.phase==='vehicles'?'Destroy the marked vehicles.':'Defeat both drivers.');
  }
  function step(dt,c){
-  a.elapsed+=dt;
+  if(game.status!=='playing')return;
+  a.elapsed+=dt;fire.tick(dt);
   if(a.phase==='drive'){if(a.parking)park(dt);else drive(dt,c);return;}
   if(a.phase==='complete'||a.phase==='secure')game.time+=dt;
   else game.step(dt,c);
@@ -175,18 +178,19 @@ export function createChase({game,add,begin,region,controls,rideUI,sound,toast,o
    if(game.guards.every(g=>!g.hp)){
     if(change<0)change=a.elapsed;
     if(a.elapsed-change>.74){
-     if(a.phase==='shoot')rush();
+     if(a.phase==='shoot'){phase('vehicles');fire.engage();}
      else{phase('secure');p.mode='idle';p.t=p.speed=p.y=p.vy=0;p.block=false;controls.reset();}
     }
    }
   }
   const h=state.heli;
-  if(a.phase!=='shoot')flightTime+=dt;
-  h.x=side*(3.4+sin(game.time*.6)*2)+flightTime**2*.64;
-  h.z=stopZ-22-1.8*cos(game.time*.75)-flightTime**2*1.58;
-  h.y=6.4+.52*sin(game.time*.8)+flightTime*2.8;
-  h.a=PI+.21*sin(game.time)-smooth(flightTime/2.4)*PI;
-  h.visible=flightTime<6&&a.phase!=='complete';
+  if(!h.destroyed){
+   h.x=side*(3.4+sin(game.time*.6)*2);
+   h.z=stopZ-22-1.8*cos(game.time*.75);
+   h.y=6.4+.52*sin(game.time*.8);
+   h.a=PI+.21*sin(game.time);
+  }
+  if(a.phase==='vehicles'&&fire.battle(dt))rush();
  }
  function draw(dt){
   convoy.update(state,game.status==='playing'?dt:0);
@@ -207,12 +211,17 @@ export function createChase({game,add,begin,region,controls,rideUI,sound,toast,o
   if(a.phase==='drive'){
    title=a.parking?'Pulling over':ready?'Pull over now':'Convoy pursuit';
    task=a.parking?'Braking on the shoulder':ready?'Stop and get out to face the riders.':
-    a.warning||'Reach the turnout · '+ceil(300-a.metres)+' m';
+    a.fireWarning||a.warning||'Reach the turnout · '+ceil(300-a.metres)+' m';
    if(ready&&!a.parking)press=touch?'Pull over & exit':'E  ·  Pull over & exit';
    if(!a.parking&&!ready)tip=manual&&!v.gear?'Select first gear':touch?'Gas to drive · Steer with stick':'W  Gas    A / D  Steer    C  Camera';
   }else if(a.phase==='shoot'){
    title='Armed riders  ·  '+(2-active)+' / 2';task='Stop both riders. Dodge when they aim.';
    tip=game.sidearmTarget()?(touch?'Tap Shoot':'U  Shoot     Q  Dodge'):'Face the riders within 18 m';
+  }else if(a.phase==='vehicles'){
+   const cleared=a.targets.filter(o=>o.destroyed).length;
+   title='Destroy the convoy  ·  '+cleared+' / 5';
+   task=a.fireWarning||(a.locked?'Target locked  ·  '+a.locked.name:'Convoy down');
+   if(a.locked)tip=p.reload?'Reloading…':touch?'Shoot  ·  Next target  ·  Dodge':'U  Shoot     Y  Next target     Q  Dodge';
   }else if(a.phase==='fight'){
    title='Fight the drivers  ·  '+(2-active)+' / 2';task='Sidearm holstered · Finish the fight.';
    tip=touch?'Punch · Kick · Block · Dodge':'J  Punch   F  Kick   L  Block   Q  Dodge';
@@ -224,9 +233,10 @@ export function createChase({game,add,begin,region,controls,rideUI,sound,toast,o
   write('mname',title);write('task',task);write('prompt',tip);
   $('usePlace').hidden=!press;if(press)write('usePlace',press);
   const bar=$('chaseBar');
-  if(bar.style)bar.style.width=(a.phase==='drive'?min(1,a.metres/300)*40:
-   index===1?40+10*(2-active):index===2?60+15*(2-active):index===3?90:100)+'%';
-  write('chaseLeg',['01  Pursuit','02  Riders','03  Drivers','04  Handover','04  Paid'][index]);
+  if(bar.style)bar.style.width=(a.phase==='drive'?min(1,a.metres/300)*30:
+   index===1?30+6*(2-active):index===2?42+6*a.targets.filter(o=>o.destroyed).length:
+   index===3?72+10*(2-active):index===4?92:100)+'%';
+  write('chaseLeg',['01  Pursuit','02  Riders','03  Vehicles','04  Drivers','05  Handover','05  Paid'][index]);
  }
  a.ticket=business.openChase(place.key,kind);a.interact=interact;
  phase('drive');pursue(0);hud();

@@ -28,7 +28,7 @@ body[data-trip=chase] #chaseTrack{position:absolute;display:flex;align-items:cen
 #chaseTrack div{width:114px;height:5px;background:#ffffff36;border-radius:3px;overflow:hidden}
 #chaseBar{width:0;height:100%;display:block;background:#ffc34e}
 body[data-chase=drive] #lookBack{display:block;position:absolute;top:112px;right:20px;background:#0c1b2ae3;border:1px solid #ffc34e72;color:#ffe2a5;font:17px Barlow;border-radius:5px;padding:6px 14px;pointer-events:auto}
-body[data-trip=chase] :is(#mapbox,#carKey,#lcKey,[data-action=bike]),body[data-chase=shoot] #onfoot :is([data-action=kick],[data-action=punch],[data-hold=block]),body:is([data-chase=secure],[data-chase=complete]) :is(#onfoot,#stick){display:none}
+body[data-trip=chase] :is(#mapbox,#carKey,#lcKey,[data-action=bike]),body:is([data-chase=shoot],[data-chase=vehicles]) #onfoot :is([data-action=kick],[data-action=punch],[data-hold=block]),body:is([data-chase=secure],[data-chase=complete]) :is(#onfoot,#stick){display:none}
 body[data-trip=chase] #stats{width:145px}
 body[data-trip=chase] #inCar [data-action=drive]{display:none}
 body[data-trip=chase] #usePlace{bottom:calc(var(--bt) + 100px)}
@@ -67,4 +67,23 @@ body[data-trip=chase] #notice{top:28%}
  body[data-trip=chase] #notice{top:42%}
  body[data-trip=chase] #chaseTrack{top:92px}
  body[data-chase=drive] #lookBack{right:129px;top:53px}
+}
+body[data-chase=vehicles] #onfoot :is([data-action=jump],[data-hold=sprint],[data-action=interact]){display:none}
+body[data-chase=vehicles] #notice{top:12%;font-size:16px}
+#cycle{color:#83efdc;border-color:#76d9c3;background:#0a2936ee}
+body[data-trip=chase] #mission.underFire{border-color:#ff6141;background:linear-gradient(100deg,#531e18f5,#290e12db)}
+body[data-trip=chase] #mission.underFire #task{color:#ffdbb2;font-weight:bold}
+.pin.lock{color:#fff;font:17px Barlow;letter-spacing:.05em;text-transform:uppercase}
+.pin.lock span{background:#071f28ee;border:1px solid #8befda99;padding:3px 9px}
+.pin.lock i{height:6px;transform:none;width:100%;border:1px solid #09222d;background:linear-gradient(90deg,#75f2d4 var(--p),#133541 var(--p))}
+.pin.lock::after{display:block;content:'';width:10px;height:10px;background:#75f2d4;clip-path:polygon(0% 0%,100% 0%,50% 85%);margin:2px auto 0}
+@media(pointer:coarse),(max-width:760px){
+ .pin.lock{font-size:14px}
+ body[data-chase=vehicles] #onfoot{grid-template-columns:repeat(2,1fr)}
+ body[data-chase=vehicles] #notice{top:25%;max-width:65%}
+ body[data-chase=vehicles] #prompt{bottom:calc(var(--bt) + 120px)}
+}
+@media(max-height:540px) and (orientation:landscape){
+ body[data-chase=vehicles] #notice{top:auto;bottom:calc(var(--bt) + 46px)}
+ body[data-chase=vehicles] #prompt{bottom:var(--bt)}
 }

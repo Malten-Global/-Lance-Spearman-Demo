@@ -33,7 +33,7 @@ const points=(a,n)=>({x:a.x+sin(a.a)*n,z:a.z-cos(a.a)*n});
 const collision=(p,r,box)=>hypot(max(0,abs(p.x-box.x)-box.w/2),max(0,abs(p.z-box.z)-box.d/2))<r;
 const patrol=area=>area?.kind==='town'&&!!area.us;
 const chase=area=>area?.kind==='chase';
-const firearmPhase=area=>patrol(area)||(chase(area)&&area.phase==='shoot');
+const firearmPhase=area=>patrol(area)||(chase(area)&&(area.phase==='shoot'||area.phase==='vehicles'));
 const meleePhase=area=>!chase(area)||area.phase==='fight';
 const capacity=8,range=18,recoil=.24;
 // Civilians are separate from the combat roster. They also obstruct a shot.
@@ -160,6 +160,7 @@ export function newGame(blocks=[],events=()=>{}){
  function sidearmTarget(){
   const p=s.hero;
   if(!firearmPhase(s.area)||!p.armed||s.riding||s.status!=='playing'||!p.hp)return null;
+  if(s.area.phase==='vehicles')return s.area.locked||null;
   let chosen=null,nearest=range;
   for(const g of s.guards){
    if(g.hp<=0||g.mode==='down'||!(g.armed||(patrol(s.area)&&g.disarmed)))continue;
@@ -179,9 +180,15 @@ export function newGame(blocks=[],events=()=>{}){
   if(p.block)return tip('Release block to use the sidearm.');
   if(!p.ammo)return reload(p);
   const g=sidearmTarget();
+  if(!g&&s.area.phase==='vehicles')return;
   if(!g)return tip('Face an active suspect within 18 m. Keep civilians clear.');
   p.a=angle(p,g);p.ammo--;p.cd=.38;p.shot=recoil;p.next=null;p.combo=0;
   pose(p,'shoot',recoil);
+  if(s.area.phase==='vehicles'){
+   s.area.hitVehicle(g);
+   if(!p.ammo&&s.area.locked)reload(p);
+   return;
+  }
   const damage=chase(s.area)?g.hp:min(2,g.hp);
   g.hp-=damage;g.armed=false;g.disarmed=true;g.engaged=g.aggro=true;
   g.flash=.18;g.cd=.8;g.speed=0;g.knock=p.a;g.force=g.hp?0:1.3;g.shot=0;
@@ -218,6 +225,7 @@ export function newGame(blocks=[],events=()=>{}){
    return drive(key==='drive'?undefined:key);
   }
   if(key==='interact')return interact();
+  if(key==='cycle'&&chase(s.area)&&s.area.phase==='vehicles'&&p.armed&&!s.riding&&p.hp>0)return s.area.cycle();
   if(s.riding||p.hp<=0||p.y>0||p.vy>0||p.mode==='hurt'||p.mode==='dodge')return;
   if(firearmPhase(s.area)&&p.armed){
    if(key==='shoot')return shoot(p);

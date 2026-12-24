@@ -1,13 +1,13 @@
 import * as THREE from './three.module.js';
-import {actor} from './actors.js?v=052';
+import {actor} from './actors.js?v=054';
 import {vehicle} from './vehicles.js?v=052';
 import {makeCity} from './city.js?v=050';
-import {newGame,missions,vehicles,clamp,dist,angle,turn} from './simulation.js?v=053';
-import {createSound} from './sound.js?v=053';
-import {daylight} from './daylight.js?v=053';
-import {travelSystem} from './journey.js?v=053';
+import {newGame,missions,vehicles,clamp,dist,angle,turn} from './simulation.js?v=054';
+import {createSound} from './sound.js?v=054';
+import {daylight} from './daylight.js?v=054';
+import {travelSystem} from './journey.js?v=054';
 import {makeStreets,curbHeight} from './streets.js?v=050';
-import {bind} from './controls.js?v=053';
+import {bind} from './controls.js?v=054';
 
 const $=id=>document.getElementById(id);
 const {sin,cos,abs,PI,min,max}=Math;
@@ -153,7 +153,7 @@ function openDialog(which){
  const settings={
   help:['Field guide','Controls','', 'Back'],
   paused:[game.area?game.area.place.name+(game.area.place.country?', '+game.area.place.country:game.area.place.state?', USA':', Kenya'):'Nairobi, Kenya','Paused',game.area?'Resume your trip or restart this stop.':'Pick up where you left off or restart this mission.','Resume'],
-  down:['Agent down','Mission failed','Block incoming strikes or dodge as the guard winds up.','Try again'],
+  down:['Agent down','Mission failed',game.area?.kind==='chase'?'Change lanes to avoid gunfire. Dodge on foot, then strike as the drivers move in.':'Block incoming strikes or dodge as the guard winds up.','Try again'],
   complete:['Mission 0'+(game.level+1)+' complete','Case updated','Next mission — '+(missions[game.level+1]?.[0]||''),'Next mission'],
   victory:['Chapter 01 complete','Kane defeated','The courier network is secure. All seven Nairobi missions are complete.','Play again']
  }[which];
@@ -226,6 +226,16 @@ function follow(){
   }
   camera.fov=front?(wide?53:68):(wide?64:72);camera.updateProjectionMatrix();return;
  }
+ if(game.area?.phase==='vehicles'){
+  // Keep the locked vehicle and Lance in view, including above street level.
+  const lock=game.area.locked,shake=game.impact*.31;
+  const off=wide?1.18:.62,range=wide?2.97:3.78;
+  const x=focus.x+cos(a)*off,z=focus.z+sin(a)*off;
+  camera.position.set(x-sin(a)*range+shake*sin(game.time*114),2.04+shake,z+cos(a)*range);
+  const lift=lock?((lock.y||lock.aimHeight)-2.04)/max(4,dist(focus,lock)+range):-.06;
+  camera.lookAt(x+sin(a)*10-cos(a)*off*.72,1.34+clamp(lift,-.48,.74)*8,z-cos(a)*10-sin(a)*off*.72);
+  camera.fov=wide?59:72;camera.updateProjectionMatrix();return;
+ }
  const armed=(game.area?.us||game.area?.phase==='shoot')&&!game.riding;
  const d=game.riding?.manual?(wide?7.8:9.4):game.riding?(wide?6.55:8.2):atHome?(wide?9.05:10.5):armed?(wide?2.46:3.58):wide?3.86:5;
  const tilt=(game.riding?.255:atHome?.081:.216)+pitch;
@@ -253,7 +263,11 @@ function figure(item,o){
  const aim=onPatrol&&o===game.hero&&o.mode==='idle'&&!o.reload&&game.sidearmTarget();
  place(item,o.x,o.z,aim?angle(o,aim):o.a,o.y+curb);
  item.pose(o.mode,clamp(o.t/o.duration,0,1),game.time,o.speed,range);
- if(onPatrol)item.sidearm(!!o.armed&&!!o.hp,!!aim||o.mode==='aim'||o.mode==='shoot',o.shot>.14,!!o.reload);
+ if(onPatrol){
+  const lift=o===game.hero&&game.area.phase==='vehicles'?
+   (aim?Math.atan2((aim.y||aim.aimHeight)-1.42,dist(o,aim)):o.aimPitch||0):0;
+  item.sidearm(!!o.armed&&!!o.hp,!!aim||o.mode==='aim'||o.mode==='shoot',o.shot>.14,!!o.reload,lift);
+ }
 }
 function world(dt){
  for(const g of [...guards,boss,contact,...footprints])visible(g,false);
@@ -330,7 +344,18 @@ const touch=matchMedia('(pointer:coarse)').matches||innerWidth<760;
 const gateButtons=document.querySelectorAll('#shiftGate [data-gear]');
 function updateHUD(){
  const p=game.hero,v=game.riding;
- const sidearm=!!(game.area?.us||game.area?.phase==='shoot')&&p.armed&&!v;
+ const vehicleBattle=game.area?.phase==='vehicles';
+ const sidearm=!!(game.area?.us||game.area?.phase==='shoot'||vehicleBattle)&&p.armed&&!v;
+ $('cycle').hidden=!vehicleBattle||!game.area.locked;
+ if(game.area?.kind==='chase'){
+  for(const o of game.area.targets){
+   if(vehicleBattle&&o===game.area.locked){
+    const altitude=o.y?o.y+1.56:o.max===1?1.57:1.98;
+    pin(o,altitude,o.name+'  ·  '+o.hp+' / '+o.max,'lock',100*o.hp/o.max,true);
+   }else unpin(o);
+  }
+  $('mission').classList.toggle('underFire',!!game.area.fireWarning);
+ }else $('mission').classList.remove('underFire');
  $('ammo').hidden=$('shoot').hidden=$('reload').hidden=!sidearm;
  if(sidearm){
   const line=p.reload?'Reloading…':'Licensed  ·  '+p.ammo+' / 8';

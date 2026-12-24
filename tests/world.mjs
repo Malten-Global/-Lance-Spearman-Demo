@@ -7,10 +7,10 @@ function observePursuitAudio(){
  const payloads=new WeakMap(),clips=new WeakMap(),volumes=new WeakMap(),active=new Map();
  const read=Response.prototype.arrayBuffer,decode=BaseAudioContext.prototype.decodeAudioData;
  const connect=AudioNode.prototype.connect,start=AudioBufferSourceNode.prototype.start;
- let output,overlap=false;
+ let output,overlap=false,blasts=0;
  function meter(node){
   const analyser=node.context.createAnalyser();
-  analyser.fftSize=8192;
+  analyser.fftSize=16384;
   const data=new Float32Array(analyser.fftSize);
   connect.call(node,analyser);
   return ()=>{
@@ -21,7 +21,7 @@ function observePursuitAudio(){
  }
  Response.prototype.arrayBuffer=function(...args){
   const result=read.apply(this,args);
-  const name=this.url.match(/\/(rotor|sedan|power)\.wav(?:\?|$)/)?.[1];
+  const name=this.url.match(/\/(rotor|sedan|power|blast)\.wav(?:\?|$)/)?.[1];
   if(name)result.then(data=>payloads.set(data,name),()=>{});
   return result;
  };
@@ -40,18 +40,22 @@ function observePursuitAudio(){
   const result=start.apply(this,args),name=clips.get(this.buffer),gain=volumes.get(this);
   if(name&&gain){
    active.set(this,{name,audible:meter(gain)});
-   this.addEventListener('ended',()=>active.delete(this),{once:true});
+   this.addEventListener('ended',()=>{window.chaseAudio();active.delete(this);},{once:true});
   }
   return result;
  };
- // Sample the three paths together, including between slowly drawn frames.
+ // Keep evidence of each distinct audible explosion, even on slower renderers.
  window.chaseAudio=()=>{
-  const now=[...active.values()].filter(x=>x.audible()).map(x=>x.name);
+  const signals=[...active.values()].filter(x=>x.audible());
+  const now=signals.map(x=>x.name);
   const mixed=!!output?.();
   if(mixed&&now.includes('rotor')&&now.some(n=>n==='sedan'||n==='power'))overlap=true;
-  return {now,mixed,overlap};
+  if(mixed)for(const signal of signals){
+   if(signal.name==='blast'&&!signal.heard){signal.heard=true;blasts++;}
+  }
+  return {now,mixed,overlap,blasts};
  };
- setInterval(window.chaseAudio,75);
+ setInterval(window.chaseAudio,45);
 }
 
 const browser=await chromium.launch({
@@ -74,6 +78,64 @@ async function picture(name){
  const image=await page.screenshot({path:name+'.jpg',type:'jpeg',quality:84,timeout:60000});
  assert.ok(image.length>3500,'Unexpectedly empty frame');
  pass(name+'.jpg '+image.length+' bytes');
+}
+async function wreckConvoy(){
+ await until('Vehicle phase locks onto the helicopter first',g=>
+  g.area.phase==='vehicles'&&g.hero.armed&&g.area.targets.length===5&&
+  g.area.locked===g.area.convoy.heli&&!g.hero.cd);
+ await picture('airlock');
+ const initial=await game.evaluate(g=>({
+  hp:g.area.targets.map(v=>v.hp),ammo:g.hero.ammo,volleys:g.area.volleyCount
+ }));
+ assert.deepEqual(initial.hp,[3,2,2,1,1]);
+ assert.equal(initial.ammo,6);
+ for(const slot of [1,2,3,4,0]){
+  stage='Cycle target '+slot;
+  await page.keyboard.press('y');
+  const moved=await page.waitForFunction(({g,slot})=>g.area.locked===g.area.targets[slot],
+   {g:game,slot},{timeout:30000,polling:'raf'});
+  await moved.dispose();
+ }
+ assert.equal(await game.evaluate(g=>g.hero.ammo),initial.ammo);
+ pass('Y cycles through both cars and both bikes and back to the helicopter');
+ let rounds=initial.ammo;
+ for(const [slot,max] of initial.hp.entries()){
+  for(let hp=max;hp>0;hp--){
+   stage='Vehicle '+slot+' with '+hp+' hit points';
+   const ready=await page.waitForFunction(({g,slot})=>g.area.phase==='vehicles'&&g.hero.armed&&
+    g.area.locked===g.area.targets[slot]&&!g.hero.cd&&!g.hero.reload&&g.hero.mode!=='hurt',
+    {g:game,slot},{timeout:60000,polling:'raf'});
+   await ready.dispose();
+   await page.keyboard.press('u');
+   rounds--;
+   const impact=await page.waitForFunction(({g,slot,hp})=>{
+    const v=g.area.targets[slot];
+    return v.hp===hp-1&&!!v.destroyed===(hp===1);
+   },{g:game,slot,hp},{timeout:30000,polling:'raf'});
+   await impact.dispose();
+   if(hp===1){
+    if(slot===0){
+     await until('Destroyed helicopter enters its fall',g=>g.area.targets[0].wreckAge>=.25,30000);
+     await picture('falling');
+    }else if(slot===1)await picture('blast');
+    else if(slot===4)await picture('wrecks');
+   }
+   assert.equal(await game.evaluate(g=>g.hero.ammo),rounds,'One round per successful U press');
+  }
+  const name=await game.evaluate((g,index)=>g.area.targets[index].name,slot);
+  pass(name+' destroyed in '+max+' hits');
+  if(slot===0){
+   await until('Reload available after helicopter falls',g=>!g.hero.cd&&g.hero.mode!=='hurt');
+   await page.keyboard.press('i');
+   await until('I reloads during vehicle engagement',g=>!g.hero.reload&&g.hero.ammo===8);
+   rounds=8;
+  }
+ }
+ const end=await game.evaluate(g=>({destroyed:g.area.targets.filter(v=>v.destroyed).length,volleys:g.area.volleyCount}));
+ assert.equal(end.destroyed,5);
+ assert.ok(end.volleys>initial.volleys,'Enemy vehicles should return fire');
+ pass('Vehicle fire continues on the shoulder and targeting advances past wrecks');
+ await until('Explosion sound reaches the browser output',()=>window.chaseAudio().blasts>0,30000);
 }
 try{
  page=await browser.newPage({viewport:{width:960,height:600},deviceScaleFactor:1});
@@ -104,6 +166,12 @@ try{
   await picture('convoy');
   await until('Reach the pull-over area without dismounting',g=>g.riding?.z<=-304&&g.area.phase==='drive',360000);
  }finally{await page.keyboard.up('w');}
+ const driving=await game.evaluate(g=>({volleys:g.area.volleyCount,health:g.hero.hp,impacts:g.area.impacts,
+  shots:g.area.targets.map(v=>v.shots)}));
+ assert.deepEqual(driving.shots,[2,1,1,0,0],'Helicopter and both cars must fire on the move');
+ assert.ok(driving.volleys>0&&driving.health>0&&driving.health<100-6*driving.impacts,
+  'Incoming fire must cause damage beyond the sideswipes');
+ pass('Enemy fire during the chase reduces health to '+driving.health);
  stage='Check the helicopter sound';
  const audio=await page.evaluate(()=>window.chaseAudio());
  assert.ok(audio.overlap,'Expected simultaneous rotor, sedan engine and master output');
@@ -125,6 +193,7 @@ try{
     !g.guards.some(v=>v.hp&&v.armed)&&g.guards.filter(v=>!v.hp).length>=2);
   }
  }
+ await wreckConvoy();
  await until('Lance holsters his sidearm as two more bandits approach',g=>
   g.area.phase==='fight'&&!g.hero.armed&&g.guards.filter(v=>v.hp>0).length===2);
  await until('Bandits close the distance on foot',g=>!!g.target(4.25),180000);
@@ -164,6 +233,8 @@ try{
   if(game)console.error(await game.evaluate(g=>({
    status:g.status,phase:g.area?.phase,time:g.time,area:g.area?.kind,
    vehicle:g.riding&&[g.riding.x,g.riding.z,g.riding.speed],
+   volleys:g.area?.volleyCount,locked:g.area?.locked?.name,
+   targets:g.area?.targets?.map(v=>[v.name,v.hp,v.destroyed,v.wreckAge]),
    hero:g.hero&&[g.hero.x,g.hero.z,g.hero.mode,g.hero.armed,g.hero.ammo,g.hero.hp,g.hero.cd],
    bandits:g.guards?.map(v=>[v.x,v.z,v.mode,v.hp,v.armed]),audio:window.chaseAudio?.()
   })).catch(()=>null));

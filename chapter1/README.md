@@ -1,6 +1,6 @@
 # Lance Spearman · Nairobi
 
-[Play Chapter 1](https://malten-global.github.io/-Lance-Spearman-Demo/chapter1/?v=053). The Courier Conspiracy is a standalone WebGL demo. The browser version uses original low-poly graphics and synchronized sound effects. It runs separately from the Unreal project.
+[Play Chapter 1](https://malten-global.github.io/-Lance-Spearman-Demo/chapter1/?v=054). The Courier Conspiracy is a standalone WebGL demo. The browser version uses original low-poly graphics and synchronized sound effects. It runs separately from the Unreal project.
 
 Choose **Practice** for a repeatable encounter with two guards, the gold 504, motorcycle and Toyota Land Cruiser. Practice preserves campaign progress and lets Lance survive at one health point. Guards return after a short delay if their starting spot is clear. Use **R** for a fresh setup at any time.
 
@@ -10,13 +10,14 @@ For a quick combat test, stand at spawn, press **J**, wait about half a second, 
 
 Choose **World chase** from the title or Travel & jobs. Search for a city or choose a region. All 313 selectable courses use a compressed 300-metre pursuit and a roadside ambush, with regional scenery and selected landmarks. The selector includes all 50 Kenyan stops, all 164 USA jobs locations, and 99 additional places. Routes and payouts are fictional.
 
-1. Choose the automatic 504 or motorcycle, or the manual Land Cruiser. Select first with X in the Land Cruiser. Hold W or Gas to accelerate. A and D steer. Change lanes when a bike closes in. Each sideswipe costs six health points. The chase camera looks back at the pursuers at the start. Press C or View to switch views.
+1. Choose the automatic 504 or motorcycle, or the manual Land Cruiser. Select first with X in the Land Cruiser. Hold W or Gas to accelerate. A and D steer. Watch for warnings and change lanes to dodge fire from both cars and the helicopter. Avoid the bikes as they close in. Each sideswipe costs six health points. The chase camera looks back at the pursuers at the start. Press C or View to switch views.
 2. At the marked turnout, press E or tap **Pull over & exit**. The vehicle steers onto the nearest shoulder, brakes and stops. Lance exits with his sidearm. No firing while driving.
-3. Face the two armed riders and press U once per opponent. Dodge incoming fire with Q. After both riders are subdued, Lance puts away his weapon automatically.
-4. Defeat the two approaching drivers with J for punch, F for kick, L for block and Q for dodge. Press E to hand the crew to police for a KSh reward. Press E again to select another chase. R restarts from the beginning.
-5. The browser saves the latest location and vehicle selection, completed pursuit count and earnings when storage is available. Other ongoing police work stays separate.
+3. Face the two armed riders and press U once per opponent. Dodge incoming fire with Q. The helicopter becomes the first vehicle target once the two riders are down.
+4. Press U or click to fire once per shot. The helicopter takes three hits, each car two and each bike one. Press Y or tap Target to switch. The next target locks automatically after each hit that destroys a vehicle. Move away or press Q when a gunner fires. I reloads the eight-round magazine, which also reloads automatically when empty. After the helicopter crashes and all four road vehicles explode, Lance holsters his sidearm.
+5. Defeat the two approaching drivers with J for punch, F for kick, L for block and Q for dodge. Press E to hand the crew to police for a KSh reward. Press E again to select another chase. R restarts from the beginning.
+6. The browser saves the latest location and vehicle selection, completed pursuit count and earnings when storage is available. Other ongoing police work stays separate.
 
-The helicopter's rotors, a second engine and motorcycle sounds play over your own vehicle. The helicopter leaves as the drivers take over. The pursuit uses the same touch controls as on-foot combat and driving. On a standard gamepad, use RT for acceleration or shooting, X for pulling over and handover, B to punch, Y to kick and R3 to change the camera.
+The helicopter's rotors, a second engine and motorcycle sounds play over your own vehicle. The rotors slow as the helicopter falls. Each blast has its own sound and smoke trail. The pursuit uses the same touch controls as on-foot combat and driving. On a standard gamepad, use RT for acceleration or shooting, X for pulling over and handover, Y to switch vehicle targets, B to punch, Y to kick in melee and R3 to change the camera.
 
 ## Gearboxes
 
@@ -42,7 +43,7 @@ The assignment, fugitive and payout are fictional. The scenery and flight times 
 
 Choose **USA jobs** on the title screen or in Travel & jobs. Search by city, two-letter state, district or destination code. Start in Baltimore with **Harbor watch**. Each of the 164 destinations has rotating fictional police calls. A transfer to the New York hub is included. Press **E** at JFK to board Delta for 163 destinations. The New York patrol starts on foot in Manhattan. The flights, firearm license, locations and cases are fictionalized for play. Most streets share regional scenery with local signs and selected landmarks.
 
-Walk toward the suspect. Press **U** to use the licensed sidearm while on foot on a USA patrol. Aim assistance selects a visible suspect ahead within 18 game metres. The first shot disarms the attacker. Use **J** and **F** to fight, **Q** to dodge, or fire again to subdue. **I** reloads the eight-round magazine. On a controller use RT and D-pad down. On mobile use Shoot and Reload. The sidearm stays off the aircraft and is unavailable outside the patrol.
+Walk toward the suspect. Press **U** to use the licensed sidearm while on foot on a USA patrol. Aim assistance selects a visible suspect ahead within 18 game metres. The first shot disarms the attacker. Use **J** and **F** to fight, **Q** to dodge, or fire again to subdue. **I** reloads the eight-round magazine. On a controller use RT and D-pad down. On mobile use Shoot and Reload. Lance can only use his sidearm on foot in USA patrols and the shooting stages of World Chase.
 
 Walk up to the subdued suspect and press **E** to transfer custody and receive the fictional KSh reward. Press **E** at the return gate to fly back to JFK. Open USA jobs to resume interrupted cases. Each city saves its own checkpoint, separate from the Inspector General case.
 
@@ -54,7 +55,7 @@ A missed swing makes a swish. A hit adds a thud, blocks have a softer impact, an
 
 A boarding chime starts the flight. The aircraft engines fade into cabin ambience while Lance takes a sip of whisky at his window seat. The exterior sound returns on approach, followed by the wheels touching down.
 
-The 25 mono WAV clips in `audio/` are original effects made with Sound for this demo. They were trimmed, layered and leveled, with matched crossfades on engine and tire loops. All sounds are served locally with the game.
+The 26 mono WAV clips in `audio/` are original effects made with Sound for this demo. They were trimmed, layered and leveled, with matched crossfades on engine and tire loops. All sounds are served locally with the game.
 
 ## Controls
 
@@ -77,7 +78,8 @@ The 25 mono WAV clips in `audio/` are original effects made with Sound for this 
 | Manual gas / brake | W / S | RT / LT |
 | Brake | Space | A |
 | Pause / restart | P or Escape / R | View / Menu |
-| USA patrol shoot / reload | U / I | RT / D-pad down |
+| World Chase switch target | Y | Y |
+| USA patrol or World Chase shoot / reload | U / I | RT / D-pad down |
 | Toggle sound | M or speaker icon | Use the speaker button |
 | Control guide | H or Controls | Open via the controls button |
 
@@ -99,6 +101,6 @@ The next mission saves to browser storage when available. Restart retries the cu
 
 Run `python3 -m http.server 8123 --directory chapter1` from the repository root and open http://localhost:8123/. Three.js r160 and the fonts are served with the project. Their licenses are included here.
 
-Run `node tests/sip.mjs`, `node tests/transmission.mjs`, `node tests/game.mjs`, `node tests/business.mjs`, `node tests/actors.mjs` and `node tests/trips.mjs` for simulation tests. With Chrome, playwright-core 1.56.1 and the local server running, use `node tests/nyc.mjs`, `node tests/flight.mjs`, `node tests/browser.mjs`, `node tests/gears.mjs` and `node tests/travel.mjs` to exercise the actual rendered page. Set CHROME_PATH if needed. The controller test injects virtual input into the browser Gamepad API. Real controller and handset testing remain separate.
+Run `node tests/sip.mjs`, `node tests/transmission.mjs`, `node tests/game.mjs`, `node tests/business.mjs`, `node tests/actors.mjs` `node tests/trips.mjs` and `node tests/chasecombat.mjs` for simulation tests. With Chrome, playwright-core 1.56.1 and the local server running, use `node tests/nyc.mjs`, `node tests/flight.mjs`, `node tests/browser.mjs`, `node tests/gears.mjs` `node tests/travel.mjs` and `node tests/world.mjs` to exercise the actual rendered page. Set CHROME_PATH if needed. The controller test injects virtual input into the browser Gamepad API. Real controller and handset testing remain separate.
 
 The repository homepage redirects to the stable `/chapter1/` address. The previous Shadows of Africa prototype is preserved unchanged at `prototype.html`. The branch-based Pages build publishes on push. The manual deployment workflow uses the same URL layout.

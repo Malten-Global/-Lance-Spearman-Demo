@@ -290,9 +290,62 @@ test('Pursuit board offers unique courses across the six inhabited continents',(
  assert.equal(courses.length,313);
  for(const name of ['Nairobi','Eldoret','Tatu City','Baltimore','London','Tokyo','Sydney','Rio de Janeiro'])assert.ok(courses.some(p=>p.name===name));
 });
+function stopConvoy(g,t,until,tick,sceneCheck,manualReload){
+ until(()=>g.area.phase==='vehicles',{},4);
+ const {convoy,targets,volleyCount}=g.area;
+ assert.ok(g.hero.armed);
+ assert.deepEqual(targets.map(v=>v.max),[3,2,2,1,1]);
+ for(const [i,v] of [convoy.heli,convoy.car,convoy.backup,...convoy.bikes].entries()){
+  assert.equal(targets[i],v);
+  assert.equal(v.hp,v.max);assert.ok(!v.destroyed);
+ }
+ assert.equal(g.area.locked,convoy.heli);
+ for(const i of [1,2,3,4,0]){
+  g.action('cycle');tick();
+  assert.equal(g.area.locked,targets[i]);
+ }
+ assert.equal(g.hero.ammo,6);
+ g.action('interact');g.action('kick');tick();
+ assert.equal(g.area.phase,'vehicles');assert.equal(g.hero.ammo,6);
+ let rounds=6,reloads=0;
+ for(const [index,v] of targets.entries()){
+  until(()=>g.area.locked===v&&!g.hero.cd&&g.hero.mode!=='hurt',{},4);
+  if(manualReload&&index===1){
+   g.action('reload');assert.ok(g.hero.reload>0);
+   until(()=>!g.hero.reload,{},3);
+   assert.equal(g.hero.ammo,8);rounds=8;reloads++;
+  }
+  for(let hp=v.max;hp>0;hp--){
+   until(()=>!g.hero.cd&&g.hero.mode!=='hurt',{},3);
+   if(!rounds){
+    if(!g.hero.reload)g.action('shoot');
+    assert.equal(v.hp,hp,'Empty magazine does not inflict damage');
+    assert.ok(g.hero.reload>0);
+    until(()=>!g.hero.reload,{},3);
+    assert.equal(g.hero.ammo,8);rounds=8;reloads++;
+   }
+   until(()=>!g.hero.cd&&g.hero.mode!=='hurt',{},3);
+   assert.equal(g.area.locked,v);
+   g.action('shoot');tick();
+   assert.equal(g.hero.ammo,--rounds);
+   assert.equal(v.hp,hp-1);assert.equal(!!v.destroyed,hp===1);
+   g.action('shoot');
+   assert.equal(g.hero.ammo,rounds,'Cooldown prevents double firing');
+  }
+  if(index===0){
+   until(()=>v.wreckAge>=.3,{},2);
+   t.drawSpecial(.016);sceneCheck();
+  }
+  if(index===1||index===4){t.drawSpecial(.016);sceneCheck();}
+ }
+ assert.equal(reloads,1);assert.equal(rounds,manualReload?2:5);
+ assert.ok(targets.every(v=>v.destroyed&&v.hp===0));
+ assert.ok(g.area.volleyCount>volleyCount,'Remaining vehicles return fire on foot');
+ return rounds;
+}
 for(const [city,kind,right] of [['Nairobi','sedan',false],['Baltimore','bike',true],['Tokyo','landcruiser',false]]){
- test('Pursuit, controlled stop, two shots and melee, single payout in '+city,()=>{
-  const {game:g,travel:t,until,tick,select,click,sceneCheck}=setup(),b=t.business;
+ test('Pursuit, incoming fire, controlled stop, riders, five vehicle wrecks, melee and single payout in '+city,()=>{
+  const {game:g,travel:t,until,tick,select,click,sceneCheck,events}=setup(),b=t.business;
   const dest=courses.find(p=>p.name===city),before=b.balance();
   click('worldQuick');ui('worldSearch').value=city;ui('worldSearch').oninput();
   assert.equal(ui('worldCity').value,dest.key);
@@ -306,6 +359,13 @@ for(const [city,kind,right] of [['Nairobi','sedan',false],['Baltimore','bike',tr
    return {y:1,x:right&&g.area.metres<65?1:0};
   },38);
   assert.equal(g.area.phase,'drive');assert.ok(g.hero.hp>0);
+  assert.equal(g.area.volleyCount,4);
+  assert.deepEqual(g.area.targets.map(v=>v.shots),[2,1,1,0,0],'Helicopter and both cars fire on the road');
+  const volleys=events.filter(e=>e.type==='volley');
+  assert.equal(volleys.length,4);
+  const lost=volleys.reduce((sum,e)=>sum+e.damage,0);
+  assert.equal(g.hero.hp,100-6*g.area.impacts-lost,'Only hits and sideswipes decrease health');
+  if(!right)assert.ok(lost>0,'Straight driving leaves Lance exposed to incoming fire');
   g.action('interact');assert.ok(g.area.parking);g.action('drive');
   assert.ok(g.riding);until(()=>g.area.phase==='shoot',{},6);
   assert.equal(g.riding,null);assert.ok(g.hero.armed);assert.equal(g.guards.length,2);
@@ -316,8 +376,15 @@ for(const [city,kind,right] of [['Nairobi','sedan',false],['Baltimore','bike',tr
    assert.ok(g.sidearmTarget());g.action('shoot');
    until(()=>!g.hero.cd);assert.equal(g.hero.ammo,7-i);
   }
-  until(()=>g.area.phase==='fight',{},2);assert.equal(g.guards.length,4);
-  assert.ok(!g.hero.armed);g.action('shoot');assert.equal(g.hero.ammo,6);
+  const remaining=stopConvoy(g,t,until,tick,sceneCheck,kind==='sedan');
+  assert.equal(b.balance(),before);
+  until(()=>g.area.phase==='fight',{},4);assert.equal(g.guards.length,4);
+  assert.equal(events.filter(e=>e.type==='vehicleHit').length,9);
+  assert.equal(events.filter(e=>e.type==='falling').length,1);
+  const blasts=events.filter(e=>e.type==='blast');
+  assert.equal(blasts.length,5);
+  assert.equal(new Set(blasts.map(e=>e.vehicle)).size,5,'One blast per destroyed target');
+  assert.ok(!g.hero.armed);g.action('shoot');assert.equal(g.hero.ammo,remaining);
   t.drawSpecial(.016);sceneCheck();
   for(let n=0;n<14&&g.guards.some(v=>v.hp);n++){
    until(()=>!g.hero.cd&&g.hero.mode!=='hurt'&&!!g.target(2.3),{},9);

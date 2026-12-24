@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="./travel.css?v=052">
 <link rel="stylesheet" href="./business.css?v=052">
 <link rel="stylesheet" href="./america.css?v=052">
-<link rel="stylesheet" href="./world.css?v=053">
+<link rel="stylesheet" href="./world.css?v=054">
 </head>
 <body data-screen="title">
 <canvas id="view" tabindex="0" aria-label="Lance Spearman 3D Nairobi game"></canvas>
@@ -40,7 +40,7 @@
   <button id="worldQuick"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.65"><circle cx="12" cy="12" r="9.6"/><ellipse cx="12" cy="12" rx="4" ry="9.6"/><path d="M2.5 12h19M4 7h16M4 17h16"/></svg> World chase</button>
  </div>
 </section>
-<footer id="foot"><div><span class="flag"></span>Nairobi CBD</div><span id="build">Browser demo &nbsp; / &nbsp; v0.5.3</span></footer>
+<footer id="foot"><div><span class="flag"></span>Nairobi CBD</div><span id="build">Browser demo &nbsp; / &nbsp; v0.5.4</span></footer>
 <div id="hud" hidden>
  <div id="mission"><div id="chapter"></div><h2 id="mname"></h2><div id="task"></div></div>
  <button id="journey" title="Travel, home and jobs (T)"><span>Travel &amp; jobs</span> <kbd>T</kbd></button>
@@ -69,7 +69,7 @@
  <div id="prompt"></div>
  <div id="stick"><div id="thumb"></div></div>
  <div class="group" id="onfoot">
-  <button id="shoot" data-action="shoot" hidden><kbd>U</kbd>Shoot</button><button id="reload" data-action="reload" hidden><kbd>I</kbd>Reload</button>
+  <button id="shoot" data-action="shoot" hidden><kbd>U</kbd>Shoot</button><button id="cycle" data-action="cycle" hidden><kbd>Y</kbd>Target</button><button id="reload" data-action="reload" hidden><kbd>I</kbd>Reload</button>
   <button data-action="punch"><kbd>J</kbd>Punch</button><button data-action="kick"><kbd>F</kbd>Kick</button>
   <button data-hold="block"><kbd>L</kbd>Block</button><button data-action="dodge"><kbd>Q</kbd>Dodge</button>
   <button data-action="jump"><kbd>Space</kbd>Jump</button><button data-hold="sprint"><kbd>Shift</kbd>Sprint</button>
@@ -127,10 +127,10 @@
      <div id="worldPlace"></div>
      <div class="world-line"><h3 id="worldName"></h3><b id="worldFee"></b></div>
      <ol>
-      <li>Two bikes, two cars and a helicopter are on your tail. Dodge the bikes for 300 m.</li>
-      <li>Press <b>E</b> at the turnout to pull over and get out.</li>
-      <li>Use <b>U</b> to shoot the armed riders, then <b>J</b> and <b>F</b> to fight the drivers.</li>
-      <li>Hand the crew to the police with <b>E</b> to collect your reward.</li>
+      <li>Dodge the bikes and incoming fire for 300 m. Press <b>E</b> to pull over.</li>
+      <li>Press <b>U</b> to stop both armed riders. Use <b>Q</b> to dodge.</li>
+      <li>Keep firing at the marked helicopter, cars and bikes. <b>Y</b> switches targets. <b>I</b> reloads.</li>
+      <li>Fight the drivers with <b>J</b> and <b>F</b>. Press <b>E</b> to hand them over and get paid.</li>
      </ol>
      <div id="worldCarNote"></div>
      <button class="primary" id="startChase">Start chase</button>
@@ -174,6 +174,7 @@
     <tr><td>Automatic gas / reverse</td><td>W / S</td><td>RT / LT</td></tr>
     <tr><td>Sidearm · Shoot / Reload</td><td>U / I</td><td>RT / D-pad down</td></tr>
     <tr><td>Chase · Pull over / camera</td><td>E / C</td><td>X / R3</td></tr>
+    <tr><td>Chase · Switch target</td><td>Y</td><td>Y during vehicle attack</td></tr>
     <tr><td>Manual up / down</td><td>X / Z</td><td>RB / LB</td></tr>
     <tr><td>Manual gas / brake</td><td>W / S</td><td>RT / LT</td></tr>
     <tr><td>Gear / neutral / reverse</td><td>1–5 / N / 0</td><td>Use gear selector</td></tr>
@@ -196,5 +197,5 @@ el.hidden=false;el.innerHTML='<strong>3D view unavailable</strong><p>Use a WebGL
 }
 window.addEventListener('error',()=>{if(!document.body.dataset.ready)showFailure()});
 </script>
-<script type="module" src="./main.js?v=053" onerror="showFailure()"></script>
+<script type="module" src="./main.js?v=054" onerror="showFailure()"></script>
 </body></html>

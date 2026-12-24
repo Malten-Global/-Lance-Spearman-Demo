@@ -2,7 +2,7 @@ import {insideCabin,flightClock,CABIN_START,CABIN_SECONDS,FLIGHT_SECONDS} from '
 // Only play the recorded foley shipped with the game. No live audio service.
 const names = ['swish','jab','cross','sweep','kick','block','fall','scuff',
  'door','stand','sedan','bike','power','rumble','tires','brake','bump',
- 'jet','cabin','chime','wheels','ice','sidearm','reload','rotor'];
+ 'jet','cabin','chime','wheels','ice','sidearm','reload','rotor','blast'];
 const unit=n=>Math.max(0,Math.min(1,n));
 
 // The tachometer, road physics and engine loops share one gearbox.
@@ -165,6 +165,19 @@ export function createSound(game,button){
   }
   if(!enabled||!ctx)return;
   switch(e.type){
+   case 'volley':{
+    // The moving gunner's position determines which speaker carries the burst.
+    const rate=e.air?1.13:.89;
+    shot('sidearm',.44,rate,e.pan);
+    shot('sidearm',.36,rate*1.04,e.pan,.113);
+    if(e.damage)shot('bump',.34,1.37,0,.12);
+    break;
+   }
+   case 'vehicleHit':
+    shot('sidearm',.63,1,-.1);
+    shot('bump',.35,1.49,e.pan,.065);break;
+   case 'falling':shot('bump',.57,.73,e.pan);break;
+   case 'blast':shot('blast',e.air?1:e.bike?.68:.87,e.air?.78:e.bike?1.21:.98,e.pan);break;
    case 'shot':shot('sidearm',e.enemy?.47:.63,e.enemy?.90:1,e.enemy?.17:-.11);break;
    case 'reload':shot('reload',.55);break;
    case 'attack':
@@ -235,10 +248,11 @@ export function createSound(game,button){
   };
   const {heli,bikes,car}=a.convoy,p=game.hero;
   const d=Math.hypot(heli.x-p.x,heli.y,heli.z-p.z);
-  mixLayer('rotor',heli.visible?Math.min(.67,10.5/d):0,1+.023*Math.sin(game.time*1.8),0);
+  const fall=heli.destroyed?unit(heli.wreckAge/1.55):0;
+  mixLayer('rotor',heli.visible?Math.min(.67,10.5/d)*(1-fall*fall):0,1+.023*Math.sin(game.time*1.8)-fall*.54,0);
   const speed=unit(bikes[0].speed/32);
   mixLayer('rumble',a.phase==='drive'?.14+.11*speed:0,.85+speed*.54,-.38);
-  mixLayer('power',car.empty?0:.095+.065*speed,.71+speed*.57,.41);
+  mixLayer('power',car.empty&&a.convoy.backup.empty?0:.095+.065*speed,.71+speed*.57,.41);
  }
  function tick(throttle){
   if(game.status==='victory'||game.status==='down'||game.status==='complete'){

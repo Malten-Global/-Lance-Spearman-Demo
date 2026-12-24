@@ -2,7 +2,7 @@
 // The road controller owns the exit conditions, encounter roster and payout.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {newGame,makeFighter,dist} from '../chapter1/simulation.js?v=053';
+import {newGame,makeFighter,dist} from '../chapter1/simulation.js?v=054';
 
 function setup(kind='sedan'){
  const events=[],calls=[],game=newGame([],event=>events.push(event));

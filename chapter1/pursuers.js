@@ -1,6 +1,7 @@
 // Chase cast. All coordinates are metres. A zero heading looks along -Z.
 // Vehicle and actor factories retain their shared geometry across encounters.
 import * as T from './three.module.js';
+import {chaseEffects,fallSeconds,fallingPosition} from './chase-effects.js?v=054';
 import {vehicle} from './vehicles.js?v=053';
 import {actor} from './actors.js?v=053';
 
@@ -260,10 +261,25 @@ function searchlight(){
  return {root,update};
 }
 
-function helicopter(material,lamps){
+// Change only mesh references owned by this encounter. The common vehicle
+// and character material caches must remain intact for later missions.
+function damageSkin(node,burnt,hit){
+ const pieces=[];
+ node.traverse(o=>{if(o.isMesh)pieces.push([o,o.material]);});
+ return (destroyed,flash)=>{
+  const replace=destroyed?burnt:flash>.119?hit:null;
+  for(const [mesh,original] of pieces)mesh.material=replace||original;
+ };
+}
+
+function helicopter(material,lamps,burnt,hit,effects){
  const root=new T.Group(),body=new T.Group(),air=hull(),canopy=hull(),bulbs=hull();
  root.name='Pursuit helicopter';root.add(body);
  airframe(air,canopy,bulbs);
+ // Short, offset chin pod below the flight deck.
+ air.rod(coal,[.37,-.48,-.83],[.56,-.76,-1.11],.083);
+ air.rod(graphite,[.56,-.76,-.86],[.56,-.76,-1.38],.126);
+ air.rod(ink,[.56,-.76,-1.38],[.56,-.76,-1.69],.052);
  const panes=canopy.finish(new T.MeshStandardMaterial({vertexColors:true,color:0x537185,
    roughness:.14,metalness:.22,transparent:true,opacity:.55,envMapIntensity:1.1,
    depthWrite:false,side:T.DoubleSide}),'Flight deck glass',false);
@@ -276,9 +292,30 @@ function helicopter(material,lamps){
     bulbs.finish(lamps,'Position lights',false),beacon,main,tail);
  const spot=searchlight(),pivot=new V(0,-.80,-1.65),origin=new V(),forward={x:0,z:0};
  root.add(spot.root);
+ const finish=damageSkin(body,burnt,hit);
  function update(p,target,time,dt){
   root.visible=!!p&&p.visible!==false;if(!root.visible)return;
   const a=p.a||0,y=p.y??6;
+  const age=max(0,p.wreckAge||0),crashed=p.destroyed&&age>=fallSeconds;
+  finish(crashed,p.flash||0);
+  spot.root.visible=!p.destroyed;
+  main.visible=tail.visible=!crashed;
+  if(p.destroyed){
+   const t=min(1,age/fallSeconds);
+   fallingPosition(p,age,body.position);
+   const settle=max(0,age-fallSeconds);
+   // The rotor loses speed as the machine pitches over and spins. On
+   // impact the blades break away, and the cabin rocks to rest on its side.
+   body.position.y+=.32*sin(settle*13)*Math.exp(-settle*3.8);
+   body.rotation.set(.59*sin(t*PI*1.8)-.104*t,
+    -a+t*9.64,t*PI*2.48+.22*sin(settle*14)*Math.exp(-settle*3.85),'YXZ');
+   if(!crashed){
+    main.rotateY(35.65*dt*(1-t*.8));tail.rotateY(-163.83*dt*(1-t*.8));
+   }
+   beacon.visible=false;
+   effects.vehicle(p,'heli',body,target,time,.23);
+   return;
+  }
   body.position.set(p.x,y+.115*sin(time*2.29)+.032*cos(time*4.1),p.z);
   body.rotation.set(-.028-min(.099,(p.speed||0)*.003)+.021*sin(time*1.39),
     -a,-(p.steer||0)*.248+.058*sin(time*1.08),'YXZ');
@@ -287,6 +324,7 @@ function helicopter(material,lamps){
   origin.copy(pivot).applyQuaternion(body.quaternion).add(body.position);
   forward.x=p.x+sin(a)*5;forward.z=p.z-cos(a)*5;
   spot.update(origin,target||forward,time);
+  effects.vehicle(p,'heli',body,target,time,.23);
  }
  return {root,update};
 }
@@ -346,7 +384,7 @@ const ironColor=0x373e40;
 
 // The generic vehicle factory retains wheel, plate and paint caches. Dispose
 // the per-instance body, window and brake meshes but leave its cached data alone.
-function groundVehicle(root,moto,bodyColor,accent,material,bright,own){
+function groundVehicle(root,moto,bodyColor,accent,material,bright,own,effects,burnt,hit,seed){
  const car=vehicle(moto?'bike':'sedan',bodyColor),rider=moto?actor('guard'):null;
  car.root.name=moto?'Pursuit bike':'Pursuit sedan';
  root.add(car.root);
@@ -365,17 +403,34 @@ function groundVehicle(root,moto,bodyColor,accent,material,bright,own){
   const lid=helmet(accent,material);head.add(lid);own(lid.geometry);
   car.mount.add(rider.root);
  }
- function update(p,time,dt){
+ const finish=damageSkin(car.mount,burnt,hit);
+ function update(p,time,dt,target){
   car.root.visible=!!p&&p.visible!==false;if(!car.root.visible)return;
   car.root.position.set(p.x,p.y||0,p.z);
   car.root.rotation.y=-(p.a||0);
-  const moving=!p.empty;
-  car.update(p.speed||0,p.steer||0,!!p.braking,dt);
+  const moving=!p.empty&&!p.destroyed;
+  const age=max(0,p.wreckAge||0);
+  finish(p.destroyed,p.flash||0);
+  car.update(p.destroyed?0:p.speed||0,p.destroyed?0:p.steer||0,!!p.braking,dt);
+  car.mount.rotation.x=0;
+  car.mount.position.y=0;
+  car.mount.scale.y=1;
+  if(!moto)car.mount.rotation.z=0;
+  if(p.destroyed){
+   const sign=seed>.51?1:-1,rock=sin(age*10)*Math.exp(-age*3.8);
+   const up=max(0,1.7*age-4.9*age*age);
+   const fall=1-(1-min(1,age*2.6))**2;
+   car.mount.rotation.x=rock*.35;
+   car.mount.rotation.z=sign*(moto?fall*1.43+rock*.36:fall*.084+rock*.27);
+   car.mount.position.y=(moto?.229:.013)*fall+up*(moto?2.82:1.84);
+   car.mount.scale.y=1-fall*(moto?.08:.19);
+  }
   if(moto){
    rider.root.visible=moving;
    if(moving)rider.pose('ride',0,time,p.speed||0);
   }else car.setDriver(moving);
   badges[1].visible=moving;
+  effects.vehicle(p,moto?'bike':'car',car.root,target,time,seed);
  }
  return update;
 }
@@ -389,23 +444,28 @@ export function createPursuers(){
  const material=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,
   roughness:.43,metalness:.29,envMapIntensity:1.12});
  const bright=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,toneMapped:false});
- const air=helicopter(material,bright);
+ const burnt=new T.MeshStandardMaterial({color:0x302a29,roughness:.96,metalness:.19,side:T.DoubleSide});
+ const hit=new T.MeshStandardMaterial({vertexColors:true,emissive:0xdf4714,emissiveIntensity:.65,side:T.DoubleSide});
+ own(material,bright,burnt,hit);
+ const effects=chaseEffects(root,own);
+ const air=helicopter(material,bright,burnt,hit,effects);
  air.root.traverse(o=>{
   if(!o.isMesh)return;
   own(o.geometry,o.material);if(o.material.map)own(o.material.map);
  });
  root.add(air.root);
- const vehicleAt=(moto,color,accent)=>groundVehicle(root,moto,color,accent,material,bright,own);
- const car=vehicleAt(false,graphite,scarlet),backup=vehicleAt(false,0x671e24,0xf6a143);
- const bikes=[vehicleAt(true,rust,scarlet),vehicleAt(true,0x3f4755,gold)];
+ const vehicleAt=(moto,color,accent,seed)=>groundVehicle(root,moto,color,accent,material,bright,own,effects,burnt,hit,seed);
+ const car=vehicleAt(false,graphite,scarlet,.37),backup=vehicleAt(false,0x671e24,0xf6a143,.92);
+ const bikes=[vehicleAt(true,rust,scarlet,.08),vehicleAt(true,0x3f4755,gold,.71)];
  let time=0,disposed=false;
  function update(state,dt=0){
   if(disposed)return;
   root.visible=!!state;if(!state)return;
   time+=dt;
   air.update(state.heli,state.target,time,dt);
-  car(state.car,time,dt);backup(state.backup,time,dt);
-  for(let i=0;i<bikes.length;i++)bikes[i](state.bikes?.[i],time,dt);
+  car(state.car,time,dt,state.target);backup(state.backup,time,dt,state.target);
+  for(let i=0;i<bikes.length;i++)bikes[i](state.bikes?.[i],time,dt,state.target);
+  effects.finish();
  }
  function dispose(){
   if(disposed)return;
