@@ -1,7 +1,6 @@
 name: Deploy Lance Spearman Chapter 1
 on:
-  push:
-    branches: [main]
+  # The Pages branch build handles pushes. Keep this fallback manual so there is one publisher.
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,8 +18,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      - name: Keep the same public URLs as the Pages branch build
+        run: |
+          mkdir -p public
+          cp index.html prototype.html .nojekyll public/
+          cp -R chapter1 public/
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: ./chapter1
+          path: ./public
       - id: deployment
         uses: actions/deploy-pages@v4

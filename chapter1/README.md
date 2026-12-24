@@ -1,6 +1,6 @@
 # Lance Spearman · Nairobi
 
-[Play Chapter 1](https://malten-global.github.io/-Lance-Spearman-Demo/). The Courier Conspiracy is a standalone WebGL demo. The browser version uses original low-poly graphics and silent gameplay. It runs separately from the Unreal project.
+[Play Chapter 1](https://malten-global.github.io/-Lance-Spearman-Demo/chapter1/). The Courier Conspiracy is a standalone WebGL demo. The browser version uses original low-poly graphics and silent gameplay. It runs separately from the Unreal project.
 
 Choose **Practice** for a repeatable encounter with two guards, the gold 504 and a cruiser. Practice preserves campaign progress and lets Lance survive at one health point. Guards return after a short delay if their starting spot is clear. Use **R** for a fresh setup at any time.
 
@@ -46,3 +46,5 @@ The next mission saves to browser storage when available. Restart retries the cu
 Run `python3 -m http.server 8123 --directory chapter1` from the repository root and open http://localhost:8123/. Three.js r160 and the fonts are served with the project. Their licenses are included here.
 
 Run `node tests/game.mjs` for simulation tests. With Chrome, playwright-core 1.56.1 and the local server running, use `node tests/browser.mjs` to exercise the actual rendered page. Set CHROME_PATH if needed. The controller test injects virtual input into the browser Gamepad API. Real controller and handset testing remain separate.
+
+The repository homepage redirects to the stable `/chapter1/` address. The previous Shadows of Africa prototype is preserved unchanged at `prototype.html`. The branch-based Pages build publishes on push. The manual deployment workflow uses the same URL layout.
