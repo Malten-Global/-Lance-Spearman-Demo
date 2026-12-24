@@ -17,9 +17,9 @@ const key = code => page.keyboard.press(code);
 const show = (selector, visible = true) => page.locator(selector).waitFor({
   state: visible ? 'visible' : 'hidden'
 });
-async function until(name, predicate) {
+async function until(name, predicate, timeout = 22000) {
   step = name;
-  const observed = await page.waitForFunction(predicate, game, {timeout: 22000, polling: 'raf'});
+  const observed = await page.waitForFunction(predicate, game, {timeout, polling: 'raf'});
   await observed.dispose();
   report(name);
 }
@@ -230,7 +230,13 @@ async function desktop() {
   const block=await heard('Blocked hit sounds');
   assert.ok(block.effects.some(id=>!punch.effects.includes(id)),'block uses a different impact');
   await markSound();
-  await until('Next guard punch lands unblocked',g=>g.hero.hp<96);
+  // SwiftShader can take over a second to draw one frame. Bound the actual
+  // guard cooldown and windup in game seconds, independently of renderer speed.
+  const afterBlock=await game.evaluate(g=>g.time);
+  await until('Next guard punch lands unblocked',g=>g.hero.hp===81,60000);
+  const guardDelay=(await game.evaluate(g=>g.time))-afterBlock;
+  assert.ok(guardDelay<=3,'Guard must hit within 3 game seconds of releasing block');
+  report('Unblocked counterattack in '+guardDelay.toFixed(2)+' game seconds');
   const counter=await heard('Unblocked guard hit sounds');
   assert.ok(counter.effects.some(id=>!block.effects.includes(id)),'unblocked impact differs from block');
   await key('r');
