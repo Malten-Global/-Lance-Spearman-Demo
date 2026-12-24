@@ -1,3 +1,4 @@
+import {courseByKey,rides} from './world.js?v=053';
 // Fictional contracts and game-time freight. All money stays inside this save.
 import {cities,caseFor} from './america.js?v=052';
 import {places} from './routes.js?v=050';
@@ -58,6 +59,8 @@ export function createBusiness(persist,location,acceptFight){
  const current=()=>{const name=location();return town(name)?name:'Nairobi';};
  const state={
   us:{},usLast:'',
+  pursuit:{last:courseByKey(raw.pursuit?.last)?.key||'',ride:rides.includes(raw.pursuit?.ride)?raw.pursuit.ride:'sedan',
+   closed:integer(raw.pursuit?.closed)},
   ny:phases.includes(raw.ny)?raw.ny:null,
   cash:integer(raw.cash,24000),job:jobById(raw.job)?.id||null,
   cursor:{contract:integer(raw.cursor?.contract),bounty:integer(raw.cursor?.bounty)},
@@ -129,6 +132,21 @@ export function createBusiness(persist,location,acceptFight){
   state.cash+=delta;
   state.records.unshift({label,delta});
   state.records.length=Math.min(5,state.records.length);
+ }
+ let ticket=null;
+ function openChase(key,ride){
+  const place=courseByKey(key);
+  if(!place||!rides.includes(ride))return null;
+  ticket=Object.freeze({place,ride});
+  state.pursuit.last=key;state.pursuit.ride=ride;save();
+  return ticket;
+ }
+ function closeChase(receipt){
+  if(!ticket||ticket!==receipt)return false;
+  const {place}=ticket;ticket=null;
+  state.pursuit.closed++;
+  post('World chase · '+place.name,place.reward);
+  message=place.name+' handover · +'+money(place.reward);save();return true;
  }
  function active(){return jobById(state.job)||null;}
  function offers(type){
@@ -304,6 +322,6 @@ export function createBusiness(persist,location,acceptFight){
    render(container);
   };
  }
- return {render,tick,active,accept,usCase,acceptUS,advanceUS,progressNY,stageNY:()=>state.ny,finishFight,balance:()=>state.cash,offers,hire,quote,dispatch,fleet,
+ return {render,tick,active,accept,openChase,closeChase,chaseRecord:()=>({...state.pursuit}),usCase,acceptUS,advanceUS,progressNY,stageNY:()=>state.ny,finishFight,balance:()=>state.cash,offers,hire,quote,dispatch,fleet,
   history:()=>state.records.map(r=>({...r})),save};
 }

@@ -49,7 +49,7 @@ export function daylight(scene,renderer){
  sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00024;sun.shadow.normalBias=.027;
  scene.add(sun,sun.target,bounce,hemi);
  return function drawSky(camera,hero,kind){
-  const open=['road','airport','home','town'].includes(kind);
+  const open=['chase','road','airport','home','town'].includes(kind);
   scene.fog.near=open?60:21;scene.fog.far=open?405:170;
   const x=Math.round(hero.x*8)/8,z=Math.round(hero.z*8)/8;
   sun.position.set(x-33,36,z+21);sun.target.position.set(x,0,z);

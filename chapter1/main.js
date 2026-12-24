@@ -2,12 +2,12 @@ import * as THREE from './three.module.js';
 import {actor} from './actors.js?v=052';
 import {vehicle} from './vehicles.js?v=052';
 import {makeCity} from './city.js?v=050';
-import {newGame,missions,vehicles,clamp,dist,angle,turn} from './simulation.js?v=052';
-import {createSound} from './sound.js?v=052';
-import {daylight} from './daylight.js?v=050';
-import {travelSystem} from './journey.js?v=052';
+import {newGame,missions,vehicles,clamp,dist,angle,turn} from './simulation.js?v=053';
+import {createSound} from './sound.js?v=053';
+import {daylight} from './daylight.js?v=053';
+import {travelSystem} from './journey.js?v=053';
 import {makeStreets,curbHeight} from './streets.js?v=050';
-import {bind} from './controls.js?v=052';
+import {bind} from './controls.js?v=053';
 
 const $=id=>document.getElementById(id);
 const {sin,cos,abs,PI,min,max}=Math;
@@ -135,7 +135,13 @@ function command(action){
  if(action==='practice'){if(!dialog)start(true);return;}
  if(action==='restart'&&game.status!=='title'&&dialog!=='help'){retry();return;}
  if(['airport','lounge'].includes(game.area?.kind)&&action!=='interact')return;
- if(action==='center')pitch=0;
+ if(action==='center'){
+  pitch=0;
+  if(game.area?.kind==='chase'&&game.riding){
+   const a=game.area;a.rear=!(a.rear??a.metres<40);return;
+  }
+ }
+ if(game.area?.kind==='chase'&&['secure','complete'].includes(game.area.phase)&&action!=='interact')return;
  if(!dialog)game.action(action);
 }
 function openDialog(which){
@@ -146,7 +152,7 @@ function openDialog(which){
  dialog=which;
  const settings={
   help:['Field guide','Controls','', 'Back'],
-  paused:[game.area?game.area.place.name+(game.area.place.state?', USA':', Kenya'):'Nairobi, Kenya','Paused',game.area?'Resume your trip or restart this stop.':'Pick up where you left off or restart this mission.','Resume'],
+  paused:[game.area?game.area.place.name+(game.area.place.country?', '+game.area.place.country:game.area.place.state?', USA':', Kenya'):'Nairobi, Kenya','Paused',game.area?'Resume your trip or restart this stop.':'Pick up where you left off or restart this mission.','Resume'],
   down:['Agent down','Mission failed','Block incoming strikes or dodge as the guard winds up.','Try again'],
   complete:['Mission 0'+(game.level+1)+' complete','Case updated','Next mission — '+(missions[game.level+1]?.[0]||''),'Next mission'],
   victory:['Chapter 01 complete','Kane defeated','The courier network is secure. All seven Nairobi missions are complete.','Play again']
@@ -164,6 +170,7 @@ function closeDialog(){
  if(game.status==='paused'){game.status='playing';view.focus({preventScroll:true});}
  sound.sync();
 }
+$('lookBack').onclick=()=>command('center');
 $('play').onclick=()=>start();$('practice').onclick=()=>start(true);
 $('help').onclick=()=>command('help');$('pause').onclick=()=>command('pause');
 $('resume').onclick=closeDialog;$('menu').onclick=title;$('retry').onclick=retry;
@@ -205,7 +212,21 @@ function follow(){
  const focus=game.riding||game.hero,wide=camera.aspect>.88;
  const a=game.cam,h=game.riding?.manual?1.85:game.riding?1.55:game.area?.kind==='home'?1.68:1.24;
  const atHome=game.area?.kind==='home';
- const armed=game.area?.us&&!game.riding;
+ if(game.area?.kind==='chase'&&game.riding){
+  const chase=game.area,front=(chase.rear??chase.metres<40)&&!chase.parking;
+  const x=focus.x,z=focus.z,shake=game.impact*.55,camX=x*.65+sin(game.time*115)*shake;
+  if(front){
+   camera.position.set(camX+.58,3.05+shake,z-(wide?8.5:12.4));
+   camera.lookAt(.5*x,1.73,z+3.15);
+  }else{
+   const park=chase.parking?clamp(chase.elapsed*.48,0,1):0;
+   const range=wide?18.9:23.3;
+   camera.position.set(camX,6.25+shake-park*1.4,z+range-park*9);
+   camera.lookAt(x*.79,1.08,z-5.35);
+  }
+  camera.fov=front?(wide?53:68):(wide?64:72);camera.updateProjectionMatrix();return;
+ }
+ const armed=(game.area?.us||game.area?.phase==='shoot')&&!game.riding;
  const d=game.riding?.manual?(wide?7.8:9.4):game.riding?(wide?6.55:8.2):atHome?(wide?9.05:10.5):armed?(wide?2.46:3.58):wide?3.86:5;
  const tilt=(game.riding?.255:atHome?.081:.216)+pitch;
  const cosA=cos(a),sinA=sin(a);
@@ -226,7 +247,7 @@ function follow(){
 function figure(item,o){
  visible(item,true);
  const curb=(!game.area||game.area.kind==='town')?curbHeight(o.x,o.z):game.area.kind==='home'?.03:0;
- const onPatrol=game.area?.us;
+ const onPatrol=game.area?.us||game.area?.kind==='chase';
  const foe=o.mode==='assault'?o.victim:o===game.hero?game.target(3.2):game.hero;
  const range=foe?dist(o,foe):Infinity;
  const aim=onPatrol&&o===game.hero&&o.mode==='idle'&&!o.reload&&game.sidearmTarget();
@@ -240,7 +261,9 @@ function world(dt){
  if(!game.riding)figure(hero,game.hero);
  else if(game.riding.kind==='bike')hero.pose('ride',0,game.time,game.riding.speed);
  for(let i=0;i<cars.length;i++){
-  const v=game.cars[i];visible(cars[i],true);
+  const v=game.cars[i];
+  if(game.area?.kind==='chase'&&v.kind!==game.area.ride){visible(cars[i],false);continue;}
+  visible(cars[i],true);
   const height=(!game.area||game.area.kind==='town')?curbHeight(v.x,v.z):game.area.kind==='home'?.025:0;
   place(cars[i],v.x,v.z,v.a,height);
   cars[i].update(v.speed,v.steer,v.braking,dt);
@@ -307,7 +330,7 @@ const touch=matchMedia('(pointer:coarse)').matches||innerWidth<760;
 const gateButtons=document.querySelectorAll('#shiftGate [data-gear]');
 function updateHUD(){
  const p=game.hero,v=game.riding;
- const sidearm=!!game.area?.us&&p.armed&&!v;
+ const sidearm=!!(game.area?.us||game.area?.phase==='shoot')&&p.armed&&!v;
  $('ammo').hidden=$('shoot').hidden=$('reload').hidden=!sidearm;
  if(sidearm){
   const line=p.reload?'Reloading…':'Licensed  ·  '+p.ammo+' / 8';
@@ -346,7 +369,7 @@ function updateHUD(){
   const d=dist(g,p);
   const alert=g.mode==='windup'||g.mode==='aim',focus=!game.practice&&(g.boss||game.level===0);
   const tag=g.identity?(game.area.job?.type==='bounty'?'Wanted':'Rival'):'Guard';
-  const title=game.area?.us?(g.mode==='aim'?'Dodge!':g.mode==='windup'?'Block!':g.flash?'Hit':
+  const title=game.area?.kind==='chase'?(g.mode==='aim'?'Dodge!':g.mode==='windup'?'Block!':g.flash?'Hit':g.identity+' · '+Math.ceil(d)+' m'):game.area?.us?(g.mode==='aim'?'Dodge!':g.mode==='windup'?'Block!':g.flash?'Hit':
    (g.armed?'Armed':'Disarmed')+'  '+Math.ceil(d)+' m'):g.boss?'Kane':g.flash?'Hit':alert?'Block!':d>5?tag+'  '+Math.round(d)+' m':tag;
   if(d<16||focus)pin(g,2.09,title,'red'+(alert?' warn':g.flash?' hit':''),100*g.hp/g.max,focus&&d>4);
   else unpin(g);
@@ -367,7 +390,7 @@ function updateHUD(){
   else pin(t,2.39,t.label+'  '+Math.ceil(dist(p,t))+' m','gold',null,t===next);
  }
  for(const car of game.cars){
-  if(!v&&dist(p,car)<14)pin(car,car.manual?2.48:car.kind==='bike'?1.45:1.85,car.name,'blue');
+  if(game.area?.kind!=='chase'&&!v&&dist(p,car)<14)pin(car,car.manual?2.48:car.kind==='bike'?1.45:1.85,car.name,'blue');
   else unpin(car);
  }
  let prompt='';
@@ -380,7 +403,7 @@ function updateHUD(){
  if($('prompt').textContent!==prompt)$('prompt').textContent=prompt;
  if(game.area)travel.hud();
  if(v?.manual)$('prompt').textContent='';
- if(!['airport','lounge','road'].includes(game.area?.kind))map();
+ if(!['airport','lounge','road','chase'].includes(game.area?.kind))map();
 }
 let accumulator=0,sampleTime=0,frames=0;
 function frame(time){

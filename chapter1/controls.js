@@ -92,7 +92,7 @@ export function bind(game,send,look){
     for(const [i,k] of [[0,'jump'],[1,'punch'],[2,'interact'],[3,'kick'],[4,'shiftDown'],[5,game.riding?.manual?'shiftUp':'dodge'],[8,'pause'],[9,'restart'],[11,'center'],[12,'bike'],[14,'landcruiser'],[15,'drive']]){
      if(edge(i))dispatch(k);
     }
-    if(game.area?.us&&!game.riding){
+    if((game.area?.us||game.area?.kind==='chase')&&!game.riding){
      if(edge(7))dispatch('shoot');
      if(edge(13))dispatch('reload');
     }

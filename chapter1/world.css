@@ -1,0 +1,70 @@
+#specialJobs{display:flex;gap:9px;margin-top:9px;pointer-events:auto;width:min(342px,87vw)}
+#specialJobs button{min-width:0;flex:1;display:flex;justify-content:center;align-items:center;gap:8px;margin:0;border-radius:5px;border:1px solid #80aec083;padding:11px 6px;color:#fbf7ee;letter-spacing:.04em;font:19px Barlow;text-transform:uppercase;background:linear-gradient(110deg,#204559ed,#102336e8)}
+#specialJobs #worldQuick{color:#ffcf78;flex:1.25;border-color:#ffa844ab;background:linear-gradient(110deg,#502e1deb,#241e1ae8)}
+#specialJobs button:hover,#specialJobs #worldQuick:hover{border-color:#ffd577;background:#28485c}
+#worldPage{display:grid;grid-template-columns:1fr 1.12fr;background:linear-gradient(135deg,#162937,#101c28)}
+#worldPage>div{min-width:0;padding:22px 25px}
+.world-select{background:repeating-linear-gradient(0deg,transparent 0 28px,#9bc4e409 28px 29px),repeating-linear-gradient(90deg,transparent 0 28px,#9bc4e409 28px 29px),radial-gradient(at 30% 10%,#27465a,#0b2232)}
+.world-select label,#worldPlace,#worldTotals,#worldCarNote{display:block;font:16px Barlow;letter-spacing:.064em;color:#bdd5de;text-transform:uppercase}
+#worldCount,.world-select label[for=worldRide]{margin-top:16px}
+#worldPage :is(select,input){width:100%;background:#0f2332;border:1px solid #637c8d;border-radius:4px;height:41px;font:19px Barlow;padding:0 10px;color:white;margin-top:7px;user-select:text}
+#worldSearch::placeholder{color:#a8bbca}
+#worldPicks{display:flex;gap:5px;flex-wrap:wrap;margin-top:10px}
+#worldPicks button{padding:6px 9px;color:#dfebf4;background:#ffffff13;font:16px Barlow;border-radius:4px}
+#worldPicks button:hover{color:var(--gold);background:#ffffff23}
+.world-line{display:flex;align-items:center;gap:9px;justify-content:space-between;margin:6px 0 8px}
+#worldName{margin:0;font:normal 34px/1.16 Anton;text-transform:uppercase}
+#worldPlace{color:var(--gold)}
+#worldFee{font:21px Barlow;color:#93efb8;white-space:nowrap}
+.world-brief ol{list-style:none;margin:14px 0 8px;padding:0;counter-reset:step}
+.world-brief li{counter-increment:step;position:relative;padding:0 0 11px 32px;color:#dce5eb;font:15px/1.33 Arial,sans-serif}
+.world-brief li::before{position:absolute;left:0;top:0;color:var(--gold);font:17px Barlow;content:'0' counter(step)}
+.world-brief b{color:var(--gold)}
+#worldCarNote{font-size:15px;letter-spacing:.018em;color:#aac8dc;text-transform:none}
+#startChase{display:block;width:100%;margin:13px auto 8px}
+#worldTotals{font-size:12px;text-align:center}
+#chaseTrack,#lookBack{display:none}
+body[data-trip=chase] #chaseTrack{position:absolute;display:flex;align-items:center;gap:11px;top:127px;left:var(--margin);background:#081927dd;font:15px Barlow;letter-spacing:.06em;color:#ffc65c;text-transform:uppercase;padding:7px 12px;border-radius:4px}
+#chaseTrack div{width:114px;height:5px;background:#ffffff36;border-radius:3px;overflow:hidden}
+#chaseBar{width:0;height:100%;display:block;background:#ffc34e}
+body[data-chase=drive] #lookBack{display:block;position:absolute;top:112px;right:20px;background:#0c1b2ae3;border:1px solid #ffc34e72;color:#ffe2a5;font:17px Barlow;border-radius:5px;padding:6px 14px;pointer-events:auto}
+body[data-trip=chase] :is(#mapbox,#carKey,#lcKey,[data-action=bike]),body[data-chase=shoot] #onfoot :is([data-action=kick],[data-action=punch],[data-hold=block]),body:is([data-chase=secure],[data-chase=complete]) :is(#onfoot,#stick){display:none}
+body[data-trip=chase] #stats{width:145px}
+body[data-trip=chase] #inCar [data-action=drive]{display:none}
+body[data-trip=chase] #usePlace{bottom:calc(var(--bt) + 100px)}
+body[data-chase=drive] #prompt{bottom:calc(var(--bt) + 75px)}
+body[data-trip=chase] #notice{top:28%}
+@media(pointer:coarse),(max-width:760px){
+ #specialJobs{width:min(290px,87vw)}
+ #specialJobs button{font-size:16px;padding:8px 3px}
+ #worldPage>div{padding:13px}
+ #atlas nav button{font-size:14px;letter-spacing:.02em}
+ #atlas nav button:last-child{flex:1.28}
+ body[data-trip=chase] #stats{width:107px}
+ body[data-trip=chase] #chaseTrack{top:122px;max-width:51vw;font-size:12px;padding:5px 8px;gap:6px}
+ #chaseTrack div{width:clamp(42px,14vw,86px)}
+ body[data-chase=drive] #lookBack{right:10px;top:145px;font-size:15px}
+ body[data-trip=chase] #usePlace,body[data-chase=drive] #prompt{bottom:calc(var(--bt) + 165px);font-size:15px}
+ body[data-chase=drive] #stats{display:none}
+ body[data-chase=drive] #lookBack{top:100px}
+ body[data-trip=chase] #notice{top:28%}
+}
+@media(max-width:635px){
+ #worldPage{grid-template-columns:1fr}
+ #worldPage :is(select,input){height:35px;font-size:17px}
+ .world-brief li{font-size:14px;padding-bottom:6px}
+ #worldPicks button{font-size:14px;padding:5px 8px}
+ #worldName{font-size:26px}
+ #worldCount,.world-select label[for=worldRide]{margin-top:9px}
+ #worldPicks button:nth-child(n+5){display:none}
+ #worldPage>div{padding:11px 14px}
+ #startChase{margin-top:9px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #specialJobs{margin-top:5px}
+ #specialJobs button{padding:4px 5px}
+ body[data-trip=chase] #usePlace,body[data-chase=drive] #prompt{bottom:var(--bt);max-width:33vw;font-size:14px;white-space:normal;padding:7px 10px}
+ body[data-trip=chase] #notice{top:42%}
+ body[data-trip=chase] #chaseTrack{top:92px}
+ body[data-chase=drive] #lookBack{right:129px;top:53px}
+}

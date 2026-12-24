@@ -1,3 +1,4 @@
+import {createChase} from './chase.js?v=053';
 import {uscity,usApproach} from './uscity.js?v=052';
 import {actor} from './actors.js?v=052';
 import {manhattan} from './manhattan.js?v=052';
@@ -8,9 +9,9 @@ import {flightClock,overOcean,insideCabin,CABIN_START,CABIN_SECONDS,FLIGHT_SECON
 import {advance} from './transmission.js?v=052';
 import * as T from './three.module.js';
 import {stop,route,nextStop,centre} from './routes.js?v=050';
-import {makeFighter,angle,turn,dist,clamp} from './simulation.js?v=052';
-import {createBusiness,international} from './business.js?v=052';
-import {setupAtlas} from './atlas.js?v=052';
+import {makeFighter,angle,turn,dist,clamp} from './simulation.js?v=053';
+import {createBusiness,international} from './business.js?v=053';
+import {setupAtlas} from './atlas.js?v=053';
 import {countryside} from './countryside.js?v=050';
 import {residence,lounge} from './residence.js?v=050';
 import {town} from './town.js?v=050';
@@ -38,15 +39,21 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
  scene.add(region);
  const witness=actor('civilian',true),prisoner=actor('guard'),officer=actor('officer');
  for(const person of [witness,prisoner,officer]){scene.add(person.root);person.root.visible=false;}
+ let pursuit=null;
  let jet,ramp,air,seats,ocean,departureView,arrivalView,action=null,disposeList=[],retainedGear=null;
  const where=()=>game.area?.place||base;
  const focus=()=>$('view').focus({preventScroll:true});
  const storage={getItem:key=>localStorage.getItem(key),setItem:(key,v)=>localStorage.setItem(key,v)};
  const business=createBusiness(storage,()=>where().name,accept);
- const atlas=setupAtlas({game,controls,sound,business,where,depart,gate,home,focus});
+ const atlas=setupAtlas({game,controls,sound,business,where,depart,gate,home,focus,chase});
+ function chase(place,kind){
+  pursuit=createChase({game,add,begin,region,controls,rideUI,sound,toast,officer,business,
+   openBoard:()=>atlas.open('world')},place,kind);
+ }
  $('usePlace').onclick=()=>{if(game.status==='playing')use();};
  // Only the district currently occupied is resident. Keep the CBD and vehicle pools.
  function reset(){
+  pursuit?.dispose();pursuit=null;document.body.dataset.chase='';
   const textures=new Set(),geometries=new Set(),materials=new Set();
   for(const child of disposeList)child.traverse(o=>{
    if(o.geometry)geometries.add(o.geometry);
@@ -192,6 +199,7 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
   hud();
  }
  function use(){
+  if(game.area?.kind==='chase')return game.area.interact();
   if(!game.area||game.riding)return false;
   const a=game.area;
   if(a.kind==='lounge'){home();return true;}
@@ -230,7 +238,8 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
  }
  function restart(){
   const a=game.area;if(!a)return false;
-  if(a.us)patrol(business.usCase(a.job.id));
+  if(a.kind==='chase')chase(a.place,a.ride);
+  else if(a.us)patrol(business.usCase(a.job.id));
   else if(a.hub)atJFK();
   else if(a.intl)assignment();
   else if(a.kind==='airport')gate(a.place,a.to,a.carrier,a.usJob);
@@ -268,6 +277,7 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
  }
  function step(dt,c){
   const a=game.area;
+  if(a?.kind==='chase')return pursuit.step(dt,c);
   if(a?.kind==='airport')return board(dt);
   if(a?.kind==='lounge'){game.time+=dt;return;}
   if(a?.kind==='road'&&game.riding&&game.riding.gear>0&&!c.x&&c.y>0){
@@ -322,6 +332,7 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
  }
  function drawSpecial(dt){
   const a=game.area;
+  if(a?.kind==='chase'){pursuit.draw(dt);return false;}
   if(a?.us){
    const g=game.guards[0],person=g.victim,moving=abs(person.x)<7.39;
    if(!g.engaged&&g.hp){
@@ -409,6 +420,7 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
  }
  function hud(){
   const a=game.area;
+  if(a?.kind==='chase')return pursuit.hud();
   let hint='',label='',name='',task='',press='';
   if(!a)return;
   const v=game.riding,p=game.hero;

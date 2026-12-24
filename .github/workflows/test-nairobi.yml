@@ -13,14 +13,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [browser, travel, gears, flight, nyc, uspatrol, usmobile]
+        suite: [browser, travel, gears, flight, nyc, uspatrol, usmobile, world]
     name: Test ${{ matrix.suite }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
       - name: Check combat, vehicles and seven mission routes
-        run: node tests/transmission.mjs && node tests/game.mjs && node tests/business.mjs && node tests/actors.mjs && node tests/sip.mjs && node tests/trips.mjs && node tests/uscombat.mjs
+        run: node tests/transmission.mjs && node tests/game.mjs && node tests/business.mjs && node tests/actors.mjs && node tests/sip.mjs && node tests/trips.mjs && node tests/uscombat.mjs && node tests/chasecombat.mjs
       - name: Prepare Chrome
         run: |
           google-chrome --version
@@ -30,7 +30,7 @@ jobs:
           if [[ "$GITHUB_REF_NAME" == main ]]; then
             base="https://malten-global.github.io/-Lance-Spearman-Demo/"
             site="${base}chapter1/"
-            export GAME_URL="${site}?v=052"
+            export GAME_URL="${site}?v=053"
             for n in {1..30}; do
               rev="$GITHUB_SHA-$GITHUB_RUN_ATTEMPT-$n"
               if curl --max-time 10 -fsSL "${site}main.js?rev=$rev" -o "$RUNNER_TEMP/remote.js" &&
@@ -59,7 +59,7 @@ jobs:
       - name: Preview public game frames
         if: always() && github.ref_name == 'browser-nairobi-controls'
         run: |
-          for frame in title play mobile sedan bike atlas home road gate flight jobs landcruiser stick sip cabin longhaul ocean nyc escort takeoff landing usboard usgate delta baltimore armed custody usphone patrolphone; do
+          for frame in title play mobile sedan bike atlas home road gate flight jobs landcruiser stick sip cabin longhaul ocean nyc escort takeoff landing usboard usgate delta baltimore armed custody usphone patrolphone worldboard pursuit convoy standoff brawl; do
             if test -f "$frame.jpg"; then
               base64 -w 3800 "$frame.jpg" | sed "s|^|PREVIEW-$frame |"
             fi

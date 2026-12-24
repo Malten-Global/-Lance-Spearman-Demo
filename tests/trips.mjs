@@ -282,3 +282,55 @@ test('Manhattan local patrol needs no flight and preserves the Inspector General
  assert.equal(b.usCase().index,1);assert.ok(b.balance()>24000);
  b.accept('ny');assert.equal(g.area.job.id,'ny');assert.ok(!g.hero.armed);
 });
+
+import {courses} from '../chapter1/world.js';
+test('Pursuit board offers unique courses across the six inhabited continents',()=>{
+ assert.equal(new Set(courses.map(p=>p.key)).size,courses.length);
+ assert.equal(new Set(courses.map(p=>p.region)).size,6);
+ assert.equal(courses.length,313);
+ for(const name of ['Nairobi','Eldoret','Tatu City','Baltimore','London','Tokyo','Sydney','Rio de Janeiro'])assert.ok(courses.some(p=>p.name===name));
+});
+for(const [city,kind,right] of [['Nairobi','sedan',false],['Baltimore','bike',true],['Tokyo','landcruiser',false]]){
+ test('Pursuit, controlled stop, two shots and melee, single payout in '+city,()=>{
+  const {game:g,travel:t,until,tick,select,click,sceneCheck}=setup(),b=t.business;
+  const dest=courses.find(p=>p.name===city),before=b.balance();
+  click('worldQuick');ui('worldSearch').value=city;ui('worldSearch').oninput();
+  assert.equal(ui('worldCity').value,dest.key);
+  select('worldRide',kind);click('startChase');
+  assert.equal(g.riding.kind,kind);assert.ok(!g.hero.armed);
+  g.action('drive');assert.ok(g.riding);g.action('shoot');assert.equal(g.hero.ammo,8);
+  t.drawSpecial(.016);sceneCheck();
+  if(kind==='landcruiser')g.action('shiftUp');
+  until(()=>g.area.metres>=304,()=>{
+   if(g.riding.manual&&g.riding.rpm>3700&&g.riding.gear<5)g.action('shiftUp');
+   return {y:1,x:right&&g.area.metres<65?1:0};
+  },38);
+  assert.equal(g.area.phase,'drive');assert.ok(g.hero.hp>0);
+  g.action('interact');assert.ok(g.area.parking);g.action('drive');
+  assert.ok(g.riding);until(()=>g.area.phase==='shoot',{},6);
+  assert.equal(g.riding,null);assert.ok(g.hero.armed);assert.equal(g.guards.length,2);
+  const car=g.cars.find(c=>c.kind===kind);
+  assert.ok(Math.abs(car.x)>7&&car.speed===0);assert.equal(Math.sign(car.x),right?1:-1);
+  t.drawSpecial(.016);sceneCheck();g.action('interact');assert.equal(b.balance(),before);
+  for(let i=0;i<2;i++){
+   assert.ok(g.sidearmTarget());g.action('shoot');
+   until(()=>!g.hero.cd);assert.equal(g.hero.ammo,7-i);
+  }
+  until(()=>g.area.phase==='fight',{},2);assert.equal(g.guards.length,4);
+  assert.ok(!g.hero.armed);g.action('shoot');assert.equal(g.hero.ammo,6);
+  t.drawSpecial(.016);sceneCheck();
+  for(let n=0;n<14&&g.guards.some(v=>v.hp);n++){
+   until(()=>!g.hero.cd&&g.hero.mode!=='hurt'&&!!g.target(2.3),{},9);
+   g.action(n%2?'kick':'punch');for(let i=0;i<27;i++)tick();
+  }
+  until(()=>g.area.phase==='secure',{},2);
+  assert.equal(b.balance(),before);t.drawSpecial(.016);sceneCheck();
+  g.action('interact');assert.equal(g.area.phase,'complete');
+  assert.equal(b.balance(),before+dest.reward);assert.equal(b.closeChase(g.area.ticket),false);
+  assert.equal(b.chaseRecord().closed,1);
+  g.action('interact');assert.ok(t.atlas.visible);
+  click('atlasClose');assert.equal(g.status,'playing');
+  t.restart();assert.equal(g.area.phase,'drive');assert.equal(g.riding.kind,kind);
+  assert.equal(b.balance(),before+dest.reward);t.reset();
+ });
+}

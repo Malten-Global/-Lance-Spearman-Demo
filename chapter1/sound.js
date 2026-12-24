@@ -2,7 +2,7 @@ import {insideCabin,flightClock,CABIN_START,CABIN_SECONDS,FLIGHT_SECONDS} from '
 // Only play the recorded foley shipped with the game. No live audio service.
 const names = ['swish','jab','cross','sweep','kick','block','fall','scuff',
  'door','stand','sedan','bike','power','rumble','tires','brake','bump',
- 'jet','cabin','chime','wheels','ice','sidearm','reload'];
+ 'jet','cabin','chime','wheels','ice','sidearm','reload','rotor'];
 const unit=n=>Math.max(0,Math.min(1,n));
 
 // The tachometer, road physics and engine loops share one gearbox.
@@ -23,7 +23,7 @@ export function motorMix(v,throttle){
 export function createSound(game,button){
  const Audio=window.AudioContext||window.webkitAudioContext;
  let ctx,master,bus,unavailable=!Audio,enabled=true,active=false;
- let flight=null,motor=null,braked=false,brakeTime=-5,epoch=0;
+ let flight=null,pursuers=null,motor=null,braked=false,brakeTime=-5,epoch=0;
  const buffers=new Map(), loading=new Map(), missing=new Set(), playing=new Set();
  try{enabled=localStorage.getItem('lance-sfx')!=='off';}catch{}
  function display(){
@@ -135,7 +135,7 @@ export function createSound(game,button){
   motor=null;braked=false;
  }
  function silence(){
-  epoch++;stopMotor();flight=null;
+  epoch++;stopMotor();flight=null;pursuers=null;
   for(const h of playing)stop(h);
  }
  function shot(name,gain,rate=1,pan=0,delay=0){
@@ -224,16 +224,33 @@ export function createSound(game,button){
    a.touchdown=true;if(t<FLIGHT_SECONDS*.90)shot('wheels',.88);
   }
  }
+ function convoyMix(a){
+  if(!pursuers)pursuers={};
+  const mixLayer=(name,level,rate,pan)=>{
+   if(level<.002){stop(pursuers[name]);pursuers[name]=null;return;}
+   const h=pursuers[name]||=voice(name,0,rate,true,0,pan);
+   if(!h)return;
+   h.gain.gain.setTargetAtTime(level,ctx.currentTime,.13);
+   h.source.playbackRate.setTargetAtTime(rate,ctx.currentTime,.12);
+  };
+  const {heli,bikes,car}=a.convoy,p=game.hero;
+  const d=Math.hypot(heli.x-p.x,heli.y,heli.z-p.z);
+  mixLayer('rotor',heli.visible?Math.min(.67,10.5/d):0,1+.023*Math.sin(game.time*1.8),0);
+  const speed=unit(bikes[0].speed/32);
+  mixLayer('rumble',a.phase==='drive'?.14+.11*speed:0,.85+speed*.54,-.38);
+  mixLayer('power',car.empty?0:.095+.065*speed,.71+speed*.57,.41);
+ }
  function tick(throttle){
   if(game.status==='victory'||game.status==='down'||game.status==='complete'){
    // Let a final blow and the delayed landing finish under the result card.
-   stopMotor();return;
+   if(pursuers)silence();else stopMotor();return;
   }
   mix();
   if(game.area?.kind==='airport'){
    if(active&&ctx?.state==='running')flightMix(game.area);
    return;
   }
+  if(active&&ctx?.state==='running'&&game.area?.kind==='chase')convoyMix(game.area);
   const suspect=game.area?.us&&game.guards[0];
   if(active&&suspect?.mode==='assault'){
    // Distant impacts follow the witness flinch, once per attack cycle.

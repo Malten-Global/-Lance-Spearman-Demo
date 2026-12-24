@@ -1,4 +1,4 @@
-import {initialize,advance,shift,selectGear} from './transmission.js?v=052';
+import {initialize,advance,shift,selectGear} from './transmission.js?v=053';
 // Chapter 1 simulation. Metres, seconds, +Y up, heading 0 looks down -Z.
 export const clamp=(n,min,max)=>Math.min(max,Math.max(n,min));
 export const angle=(a,b)=>Math.atan2(b.x-a.x,a.z-b.z);
@@ -32,6 +32,9 @@ const spawn=[[-.05,12.33],[-3.8,-4.1]];
 const points=(a,n)=>({x:a.x+sin(a.a)*n,z:a.z-cos(a.a)*n});
 const collision=(p,r,box)=>hypot(max(0,abs(p.x-box.x)-box.w/2),max(0,abs(p.z-box.z)-box.d/2))<r;
 const patrol=area=>area?.kind==='town'&&!!area.us;
+const chase=area=>area?.kind==='chase';
+const firearmPhase=area=>patrol(area)||(chase(area)&&area.phase==='shoot');
+const meleePhase=area=>!chase(area)||area.phase==='fight';
 const capacity=8,range=18,recoil=.24;
 // Civilians are separate from the combat roster. They also obstruct a shot.
 function inPath(a,b,person){
@@ -46,7 +49,7 @@ export function newGame(blocks=[],events=()=>{}){
  function start(level=0,practice=false,area=null){
   level=clamp(Math.floor(Number(level)||0),0,6);
   const p=Object.assign(makeFighter(-.8,14),{a:0,hp:100,max:100,combo:0,lastPunch:-5,dodgeReady:0,block:false,next:null});
-  if(patrol(area))Object.assign(p,{armed:true,ammo:capacity,reload:0,shot:0});
+  if(patrol(area)||chase(area))Object.assign(p,{armed:firearmPhase(area),ammo:capacity,reload:0,shot:0});
   Object.assign(s,{level,practice,area,blocks:area?.blocks||blocks,status:'playing',hero:p,cam:0,camAge:0,time:0,riding:null,progress:0,combo:0,chain:0,
    cars:vehicles.map(v=>({...v,a:0,speed:0,steer:0,braking:false})),targets:[],guards:[],boss:false,impact:0,flash:0});
   for(const car of s.cars)initialize(car);
@@ -85,6 +88,7 @@ export function newGame(blocks=[],events=()=>{}){
   if(free(o.x,z,r))o.z=z;
  }
  function nearCar(which){
+  if(chase(s.area))return;
   const p=s.hero;
   return s.cars.filter(v=>(!which||v.kind===which)&&dist(v,p)<4.75&&sight(p,v,v))
    .sort((a,b)=>dist(a,p)-dist(b,p))[0];
@@ -119,6 +123,8 @@ export function newGame(blocks=[],events=()=>{}){
   }else tip(t.label+' secured   •   '+s.progress+' / '+s.targets.length);
  }
  function interact(){
+  // The pursuit owns both the controlled roadside exit and the final handover.
+  if(chase(s.area))return s.area.interact?.();
   if(s.riding)return drive();
   if(s.area&&s.area.interact?.())return;
   if(s.area)return nearCar()?drive():tip('Use T for routes and jobs.');
@@ -140,13 +146,23 @@ export function newGame(blocks=[],events=()=>{}){
  function clearLane(a,b){
   return sight(a,b)&&!s.guards.some(g=>g.victim&&inPath(a,b,g.victim));
  }
+ function equipSidearm(enabled){
+  const p=s.hero;
+  if(!p||!chase(s.area))return false;
+  p.armed=!!enabled&&firearmPhase(s.area)&&!s.riding;
+  if(!p.armed){
+   p.reload=p.shot=0;
+   if(p.mode==='shoot')pose(p,'idle',1);
+  }
+  return p.armed;
+ }
  // Only active suspects in front of the camera are eligible for aim assist.
  function sidearmTarget(){
   const p=s.hero;
-  if(!patrol(s.area)||!p.armed||s.riding||s.status!=='playing'||!p.hp)return null;
+  if(!firearmPhase(s.area)||!p.armed||s.riding||s.status!=='playing'||!p.hp)return null;
   let chosen=null,nearest=range;
   for(const g of s.guards){
-   if(g.hp<=0||g.mode==='down'||!(g.armed||g.disarmed))continue;
+   if(g.hp<=0||g.mode==='down'||!(g.armed||(patrol(s.area)&&g.disarmed)))continue;
    const d=dist(p,g);
    if(d>nearest||abs(turn(s.cam,angle(p,g)))>PI*.31||!clearLane(p,g))continue;
    chosen=g;nearest=d;
@@ -166,7 +182,7 @@ export function newGame(blocks=[],events=()=>{}){
   if(!g)return tip('Face an active suspect within 18 m. Keep civilians clear.');
   p.a=angle(p,g);p.ammo--;p.cd=.38;p.shot=recoil;p.next=null;p.combo=0;
   pose(p,'shoot',recoil);
-  const damage=min(2,g.hp);
+  const damage=chase(s.area)?g.hp:min(2,g.hp);
   g.hp-=damage;g.armed=false;g.disarmed=true;g.engaged=g.aggro=true;
   g.flash=.18;g.cd=.8;g.speed=0;g.knock=p.a;g.force=g.hp?0:1.3;g.shot=0;
   pose(g,g.hp?'hurt':'down',g.hp?.31:.65);
@@ -197,14 +213,18 @@ export function newGame(blocks=[],events=()=>{}){
    if(message)tip(message);else result('shift',{gear:v.gear});
    return;
   }
-  if(key==='drive'||key==='bike'||key==='landcruiser')return drive(key==='drive'?undefined:key);
+  if(key==='drive'||key==='bike'||key==='landcruiser'){
+   if(chase(s.area))return key==='drive'&&s.riding?interact():undefined;
+   return drive(key==='drive'?undefined:key);
+  }
   if(key==='interact')return interact();
   if(s.riding||p.hp<=0||p.y>0||p.vy>0||p.mode==='hurt'||p.mode==='dodge')return;
-  if(patrol(s.area)&&p.armed){
+  if(firearmPhase(s.area)&&p.armed){
    if(key==='shoot')return shoot(p);
    if(key==='reload'&&clear(p))return reload(p);
   }
   if(key==='punch'||key==='kick'){
+   if(!meleePhase(s.area))return tip('Use the sidearm against armed bandits.');
    if(p.block)return tip('Release block to strike.');
    if(p.cd>.0001){if(p.cd<.16)p.next=key;return;}
    strike(key);
@@ -217,7 +237,7 @@ export function newGame(blocks=[],events=()=>{}){
  function hit(){
   const p=s.hero,kick=p.mode==='kick',g=target(kick?2.7:2.36);
   p.hit=true;
-  if(!g||abs(turn(p.a,angle(p,g)))>1.35)return;
+  if(!meleePhase(s.area)||!g||abs(turn(p.a,angle(p,g)))>1.35)return;
   const damage=kick?2:1;g.hp=max(0,g.hp-damage);g.aggro=true;g.flash=.18;
   if(patrol(s.area)&&g.armed){
    g.engaged=true;g.shot=0;
@@ -227,7 +247,7 @@ export function newGame(blocks=[],events=()=>{}){
   pose(g,g.hp?'hurt':'down',g.hp?.31:.65);
   s.combo=s.chain>0?s.combo+1:1;s.chain=1.3;s.impact=kick?.16:.1;
   result('hit',{guard:g,damage,combo:s.combo,kind:p.mode});
-  if(g.boss&&!g.hp&&!patrol(s.area))return complete();
+  if(g.boss&&!g.hp&&!patrol(s.area)&&!chase(s.area))return complete();
   if(!g.hp&&!s.area&&!s.practice&&s.level===0&&!s.guards.some(activeGuard))tip('Area clear. Meet the contact at the gold marker.');
  }
  function hurt(g){
@@ -251,8 +271,8 @@ export function newGame(blocks=[],events=()=>{}){
     p.reload=max(0,p.reload-dt);
     if(!p.reload)p.ammo=capacity;
    }
-   if(p.mode==='shoot'&&p.t>=p.duration)pose(p,'idle',1);
   }
+  if(p.mode==='shoot'&&p.t>=p.duration)pose(p,'idle',1);
   if(p.mode==='dodge'){
    const k=dt*8.7*(1-.65*p.t/p.duration);
    move(p,sin(p.evade)*k,-cos(p.evade)*k);
@@ -268,7 +288,7 @@ export function newGame(blocks=[],events=()=>{}){
    if(p.t>=p.duration)pose(p,'idle',1);
   }
   if(p.mode==='hurt'&&p.t>=p.duration)pose(p,'idle',1);
-  if(p.next&&!p.cd){const k=p.next;p.next=null;if(!c.block&&clear(p)&&!p.y&&!p.vy)strike(k);}
+  if(p.next&&!p.cd){const k=p.next;p.next=null;if(meleePhase(s.area)&&!c.block&&clear(p)&&!p.y&&!p.vy)strike(k);}
   if(p.vy||p.y>0){p.vy-=18*dt;p.y=max(0,p.y+p.vy*dt);if(!p.y){p.vy=0;pose(p,'idle',1);result('land');}}
   p.block=!!c.block&&clear(p)&&p.y===0&&p.cd===0;
   const amount=min(1,hypot(c.x,c.y)),dir=Math.atan2(c.x,c.y)+s.cam;
@@ -349,11 +369,11 @@ export function newGame(blocks=[],events=()=>{}){
    if(g.t>=g.duration*.42&&!g.hit){g.hit=true;hurt(g);}
    if(g.t<g.duration)return;pose(g,'idle',1);
   }
-  const us=patrol(s.area);
-  if(us&&g.armed&&rangedGuard(g,d))return;
-  if(!s.riding&&(g.aggro||d<(s.practice?1.42:g.boss?10:7))&&d<(us&&g.disarmed?22:16)&&sight(g,p)){
+  if(firearmPhase(s.area)&&g.armed&&rangedGuard(g,d))return;
+  const rushing=chase(s.area)&&s.area.phase==='fight';
+  if(!s.riding&&(rushing||g.aggro||d<(s.practice?1.42:g.boss?10:7))&&d<(patrol(s.area)&&g.disarmed?22:16)&&sight(g,p)){
    g.a=angle(g,p);
-   const waiting=(s.practice||s.level===0)&&g===s.guards[0]&&!g.aggro&&d>1.47&&dist(p,{x:-.8,z:14})<.45;
+   const waiting=!chase(s.area)&&(s.practice||s.level===0)&&g===s.guards[0]&&!g.aggro&&d>1.47&&dist(p,{x:-.8,z:14})<.45;
    if(!waiting)g.aggro=true;
    if(d<1.74&&!g.cd&&!waiting){g.speed=0;g.hit=false;pose(g,'windup',g.boss?.36:.56);return;}
    g.speed=d>1.53&&!waiting?(g.boss?3.8:2.65):0;
@@ -374,7 +394,7 @@ export function newGame(blocks=[],events=()=>{}){
  }
  function tickCar(v,dt,c){
   const bike=v.kind==='bike';
-  advance(v,dt,c,s.area?.kind==='road');
+  advance(v,dt,c,s.area?.kind==='road'||chase(s.area));
   v.steer+=(c.x-v.steer)*min(1,dt*8);
   const sign=Math.sign(v.speed);
   const a=v.a+v.steer*dt*(bike?2.1:v.manual?1.42:1.65)*clamp(v.speed/4,-1,1)*(c.jump?1.5:1);
@@ -403,6 +423,6 @@ export function newGame(blocks=[],events=()=>{}){
   if(s.riding)tickCar(s.riding,dt,c);else tickHero(dt,c);
   for(const g of s.guards){if(s.status!=='playing')break;tickGuard(g,dt);}
  }
- Object.assign(s,{start,action,step,free,sight,nearCar,target,sidearmTarget});
+ Object.assign(s,{start,action,step,free,sight,nearCar,target,sidearmTarget,equipSidearm});
  return s;
 }

@@ -1,3 +1,4 @@
+import {setupWorld} from './world.js?v=053';
 import {cities} from './america.js?v=052';
 import {places,stop,airlines,route} from './routes.js?v=050';
 const $=id=>document.getElementById(id);
@@ -30,7 +31,7 @@ function chart(start,end,flying){
   '<rect width="360" height="366" fill="url(#grid)"/>'+dots+
   '<polyline stroke="#ffbf53" stroke-width="2.7" '+(flying?'stroke-dasharray="6 4"':'')+' points="'+path+'" fill="none"/>'+labels;
 }
-export function setupAtlas({game,controls,sound,business,where,depart,gate,home,focus}){
+export function setupAtlas({game,controls,sound,business,where,depart,gate,home,focus,chase}){
  const panel=$('atlas'),road=$('roadPlace'),carrier=$('carrier'),fly=$('flightPlace');
  let page='roads',previous='title',origin=null,hub;
  function refresh(){
@@ -85,14 +86,20 @@ export function setupAtlas({game,controls,sound,business,where,depart,gate,home,
  search.oninput=()=>filterUS();
  city.onchange=dispatchCard;
  $('usAccept').onclick=()=>business.acceptUS(city.value);
+ const showWorld=setupWorld(business,(place,kind)=>{close();chase(place,kind);});
  function showPage(which){
   page=which;$('nyFlight').hidden=true;
   $('balance').textContent=money(business.balance());$('balance').hidden=page==='jobs';
-  $('jobPage').hidden=page!=='jobs';$('routePage').hidden=page==='jobs'||page==='us';$('usPage').hidden=page!=='us';
-  $('atlasTitle').textContent=page==='us'?'USA jobs':'Explore Kenya';
-  $('regionLabel').textContent=page==='us'?'JFK  /  United States':origin.name+' / Kenya';
-  for(const key of ['air','roads','jobs','us'])$(key+'Tab').setAttribute('aria-selected',String(page===key));
+  $('jobPage').hidden=page!=='jobs';$('routePage').hidden=page==='jobs'||page==='us'||page==='world';$('worldPage').hidden=page!=='world';$('usPage').hidden=page!=='us';
+  $('atlasTitle').textContent=page==='world'?'World chase':page==='us'?'USA jobs':'Explore Kenya';
+  $('regionLabel').textContent=page==='world'?'Special assignment':page==='us'?'JFK  /  United States':origin.name+' / Kenya';
+  for(const key of ['air','roads','jobs','us','world'])$(key+'Tab').setAttribute('aria-selected',String(page===key));
   panel.firstElementChild.scrollTop=0;
+  if(page==='world'){
+   const here=where();
+   const key=here.country?here.key:here.state?'us-'+(here.key||'NY-new-york'):game.area?'ke-'+here.id:null;
+   showWorld(key,game.riding?.kind);return;
+  }
   if(page==='us'){showUS();return;}
   if(page==='jobs'){business.render($('jobPage'));return;}
   const air=page==='air';
@@ -101,8 +108,9 @@ export function setupAtlas({game,controls,sound,business,where,depart,gate,home,
  }
  function open(which='roads'){
   if((game.area?.intl&&game.area.kind!=='town')||!panel.hidden||!$('panel').hidden||!['playing','title'].includes(game.status))return;
+  if(where().country&&which==='roads')which='world';
   if(where().state&&which==='roads')which='us';
-  origin=where().state?stop('Nairobi'):where();previous=game.status;game.status=previous==='title'?'title':'paused';
+  origin=where().state||where().country?stop('Nairobi'):where();previous=game.status;game.status=previous==='title'?'title':'paused';
   controls.reset();sound.sync();panel.hidden=false;
   $('regionLabel').textContent=origin.name+' / Kenya';
   const items=places.filter(p=>p!==origin).sort((a,b)=>a.name.localeCompare(b.name));
@@ -118,7 +126,8 @@ export function setupAtlas({game,controls,sound,business,where,depart,gate,home,
   if(panel.hidden)return;
   panel.hidden=true;game.status=previous;controls.reset();sound.sync();focus();
  }
- for(const key of ['air','roads','jobs','us'])$(key+'Tab').onclick=()=>showPage(key);
+ for(const key of ['air','roads','jobs','us','world'])$(key+'Tab').onclick=()=>showPage(key);
+ $('worldQuick').onclick=()=>open('world');
  $('usQuick').onclick=()=>open('us');
  $('explore').onclick=$('journey').onclick=()=>open();
  $('atlasClose').onclick=close;road.onchange=fly.onchange=refresh;carrier.onchange=flights;

@@ -1,10 +1,22 @@
 # Lance Spearman · Nairobi
 
-[Play Chapter 1](https://malten-global.github.io/-Lance-Spearman-Demo/chapter1/?v=052). The Courier Conspiracy is a standalone WebGL demo. The browser version uses original low-poly graphics and synchronized sound effects. It runs separately from the Unreal project.
+[Play Chapter 1](https://malten-global.github.io/-Lance-Spearman-Demo/chapter1/?v=053). The Courier Conspiracy is a standalone WebGL demo. The browser version uses original low-poly graphics and synchronized sound effects. It runs separately from the Unreal project.
 
 Choose **Practice** for a repeatable encounter with two guards, the gold 504, motorcycle and Toyota Land Cruiser. Practice preserves campaign progress and lets Lance survive at one health point. Guards return after a short delay if their starting spot is clear. Use **R** for a fresh setup at any time.
 
 For a quick combat test, stand at spawn, press **J**, wait about half a second, then press **F**. The nearest guard has three health points. Punches deal one, kicks deal two. A frontal block reduces incoming damage. Dodge the red windup cue. Wait for landing, release block and aim at a nearby opponent before striking. The next punch alternates hands if timed within the combo window.
+
+## World chase
+
+Choose **World chase** from the title or Travel & jobs. Search for a city or choose a region. All 313 selectable courses use a compressed 300-metre pursuit and a roadside ambush, with regional scenery and selected landmarks. The selector includes all 50 Kenyan stops, all 164 USA jobs locations, and 99 additional places. Routes and payouts are fictional.
+
+1. Choose the automatic 504 or motorcycle, or the manual Land Cruiser. Select first with X in the Land Cruiser. Hold W or Gas to accelerate. A and D steer. Change lanes when a bike closes in. Each sideswipe costs six health points. The chase camera looks back at the pursuers at the start. Press C or View to switch views.
+2. At the marked turnout, press E or tap **Pull over & exit**. The vehicle steers onto the nearest shoulder, brakes and stops. Lance exits with his sidearm. No firing while driving.
+3. Face the two armed riders and press U once per opponent. Dodge incoming fire with Q. After both riders are subdued, Lance puts away his weapon automatically.
+4. Defeat the two approaching drivers with J for punch, F for kick, L for block and Q for dodge. Press E to hand the crew to police for a KSh reward. Press E again to select another chase. R restarts from the beginning.
+5. The browser saves the latest location and vehicle selection, completed pursuit count and earnings when storage is available. Other ongoing police work stays separate.
+
+The helicopter's rotors, a second engine and motorcycle sounds play over your own vehicle. The helicopter leaves as the drivers take over. The pursuit uses the same touch controls as on-foot combat and driving. On a standard gamepad, use RT for acceleration or shooting, X for pulling over and handover, B to punch, Y to kick and R3 to change the camera.
 
 ## Gearboxes
 
@@ -42,7 +54,7 @@ A missed swing makes a swish. A hit adds a thud, blocks have a softer impact, an
 
 A boarding chime starts the flight. The aircraft engines fade into cabin ambience while Lance takes a sip of whisky at his window seat. The exterior sound returns on approach, followed by the wheels touching down.
 
-The 24 mono WAV clips in `audio/` are original effects made with Sound for this demo. They were trimmed, layered and leveled, with matched crossfades on engine and tire loops. All sounds are served locally with the game.
+The 25 mono WAV clips in `audio/` are original effects made with Sound for this demo. They were trimmed, layered and leveled, with matched crossfades on engine and tire loops. All sounds are served locally with the game.
 
 ## Controls
 
