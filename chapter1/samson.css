@@ -51,3 +51,5 @@ body[data-trip=samson] #onfoot [data-hold=block].held{color:#0d181e;background:#
  body[data-trip=samson] #stick{width:100px}
  body[data-trip=samson] #mission{max-width:38vw}
 }
+body[data-trip=samson] #sound[data-state=locked]::after{top:20%;right:calc(100% + 150px)}
+@media(max-width:840px){body[data-trip=samson] #sound[data-state=locked]::after{display:none}}

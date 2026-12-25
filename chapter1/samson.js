@@ -184,7 +184,8 @@ function court(place){
  }
  const sign=canvas(1024,144);
  rect(sign,0,0,1024,144,'#122534');rect(sign,0,132,1024,12,'#edaa51');
- lettering(sign,place.name.toUpperCase()+'   /   '+place.country.toUpperCase(),512,67,87,946,'#ffda89','bold Barlow');
+ for(const x of [38,754])for(let i=0;i<3;i++)rect(sign,x,56+i*13,232,4,'#bb884c');
+ lettering(sign,place.name.toUpperCase(),512,67,87,434,'#ffda89','bold Barlow');
  box(0,1.23,-3.58,7.76,1.04,.098,0x122534);
  art(sign,0,1.23,-3.51,7.7,1.03,0);
  const root=s.done();
@@ -210,7 +211,8 @@ export function createBout({game,begin,hero,cars,region,add,controls,sound,busin
    if(a.phase==='won'){launch(contract);return;}
    if(a.phase==='lost'){launch(contract,true);return;}
   }
-  fight.action(key);
+  fight.action(key==='wrestle'?'interact':key);
+  hud();
  }
  $('boutAction').onclick=()=>action('interact');
  $('boutBoard').onclick=board;
@@ -230,7 +232,7 @@ export function createBout({game,begin,hero,cars,region,add,controls,sound,busin
     write('boutFlag',win?'Lance wins by pin':loss?'Contract held by Samson':'Black belt  /  Judo');
     write('boutAction',win?contract.job?'Resume job':'Start chase':loss?'Rematch':'Fight Samson');
     write('boutInstructions',win?'Finish the assignment to earn '+cash(contract.reward)+'.':
-     loss?'He kept the job. Block his first strike, then wrestle him down.':
+     loss?'He kept the job. Hold '+(touch?'Block, then tap Wrestle.':'L, then press E to wrestle.'):
      'He stole your contract. '+(touch?'Hold Block, then tap Wrestle':'Hold L to block, then press E to wrestle')+' when the signal turns gold.');
     write('boutRecord',history.wins+' pins   /   '+history.losses+' losses');
    }
@@ -254,12 +256,12 @@ export function createBout({game,begin,hero,cars,region,add,controls,sound,busin
   const down=ground?ease(clamp(a.elapsed*.86,0,1)):0;
   const weight=['won','lost'].includes(a.phase)?1:down;
   const aspect=camera.aspect,midX=(p.x+s.x)/2,midZ=(p.z+s.z)/2;
-  const width=max(ground?4.7:0,Math.abs(p.x-s.x)+1.87),compact=aspect<1;
+  const compact=aspect<1,width=max(ground?4.7:0,Math.abs(p.x-s.x)+(compact?1.28:1.87));
   const fov=compact?61:45;
   const range=max(compact?4.5:3.99,width/(2*aspect*Math.tan(fov*PI/360))*(compact?1.06:1.25));
   const shake=sin(game.time*120)*game.impact*.31;
   camera.position.set(midX+.15+shake,1.51+weight*1.64+shake,midZ+range+.38-weight*.34);
-  camera.lookAt(midX,1.13-weight*.52,midZ);
+  camera.lookAt(midX,(compact?1.13:1)-weight*.52,midZ);
   camera.fov=fov;camera.updateProjectionMatrix();
  }
  return {step:fight.step,draw,action,hud,continueJob:()=>launch(contract),dispose(){

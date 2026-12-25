@@ -38,13 +38,21 @@ await run('samson',async({open,until,picture})=>{
  await until('Tap Face Samson for a Baltimore motorcycle contract',g=>g.area.kind==='samson'&&g.area.place.name==='Baltimore'&&g.area.ride==='bike');
  await picture('samphone');await phone.click('#boutAction');
  const session=await phone.page.context().newCDPSession(phone.page);
- const center=(selector,id)=>phone.page.locator(selector).evaluate((el,id)=>{
-  const b=el.getBoundingClientRect();return {x:b.x+b.width/2,y:b.y+b.height/2,id};
- },id);
+ const center=async(selector,id)=>{
+  const button=phone.page.locator(selector);
+  await button.waitFor({state:'visible',timeout:18000});
+  return button.evaluate((el,id)=>{
+   const b=el.getBoundingClientRect(),x=b.x+b.width/2,y=b.y+b.height/2;
+   if(!el.contains(document.elementFromPoint(x,y)))throw Error('Covered control '+el.outerHTML);
+   return {x,y,id};
+  },id);
+ };
  const block=await center('#onfoot [data-hold=block]',1);
  const fingers=(...touchPoints)=>session.send('Input.dispatchTouchEvent',{type:touchPoints.length?'touchStart':'touchEnd',touchPoints});
  await fingers(block);
  try{
+  await until('Block held on phone',g=>g.hero.mode==='block',20000);
+  await picture('samguard');
   await until('Touch block sets up the pin',g=>g.area.ready&&!document.getElementById('wrestle').disabled,45000);
   await fingers(block,await center('#wrestle',2));
  }finally{await fingers();}
