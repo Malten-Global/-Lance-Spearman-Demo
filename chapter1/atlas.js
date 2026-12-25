@@ -1,4 +1,4 @@
-import {setupWorld} from './world.js?v=053';
+import {setupWorld} from './world.js?v=058';
 import {cities} from './america.js?v=052';
 import {places,stop,airlines,route} from './routes.js?v=050';
 const $=id=>document.getElementById(id);
@@ -64,6 +64,7 @@ export function setupAtlas({game,controls,sound,business,where,depart,gate,home,
   $('usFee').textContent=job?money(job.reward):'';
   $('usBrief').textContent=job?job.stage===3?'The suspect is down. Complete the police handover to collect the reward.':job.brief+' Stop the assault and hand the suspect to police.':'';
   $('usAccept').textContent=p?.local&&job.stage<=1?'Start patrol':['Go to JFK','Board at JFK','Resume patrol','Resume handover'][job?.stage||0];
+  if(job&&!job.stage&&business.rival.status('patrol/'+job.id)==='stolen')$('usAccept').textContent='Reclaim from Samson';
   $('usSummary').textContent=(job?.index?job.index+' closed here · ':'')+'Fictional routes, license and cases';
  }
  function filterUS(key){
@@ -86,7 +87,7 @@ export function setupAtlas({game,controls,sound,business,where,depart,gate,home,
  search.oninput=()=>filterUS();
  city.onchange=dispatchCard;
  $('usAccept').onclick=()=>business.acceptUS(city.value);
- const showWorld=setupWorld(business,(place,kind)=>{close();chase(place,kind);});
+ const showWorld=setupWorld(business,(place,kind,fight)=>{close();chase(place,kind,fight);});
  function showPage(which){
   page=which;$('nyFlight').hidden=true;
   $('balance').textContent=money(business.balance());$('balance').hidden=page==='jobs';

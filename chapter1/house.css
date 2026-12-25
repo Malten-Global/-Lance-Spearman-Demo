@@ -86,3 +86,45 @@ body[data-living=sleep] #view{filter:brightness(.72) saturate(.82) hue-rotate(-9
  body[data-trip=house] #stick{bottom:var(--base);width:clamp(76px,15vw,110px)}
  #tourWalk{top:57px;left:var(--pad)}
 }
+
+/* Passage to the garage, and the three bays in the same order as the cars. */
+body[data-trip=house][data-living=shower] #stick{display:none}
+#housePlay #houseNav button{padding:0 9px}
+#housePlay #walkGarage,#housePlay #rinseNow{color:#ffd787;border-color:#ffc34d8c}
+#garageBays{display:flex;gap:6px;position:absolute;bottom:calc(var(--base) + 63px);left:50%;transform:translateX(-50%)}
+#garageBays button{display:grid;place-items:center;width:138px;padding:6px 5px;gap:1px}
+#garageBays small{font-size:13px;letter-spacing:.07em;color:#b3c9d8}
+#garageBays button[aria-pressed=true]{background:#102e38;border:2px solid var(--gold);color:var(--gold)}
+#garageBays button[aria-pressed=true] small{color:#fff3d8}
+@media(max-width:1160px){
+ #housePlay #houseActions button{padding:0 8px;font-size:16px}
+ #housePlay #houseNav button{padding:0 6px;font-size:16px}
+ #housePlay #houseAddress{font-size:12px}
+}
+@media(max-width:890px),(pointer:coarse){
+ #housePlay #houseBottom{grid-template-columns:1fr auto}
+ #housePlay #houseInfo{position:fixed;top:max(65px,calc(env(safe-area-inset-top) + 58px));left:var(--side);
+  background:#081929c9;border-left:3px solid #f9c460;border-radius:4px;padding:7px 10px}
+ #housePlay #houseActions{grid-area:1/2}
+ #housePlay #houseNav{grid-area:2/1/3/3;justify-self:center;width:min(100%,480px)}
+ #housePlay #houseNav button{flex:1 1 auto;padding:0 4px;font-size:clamp(12px,3.67vw,16px)}
+ #housePlay #houseHint{display:none}
+ #garageBays{bottom:calc(var(--base) + 138px)}
+ #garageBays button{width:112px;font-size:16px}
+}
+@media(max-width:580px){
+ #housePlay #houseInfo{top:max(96px,calc(env(safe-area-inset-top) + 94px))}
+ #housePlay #houseNav button{font-size:clamp(12px,3.66vw,16px);padding:0 2px;letter-spacing:.025em}
+ #garageBays{left:auto;right:var(--side);transform:none;bottom:calc(var(--base) + 126px);gap:4px;flex-direction:column}
+ #housePlay[data-room=garage] #homeAct,#garageBays button{width:146px}
+ #garageBays button{padding:3px 4px}
+}
+@media(max-height:510px) and (orientation:landscape){
+ #housePlay #houseInfo{top:54px}
+ #housePlay #houseNav{grid-area:1/1;padding:2px;max-width:55vw;margin-left:calc(15vw + 10px)}
+ #housePlay #houseNav button{padding:0 2px;font-size:clamp(11px,2.15vw,15px);letter-spacing:.02em}
+ #housePlay #houseActions button{font-size:15px;padding:0 6px;min-width:auto}
+ #garageBays{bottom:calc(var(--base) + 49px);left:50%;right:auto;flex-direction:row;transform:translateX(-50%)}
+ #garageBays button{width:clamp(80px,16vw,116px);min-height:31px;padding:2px;font-size:14px}
+ #garageBays small{display:none}
+}

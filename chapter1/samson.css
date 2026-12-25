@@ -1,0 +1,53 @@
+#rivalRow{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#0a152064;border:1px solid #ffca792a;border-radius:5px;padding:9px;margin:8px 0 10px;color:#efe2cd;font:16px/1.22 Barlow}
+#rivalRow button,#heldContract{flex-shrink:0;color:#ffd589;border:1px solid #e2a756b3;padding:8px 12px;font:17px Barlow;text-transform:uppercase;border-radius:4px;background:#58262075}
+#heldContract{width:100%;margin-bottom:8px}
+#rivalRow button:hover,#heldContract:hover{background:#89352e}
+body:not([data-trip=samson]) :is(#duel,#wrestle),
+body[data-trip=samson] :is(#mapbox,#prompt,#notice,#carKey,#lcKey,#onfoot [data-action=bike],#onfoot [data-action=interact]:not(#wrestle),#onfoot [data-action=jump],#onfoot [data-hold=sprint]){display:none}
+body[data-trip=samson]:is([data-bout=intro],[data-bout=won],[data-bout=lost],[data-bout=pin],[data-bout=throw]) :is(#onfoot,#stick,#stats){display:none}
+#boutCard,#boutCue{position:absolute;z-index:3;background:linear-gradient(118deg,#071926fa,#101f2df2);color:#fff7e8;bottom:var(--bt);left:50%;transform:translateX(-50%);border-radius:6px;box-shadow:0 5px 36px #0b141c40}
+#boutCard{pointer-events:auto;padding:14px 18px;display:grid;grid-template-columns:1fr auto;gap:5px 20px;width:min(570px,92vw);border-left:4px solid #d5563c}
+#boutFlag,#boutRecord{font:16px Barlow;letter-spacing:.09em;color:#ffc56a;text-transform:uppercase}
+#boutRecord{color:#b9d6d9;grid-row:1;grid-column:2;text-align:center;font-size:14px}
+#boutTitle{margin:0;font:normal 29px/1.2 Anton;text-transform:uppercase}
+#boutInstructions{font:17px/1.23 Barlow;color:#dde5e7}
+#boutChoices{grid-row:2/4;grid-column:2;display:grid;gap:5px}
+#boutChoices button{font:18px Barlow;text-transform:uppercase;min-width:130px;border-radius:4px;padding:6px 13px;background:#223848}
+#boutChoices #boutAction,#onfoot #wrestle{color:#112231;background:var(--gold);border-color:#fff3b2}
+#boutChoices button:hover{filter:brightness(1.15)}
+#boutCue{bottom:calc(var(--bt) + 80px);padding:9px 19px;overflow:hidden;font:20px Barlow;text-transform:uppercase;letter-spacing:.05em;text-align:center;width:max-content;max-width:94vw}
+#boutClock{position:absolute;bottom:0;left:0;width:100%;height:4px;transform-origin:left;background:#ad421e}
+[data-bout=opening] #boutCue{color:#091c2c;background:#ffd069}
+[data-bout=windup] #boutCue{background:#851e13ee}
+#onfoot #wrestle{order:5;min-width:85px}
+#onfoot #wrestle kbd{color:inherit}
+#onfoot #wrestle:disabled{background:#112836de;color:#bdcccd;border-color:#9caeaf66;cursor:default}
+body[data-trip=samson] #onfoot [data-hold=block]{border-color:var(--gold)}
+body[data-trip=samson] #onfoot [data-hold=block].held{color:#0d181e;background:#ffc956}
+@media(pointer:coarse),(max-width:760px){
+ body[data-trip=samson] #stats{bottom:calc(var(--bt) + 142px);width:110px}
+ body[data-trip=samson] #onfoot{grid-template-columns:repeat(2,1fr);grid-template-rows:auto;min-width:149px}
+ #onfoot #wrestle{grid-column:1/-1}
+ #boutCue{bottom:calc(var(--bt) + 202px);font-size:16px;padding:8px 12px}
+ body[data-trip=samson] #mission{max-width:63vw}
+ body[data-trip=samson] #mission h2{font-size:20px}
+}
+@media(max-width:580px){
+ #boutCard{padding:13px 14px;gap:5px 8px;bottom:calc(14px + env(safe-area-inset-bottom))}
+ #boutChoices{grid-area:4/1/5/3;grid-template-columns:1fr 1fr;margin-top:8px}
+ #boutInstructions{grid-column:1/-1}
+ #boutTitle{grid-column:1/-1;font-size:26px}
+ #boutFlag,#boutRecord{font-size:13px}
+ #boutChoices button{min-height:42px;font-size:16px;min-width:0}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #boutCard{width:33vw;left:2%;bottom:4%;transform:none;display:flex;flex-direction:column;gap:5px;padding:10px}
+ #boutChoices button{min-width:0;font-size:15px}
+ #boutTitle{font-size:21px}
+ #boutRecord{display:none}
+ #boutFlag,#boutInstructions{font-size:14px}
+ #boutCue{bottom:8px;font-size:14px;max-width:37vw}
+ body[data-trip=samson] #stats{bottom:calc(var(--bt) + 114px)}
+ body[data-trip=samson] #stick{width:100px}
+ body[data-trip=samson] #mission{max-width:38vw}
+}

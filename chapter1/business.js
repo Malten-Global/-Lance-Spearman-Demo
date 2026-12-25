@@ -1,4 +1,5 @@
-import {courseByKey,rides} from './world.js?v=053';
+import {createRivalry} from './rivalry.js?v=058';
+import {courseByKey,rides} from './world.js?v=058';
 // Fictional contracts and game-time freight. All money stays inside this save.
 import {cities,caseFor} from './america.js?v=052';
 import {places} from './routes.js?v=050';
@@ -51,7 +52,7 @@ function tripTerms(d,origin,destination,cargoId){
  return {origin,destination,cargo:load.id,seconds,cost,profit,payout:cost+profit};
 }
 
-export function createBusiness(persist,location,acceptFight){
+export function createBusiness(persist,location,acceptFight,confront=null){
  const conflict='Jobs saved in another tab. Reload here to resume saving.';
  let raw,baseline=null,warning='',pendingWarning='';
  try{baseline=persist.getItem(storageKey)??null;raw=JSON.parse(baseline);}catch{}
@@ -81,8 +82,18 @@ export function createBusiness(persist,location,acceptFight){
   const job=caseFor(key,record.count);
   return job?{...job,stage:record.stage}:null;
  }
+ const rival=state.samson=createRivalry(raw.samson,save,jobById,usCase,()=>state.pursuit.closed);
+ function intercepted(id){
+  const flag=rival.status(id);
+  if(flag==='stolen'||flag==='risk'&&confront){
+   if(confront)confront(rival.take(id));
+   return true;
+  }
+  rival.release(id);return false;
+ }
  function acceptUS(key){
   const job=usCase(key);if(!job)return false;
+  if(!job.stage&&intercepted('patrol/'+key))return !!confront;
   state.usLast=key;
   state.us[key]={count:job.index,stage:job.stage||1};save();
   acceptFight(usCase(key));return true;
@@ -137,6 +148,8 @@ export function createBusiness(persist,location,acceptFight){
  function openChase(key,ride){
   const place=courseByKey(key);
   if(!place||!rides.includes(ride))return null;
+  if(rival.status(key)==='stolen')return null;
+  rival.release(key);
   ticket=Object.freeze({place,ride});
   state.pursuit.last=key;state.pursuit.ride=ride;save();
   return ticket;
@@ -171,6 +184,7 @@ export function createBusiness(persist,location,acceptFight){
   }
   const job=jobById(id);
   if(!job||!town(job.town)||state.job&&state.job!==id)return false;
+  if(!state.job&&job.type==='contract'&&intercepted('protection/'+id))return !!confront;
   state.job=id;message='';save();
   acceptFight(job);
   return true;
@@ -252,7 +266,7 @@ export function createBusiness(persist,location,acceptFight){
     '<div class="biz-sub">'+escape(j.brief)+'</div>'+
     '<div class="biz-actions"><b>'+money(j.reward)+'</b>'+
     (resume?'':'<button class="biz-more" data-next="'+j.type+'" aria-label="Next '+title.toLowerCase()+'">Next</button>')+
-    '<button class="biz-start" data-job="'+j.id+'">'+(resume?'Resume':bounty?'Take bounty':'Take contract')+'</button></div></article>';
+    '<button class="biz-start" data-job="'+j.id+'">'+(resume?'Resume':bounty?'Take bounty':rival.status('protection/'+j.id)==='stolen'?'Reclaim from Samson':'Take contract')+'</button></div></article>';
  }
  function driverCard(d){
   const open='<article class="biz-driver"><div class="biz-person"><b>'+d.name+'</b><small>'+d.vehicle+
@@ -322,6 +336,6 @@ export function createBusiness(persist,location,acceptFight){
    render(container);
   };
  }
- return {render,tick,active,accept,openChase,closeChase,chaseRecord:()=>({...state.pursuit}),usCase,acceptUS,advanceUS,progressNY,stageNY:()=>state.ny,finishFight,balance:()=>state.cash,offers,hire,quote,dispatch,fleet,
+ return {rival,render,tick,active,accept,openChase,closeChase,chaseRecord:()=>({...state.pursuit}),usCase,acceptUS,advanceUS,progressNY,stageNY:()=>state.ny,finishFight,balance:()=>state.cash,offers,hire,quote,dispatch,fleet,
   history:()=>state.records.map(r=>({...r})),save};
 }

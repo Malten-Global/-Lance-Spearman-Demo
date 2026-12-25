@@ -134,7 +134,12 @@ export function setupWorld(business,launch){
  const alphabetical=[...courses].sort((a,b)=>a.label.localeCompare(b.label));
  function detail(){
   const p=courseByKey(map.value);
-  el('startChase').disabled=!p;
+  const claim=p?business.rival.status(p.key):'';
+  el('startChase').disabled=el('challengeSamson').disabled=!p;
+  el('startChase').textContent=claim==='stolen'?'Recover contract':claim==='returned'?'Start recovered chase':'Start chase';
+  el('challengeSamson').hidden=claim==='stolen';
+  el('claimNotice').textContent=claim==='stolen'?'Samson took this job. Pin him to reclaim it.':
+   claim==='risk'?'Samson is tracking your next contract.':claim==='returned'?'Contract recovered. Win the chase to collect.':'Challenge Samson for this contract.';
   el('worldName').textContent=p?.name||'No match';
   el('worldFee').textContent=p?'KSh '+p.reward.toLocaleString('en-US'):'';
   el('worldPlace').textContent=p?[p.sub,p.country,p.region].filter(Boolean).join('  /  '):'Try a different city or region';
@@ -150,6 +155,10 @@ export function setupWorld(business,launch){
  }
  region.onchange=query.oninput=()=>filter();
  car.onchange=map.onchange=detail;
+ el('challengeSamson').onclick=()=>{
+  const p=courseByKey(map.value);
+  if(p&&rides.includes(car.value))launch(p,car.value,true);
+ };
  el('startChase').onclick=()=>{
   const p=courseByKey(map.value);
   if(p&&rides.includes(car.value))launch(p,car.value);
@@ -160,6 +169,13 @@ export function setupWorld(business,launch){
   query.value='';
   region.replaceChildren(...['',...regions].map(r=>new Option(r||'All regions',r)));
   region.value='';car.value=kind||record.ride||'sedan';
+  const held=business.rival.snapshot().held.filter(id=>courseByKey(id));
+  const last=courseByKey(held.at(-1)),resume=el('heldContract');
+  resume.hidden=!last;
+  if(last){
+   resume.textContent='Stolen job   /   '+last.name+'   ›';
+   resume.onclick=()=>{region.value='';query.value='';filter(last.key);};
+  }
   el('worldTotals').textContent=record.closed+' cleared  /  '+courses.length+' locations';
   filter(selected.key);
   const picks=el('worldPicks');picks.replaceChildren();

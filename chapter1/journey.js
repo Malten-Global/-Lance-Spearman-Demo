@@ -1,6 +1,7 @@
-import {createChase} from './chase.js?v=057';
+import {createBout} from './samson.js?v=058';
+import {createChase} from './chase.js?v=058';
 import {uscity,usApproach} from './uscity.js?v=052';
-import {actor} from './actors.js?v=057';
+import {actor} from './actors.js?v=058';
 import {manhattan} from './manhattan.js?v=052';
 import {atlantic} from './atlantic.js?v=052';
 import {airscape} from './airscapes.js?v=052';
@@ -10,10 +11,10 @@ import {advance} from './transmission.js?v=052';
 import * as T from './three.module.js';
 import {stop,route,nextStop,centre} from './routes.js?v=050';
 import {makeFighter,angle,turn,dist,clamp} from './simulation.js?v=056';
-import {createBusiness,international} from './business.js?v=056';
-import {setupAtlas} from './atlas.js?v=056';
+import {createBusiness,international} from './business.js?v=058';
+import {setupAtlas} from './atlas.js?v=058';
 import {countryside} from './countryside.js?v=050';
-import {createHouse} from './house.js?v=057';
+import {createHouse} from './house.js?v=058';
 import {createTour} from './home-tour.js?v=057';
 import {residence} from './residence.js?v=057';
 import {town} from './town.js?v=050';
@@ -41,13 +42,34 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
  scene.add(region);
  const witness=actor('civilian',true),prisoner=actor('guard'),officer=actor('officer');
  for(const person of [witness,prisoner,officer]){scene.add(person.root);person.root.visible=false;}
- let pursuit=null,tour=null;
+ let pursuit=null,tour=null,bout=null;
  let jet,ramp,air,seats,ocean,departureView,arrivalView,action=null,disposeList=[],retainedGear=null;
  const where=()=>game.area?.place||base;
  const focus=()=>$('view').focus({preventScroll:true});
  const storage={getItem:key=>localStorage.getItem(key),setItem:(key,v)=>localStorage.setItem(key,v)};
- const business=createBusiness(storage,()=>where().name,accept);
- const atlas=setupAtlas({game,controls,sound,business,where,depart,gate,home,focus,chase});
+ const business=createBusiness(storage,()=>where().name,accept,confront);
+ const atlas=setupAtlas({game,controls,sound,business,where,depart,gate,home,focus,chase:requestChase});
+ function requestChase(place,kind,challenge=false){
+  const flag=business.rival.status(place.key);
+  if(challenge||flag==='stolen'||flag==='risk')return confront(business.rival.take(place.key,kind));
+  chase(place,kind);
+ }
+ function rival(){
+  const ledger=business.rival,saved=ledger.snapshot();
+  confront(ledger.take(ledger.latest(),saved.ride));
+ }
+ function confront(contract){
+  if(!contract)return;
+  atlas.close();
+  const board=()=>atlas.open('world');
+  function launch(c,again=false){
+   if(again)return confront(c);
+   if(!c.job)return requestChase(c.place,c.ride);
+   const ok=c.job.us?business.acceptUS(c.job.id):business.accept(c.job.id);
+   if(!ok){atlas.open('jobs');}
+  }
+  bout=createBout({game,begin,hero,cars,region,add,controls,sound,business,camera,launch,board},contract);
+ }
  function chase(place,kind){
   pursuit=createChase({game,cars,add,begin,region,controls,rideUI,sound,toast,officer,business,
    openBoard:()=>atlas.open('world')},place,kind);
@@ -56,6 +78,7 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
  // Only the district currently occupied is resident. Keep the CBD and vehicle pools.
  function reset(){
   tour?.dispose();tour=null;
+  bout?.dispose();bout=null;
   pursuit?.dispose();pursuit=null;document.body.dataset.chase='';
   const textures=new Set(),geometries=new Set(),materials=new Set();
   for(const child of disposeList)child.traverse(o=>{
@@ -110,7 +133,13 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
  function housePlay(room='lounge',welcome=false){
   begin({kind:'lounge',place:house,blocks:[],living:true});
   document.body.dataset.trip='house';
-  tour=createHouse({add,hero,camera,game,controls,sound,room,welcome,leave:()=>home(),tour:inside});
+  function drive(kind){
+   const outfit=game.area.outfit;
+   home(kind);hero.outfit(outfit);
+   sound.event?.({type:'ride'});
+   toast(kind==='landcruiser'?'Land Cruiser   /   Select first gear':kind==='bike'?'Motorcycle   /   Automatic':'Gold 504   /   Automatic',1.3);
+  }
+  tour=createHouse({add,hero,camera,game,controls,sound,room,welcome,leave:()=>home(),tour:inside,drive});
  }
  function inside(){
   begin({kind:'lounge',place:house,blocks:[]});
@@ -150,8 +179,8 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
   if(job.us)return patrol(job);
   if(job.id==='ny')return assignment();
   const p=stop(job.town);
-  if(where()===p)arrive(p);
-  else depart(p,game.riding?.kind||'sedan');
+  if(where().name===p.name)arrive(p);
+  else depart(p,game.riding?.kind||'sedan',0,stop(where().name)||base);
  }
  function arrive(place,kind=null,retainSpeed=0){
   if(place===house)return home(kind);
@@ -246,7 +275,10 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
  }
  function restart(){
   const a=game.area;if(!a)return false;
-  if(a.living)housePlay();
+  if(a.kind==='samson'){
+   if(a.phase==='won'){bout.continueJob();return true;}
+   confront(a.contract);
+  }else if(a.living)housePlay();
   else if(a.kind==='chase')chase(a.place,a.ride);
   else if(a.us)patrol(business.usCase(a.job.id));
   else if(a.hub)atJFK();
@@ -286,6 +318,7 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
  }
  function step(dt,c){
   const a=game.area;
+  if(a?.kind==='samson')return bout.step(dt,c);
   if(a?.kind==='chase')return pursuit.step(dt,c);
   if(a?.kind==='airport')return board(dt);
   if(a?.kind==='lounge'){game.time+=dt;if(a.living)tour.step(dt,c);return;}
@@ -341,6 +374,7 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
  }
  function drawSpecial(dt){
   const a=game.area;
+  if(a?.kind==='samson'){bout.draw();return true;}
   if(a?.kind==='chase'){pursuit.draw(dt);return false;}
   if(a?.us){
    const g=game.guards[0],person=g.victim,moving=abs(person.x)<7.39;
@@ -428,6 +462,7 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
  }
  function hud(){
   const a=game.area;
+  if(a?.kind==='samson')return bout.hud();
   if(a?.kind==='chase')return pursuit.hud();
   let hint='',label='',name='',task='',press='';
   if(!a)return;
@@ -507,5 +542,5 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
   if(hint||a.kind==='airport'||a.kind==='lounge')write('prompt',hint);
   $('usePlace').hidden=!press;if(press)write('usePlace',press);
  }
- return {atlas,inside,housePlay,houseAction:key=>tour?.action?.(key),room:dir=>tour?.next(dir),reset,step,drawSpecial,hud,frame,restart,where,business,focus:()=>seats?.root.visible?hero.root.position:jet?.root.position||game.hero};
+ return {atlas,rival,boutAction:key=>bout?.action(key),inside,housePlay,houseAction:key=>tour?.action?.(key),room:dir=>tour?.next(dir),reset,step,drawSpecial,hud,frame,restart,where,business,focus:()=>seats?.root.visible?hero.root.position:jet?.root.position||game.hero};
 }

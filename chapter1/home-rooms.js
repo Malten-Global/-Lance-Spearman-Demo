@@ -4,13 +4,15 @@ import * as T from './three.module.js';
 import {studio,canvas,lettering,rect} from './architecture.js';
 import {lounge} from './residence.js?v=057';
 import {diningRoom,study,suite,pool} from './tour-rooms.js?v=057';
+import {bathroom,garage} from './home-extension.js?v=058';
 
 const {PI,sin,cos,exp}=Math;
 const trim=0xd9ac5b,walnut=0x67402b,ink=0x13292e,teal=0x135458;
 const sides=[-1,1];
-const make={lounge,dinner:diningRoom,study,suite,pool};
-const order=Object.keys(make);
-const labels=['Lounge','Dinner','Study','Suite','Pool'];
+const make={lounge,dinner:diningRoom,study,pool,bath:bathroom,suite,garage};
+export const roomsAtHome={lounge:'Lounge',dinner:'Dining',study:'Study',pool:'Pool',bath:'Shower',suite:'Bedroom',garage:'Garage'};
+const order=Object.keys(roomsAtHome);
+const labels=Object.values(roomsAtHome);
 // Solid footprints of the furniture, including low shelves and plants. The
 // caller adds the character radius; bounds already include the wall margin.
 const solids={
@@ -22,14 +24,18 @@ const solids={
   ...sides.flatMap(s=>[[s*3.28,-3.48,2.39,1.02],[s*4.05,-.71,1,1]])],
  suite:[[0,-2.11,2.93,3.18],[0,.059,2.23,.65],[-3.41,-2.9,1.04,1.04],[3.6,-3.47,2.16,1.08],
   ...sides.map(s=>[s*1.96,-3.27,.77,.91])],
- pool:[[0,-3.29,8.7,9.62],...sides.map(s=>[s*5.53,-3.98,2.24,3.32])]
+ pool:[[0,-3.29,8.7,9.62],...sides.map(s=>[s*5.53,-3.98,2.24,3.32])],
+ bath:[[0,-2.8,3.1,2.35],[-3.27,-3.31,2.7,1.15],[3.1,-3.32,2.12,1.13],
+  ...sides.map(s=>[4.43*s,-1.81,.91,.91])],
+ garage:[[-3.05,-1.84,2.59,5.25],[.09,-.94,2.16,2.99],[3.09,-1.9,2.64,5.54],
+  [0,-4.17,2.37,1.54],...sides.map(s=>[4.82*s,-.87,.44,3.54])]
 };
 
 // Inlaid brass chevrons lead to the prev/next room, aligned to one continuous
 // walking lane. Plaques are canted slightly toward the camera on the open side.
 function doors(r,key,floor){
  const {box,art,plant}=r,index=order.indexOf(key),outside=key==='pool';
- if(!outside){
+ if(!outside&&key!=='bath'&&key!=='garage'){
   // Continue the cutaway floor under the following camera.
   const seam=key==='lounge'?5.94:6.487;
   box(0,-.065,7.41,10.54,.102,4.15,walnut,'wood');
@@ -189,6 +195,11 @@ export function makeHomeRoom(key){
   room.closet={x:3.37,z:-1.74};
   wardrobe(details);
   room.blanket=quilt();root.add(room.blanket);
+ }else if(key==='garage'){
+  room.spawn={x:-1.63,z:3.3,a:0};
+  room.bounds[2]=.95;
+ }else if(key==='bath'){
+  room.shower={x:0,z:-2.81,y:.123,a:PI+.32};
  }else if(key==='pool'){
   room.water={minX:-3.92,maxX:3.92,minZ:-7.67,maxZ:1.09,y:.123};
   swimmingWater(root,room.water);

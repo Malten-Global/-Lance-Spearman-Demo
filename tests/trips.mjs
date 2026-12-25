@@ -19,7 +19,7 @@ function canvasContext(canvas){
 }
 function element(id){
  return {id,hidden:id==='panel'||id==='atlas',value:id==='carrier'?'KQ':'',
-  children:[],firstElementChild:{},dataset:{},textContent:'',innerHTML:'',
+  children:[],firstElementChild:{},dataset:{},style:{},textContent:'',innerHTML:'',
   addEventListener:noop,focus:noop,setAttribute:noop,
   replaceChildren(...nodes){this.children=nodes;this.value=nodes[0]?.value??'';},
   append(node){this.children.push(node);},getContext(){return canvasContext(this);}};
@@ -608,13 +608,13 @@ test('Walk each way through the doors, avoid furniture, change, swim, sleep and 
  const render=()=>{t.drawSpecial(1/60);sceneCheck();};
  walk(1,0,10);assert.equal(p.x,0);
  button('homeStart');assert.ok(!a.welcome);
- for(const expected of ['dinner','study','suite','pool','lounge']){
+ for(const expected of ['dinner','study','pool','bath','suite','garage','lounge']){
   until(()=>a.room===expected,{x:1},5);render();
  }
  walk(1,0,115);walk(0,1,250);
  assert.ok(p.z>0&&p.z<.5,'Lounge table stops movement');
  walk(0,-1,132);
- until(()=>a.room==='pool',{x:-1},6);
+ for(const room of ['garage','suite','bath','pool'])until(()=>a.room===room,{x:-1},6);
  t.houseAction('interact');assert.equal(a.activity,'swim');render();
  walk(0,1,570);assert.ok(p.z< -6&&p.z> -6.5);
  walk(1,0,600);assert.ok(p.x>2&&p.x<2.8);render();
@@ -628,4 +628,51 @@ test('Walk each way through the doors, avoid furniture, change, swim, sleep and 
  assert.equal(a.activity,'dinner');assert.ok(scene.getObjectByName('steak bite').visible);
  button('leaveHouse');assert.equal(g.area.kind,'home');assert.ok(!scene.getObjectByName('Moving water'));
  g.action('interact');assert.equal(g.area.outfit,'sport');render();t.reset();
+});
+
+test('Samson can steal the selected world contract, throw Lance, and only lose to a pin',()=>{
+ const {game:g,travel:t,until,sceneCheck,click,select,tick}=setup();
+ const b=t.business;
+ const place=courses.find(o=>o.name==='Baltimore');
+ click('worldQuick');select('worldCity',place.key);select('worldRide','bike');click('challengeSamson');
+ assert.equal(g.area.place.name,place.name);assert.equal(g.area.kind,'samson');
+ const draw=()=>{t.drawSpecial(1/60);sceneCheck();};
+ draw();assert.equal(b.rival.status(place.key),'stolen');
+ const hit=t.boutAction;
+ hit('interact');hit('interact');hit('shoot');
+ const f=g.area.samson;
+ until(()=>g.area.phase==='throw',()=>{
+  if(g.time%.5<.012)hit(g.time%1<.5?'punch':'kick');
+  assert.equal(f.hp,100);return {};
+ },12);draw();
+ until(()=>g.area.phase==='lost',{},3);draw();
+ assert.equal(g.hero.hp,0);assert.equal(g.hero.mode,'thrown');
+ assert.equal(b.balance(),24000);assert.equal(b.rival.snapshot().losses,1);
+ hit('interact');assert.equal(g.area.phase,'intro');
+ hit('interact');until(()=>g.area.ready,{block:true},4);draw();hit('interact');
+ assert.equal(g.area.phase,'pin');assert.equal(g.hero.mode,'wrestle');
+ assert.equal(g.area.samson.mode,'pinned');until(()=>g.area.phase==='won',{},3);draw();
+ assert.equal(b.rival.status(place.key),'returned');assert.equal(b.balance(),24000);
+ assert.equal(b.rival.snapshot().wins,1);
+ hit('interact');tick();assert.equal(g.area.kind,'chase');assert.equal(g.riding.kind,'bike');
+ assert.equal(g.area.place.key,place.key);assert.equal(g.area.phase,'drive');draw();t.reset();
+});
+
+test('Samson intercepts the next chase and a protection job, including through board changes',()=>{
+ const {game:g,travel:t,until,click,select}=setup(),b=t.business;
+ const first=b.openChase(courses[0].key,'sedan');
+ assert.ok(b.closeChase(first));
+ const place=courses.find(o=>o.name==='Tokyo');
+ click('worldQuick');select('worldCity',place.key);click('startChase');
+ assert.equal(g.area.kind,'samson');assert.equal(b.rival.status(place.key),'stolen');
+ click('boutBoard');assert.equal(ui('startChase').textContent,'Recover contract');click('startChase');
+ assert.equal(g.area.kind,'samson');
+ assert.ok(b.accept('c2'));assert.equal(g.area.contract.id,'protection/c2');
+ assert.equal(g.area.place.name,'Thika');assert.ok(!b.active());assert.equal(b.finishFight('c2'),0);
+ t.boutAction('interact');until(()=>g.area.phase==='windup',{},3);
+ until(()=>g.area.elapsed>.73,{},2);t.boutAction('dodge');
+ until(()=>g.area.ready,{},3);t.boutAction('interact');
+ until(()=>g.area.phase==='won',{},3);t.boutAction('interact');
+ assert.equal(b.active().id,'c2');assert.equal(g.area.place.name,'Thika');
+ assert.equal(g.area.kind,'town');assert.equal(b.rival.status(place.key),'stolen');t.reset();
 });

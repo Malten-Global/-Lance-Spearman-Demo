@@ -1,9 +1,9 @@
-import {makeHomeRoom} from './home-rooms.js?v=057';
+import {makeHomeRoom,roomsAtHome as names} from './home-rooms.js?v=058';
+import {bays} from './home-extension.js?v=058';
 import {createDinner} from './dinner.js?v=056';
 
 const {PI,sin,cos,hypot,abs,min,max}=Math;
 const clamp=(v,l,h)=>max(l,min(v,h));
-const names={lounge:'Lounge',dinner:'Dining',study:'Study',suite:'Bedroom',pool:'Pool'};
 const outfits={classic:'Safari suit',casual:'Linen shirt',sport:'Track jacket'};
 const keys=Object.keys(names),lookKey='lance-home-look-v1';
 const label=(node,text)=>{if(node.textContent!==text)node.textContent=text;};
@@ -15,7 +15,7 @@ function node(parent,tag,id,text){
 
 // The hero, dinner props and pooled rooms share the same clock and scene as
 // the rest of the game. A room is built only when its door is first opened.
-export function createHouse({add,hero,camera,game,controls,sound,room,welcome,leave,tour}){
+export function createHouse({add,hero,camera,game,controls,sound,room,welcome,leave,tour,drive}){
  const a=game.area,p=game.hero,rooms=new Map();
  let here,dinner,back,foot=0,preview=0;
  let outfit='classic';
@@ -23,7 +23,7 @@ export function createHouse({add,hero,camera,game,controls,sound,room,welcome,le
   const saved=localStorage.getItem(lookKey);
   if(Object.hasOwn(outfits,saved))outfit=saved;
  }catch{}
- Object.assign(a,{outfit,room,activity:'walk',welcome,roomTime:0,guided:false});
+ Object.assign(a,{outfit,room,activity:'walk',welcome,roomTime:0,guided:false,bay:'sedan',walkToGarage:false});
  const panel=node(document.body,'section','housePlay');
  panel.setAttribute('aria-label','Tatu City home');
  const control=(parent,id,text,fn)=>{
@@ -43,8 +43,21 @@ export function createHouse({add,hero,camera,game,controls,sound,room,welcome,le
  const actions=node(bottom,'div','houseActions');
  const change=control(actions,'changeClothes','Wardrobe',closet);
  change.title='Change clothes (C)';
+ const rinse=control(actions,'rinseNow','Shower',shower);
+ const go=control(actions,'walkGarage','Walk to garage',()=>{
+  preview=0;controls.reset();a.walkToGarage=true;hud();
+ });
  const act=control(actions,'homeAct','',interact);
  const hint=node(panel,'div','houseHint');
+ const lot=node(panel,'div','garageBays');
+ lot.setAttribute('role','group');lot.setAttribute('aria-label','Select a vehicle');
+ const bayButtons=bays.map(({kind,name,key,transmission})=>{
+  const button=control(lot,'bay-'+kind,name,()=>selectBay(kind));
+  button.dataset.kind=kind;
+  button.title=key+' · '+name+' · '+transmission;
+  node(button,'small','spec-'+kind,transmission);
+  return button;
+ });
  const drawer=node(panel,'section','houseWardrobe');
  node(drawer,'small','wardrobeLocation','Tatu City  /  Bedroom');
  node(drawer,'h2','wardrobeTitle','Wardrobe');
@@ -58,7 +71,7 @@ export function createHouse({add,hero,camera,game,controls,sound,room,welcome,le
  const card=node(panel,'section','houseWelcome');
  node(card,'small','homeNumber','Tatu City  /  Residence 54');
  node(card,'h2','homeWelcomeTitle','Welcome home');
- node(card,'p','homeWelcomeText','Explore the rooms, try on a new outfit or take a swim.');
+ node(card,'p','homeWelcomeText','Swim, take a shower and change clothes, then walk to the garage for a drive.');
  const start=control(card,'homeStart','Enter with sound',()=>begin(true));
  control(card,'homeSilent','Play muted',()=>begin(false));
  if(sound.state?.()==='error')start.textContent='Enter home';
@@ -70,16 +83,17 @@ export function createHouse({add,hero,camera,game,controls,sound,room,welcome,le
   Object.assign(p,{x:to.x,z:to.z,y:to.y??here.floor,a:to.a??PI,speed});
  }
  function activity(value){
-  a.activity=value;a.roomTime=0;foot=preview=0;
+  a.activity=value;a.roomTime=0;foot=preview=0;a.walkToGarage=false;
   document.body.dataset.living=value;
   panel.dataset.activity=value;
   if(here.blanket)here.blanket.visible=value==='sleep';
-  hero.outfit(value==='sleep'?'sleep':value==='swim'?'swim':a.outfit);
+  hero.outfit(value==='sleep'?'sleep':value==='swim'||value==='shower'?'swim':a.outfit);
   hero.root.visible=true;
   if(value!=='walk')p.speed=0;
   controls.reset();
  }
  function enter(key,dir=0){
+  a.walkToGarage=false;
   if(here){here.root.visible=false;if(here.blanket)here.blanket.visible=false;}
   if(!rooms.has(key)){
    const r=makeHomeRoom(key);
@@ -90,6 +104,7 @@ export function createHouse({add,hero,camera,game,controls,sound,room,welcome,le
   }
   here=rooms.get(key);here.root.visible=true;
   a.room=panel.dataset.room=key;
+  if(key==='garage')here.root.userData.highlight(a.bay);
   a.blocks=game.blocks=here.blocks;
   // A held walk input carries through the doorway. Spawn inside the opposite
   // door, outside its trigger, facing the direction of travel.
@@ -105,6 +120,7 @@ export function createHouse({add,hero,camera,game,controls,sound,room,welcome,le
  }
  function finish(){
   const from=a.activity;
+  if(from==='shower'){closet();return;}
   activity('walk');
   if(from==='sleep')emit('linen');
   if(from==='swim'){emit('waterExit');move({x:clamp(p.x,-2.8,2.8),z:2.35});}
@@ -123,6 +139,15 @@ export function createHouse({add,hero,camera,game,controls,sound,room,welcome,le
   try{localStorage.setItem(lookKey,key);}catch{}
   finish();preview=2.8;emit('linen');hud();
  }
+ function shower(){
+  if(a.activity==='swim')emit('waterExit');
+  if(a.room!=='bath')enter('bath');
+  activity('shower');move(here.shower);hud();
+ }
+ function selectBay(kind){
+  if(a.room!=='garage')return;
+  a.bay=kind;here.root.userData.highlight(kind);hud();
+ }
  function interact(){
   if(a.welcome){begin(true);return;}
   if(a.activity!=='walk'){finish();return;}
@@ -130,6 +155,8 @@ export function createHouse({add,hero,camera,game,controls,sound,room,welcome,le
   switch(a.room){
    case 'lounge':leave();return;
    case 'study':tour();return;
+   case 'bath':shower();return;
+   case 'garage':drive(a.bay);return;
    case 'suite':activity('sleep');move({...here.bed,a:0});emit('linen');break;
    case 'dinner':activity('dinner');move({x:0,z:0,y:0});break;
    case 'pool':
@@ -145,6 +172,10 @@ export function createHouse({add,hero,camera,game,controls,sound,room,welcome,le
    return;
   }
   if(key==='center')closet();
+  if(a.room==='garage'){
+   const kind={drive:'sedan',bike:'bike',landcruiser:'landcruiser'}[key];
+   if(kind)selectBay(kind);
+  }
   if(key==='interact'||(key==='jump'&&a.room==='pool'))interact();
  }
  function next(dir){enter(keys[(keys.indexOf(a.room)+dir+keys.length)%keys.length],dir);}
@@ -154,7 +185,15 @@ export function createHouse({add,hero,camera,game,controls,sound,room,welcome,le
   const swim=a.activity==='swim';
   if(!swim&&a.activity!=='walk')return;
   preview=max(0,preview-dt);
-  const x=c.x||0,y=c.y||0,n=hypot(x,y),walking=n>.05;
+  let x=c.x||0,y=c.y||0;
+  if(a.walkToGarage){
+   // The clear aisle in front of the bed leads to the east door. Use the
+   // normal stride and collision checks, and yield to the player's stick.
+   if(hypot(x,y)>.05){a.walkToGarage=false;hud();}
+   else if(abs(p.z-here.right.z)>.06)y=Math.sign(p.z-here.right.z);
+   else x=1;
+  }
+  const n=hypot(x,y),walking=n>.05;
   if(!walking){p.speed=foot=0;return;}
   preview=0;
   const stride=(swim?1.66:c.sprint?3.75:2.24)*dt/max(1,n);
@@ -170,6 +209,10 @@ export function createHouse({add,hero,camera,game,controls,sound,room,welcome,le
    const tx=clamp(ox+dx,left,right),tz=clamp(oz+dz,far,near);
    if(clear(tx,oz))p.x=tx;
    if(clear(p.x,tz))p.z=tz;
+   if(a.room==='garage'&&p.z<1.87&&dz<0){
+    const near=bays.reduce((best,b)=>abs(b.x-p.x)<abs(best.x-p.x)?b:best);
+    if(near.kind!==a.bay)selectBay(near.kind);
+   }
    for(const dir of [-1,1]){
     const door=dir<0?here.left:here.right;
     if(dx*dir>0&&hypot(p.x-door.x,p.z-door.z)<.55){next(dir);return;}
@@ -185,22 +228,27 @@ export function createHouse({add,hero,camera,game,controls,sound,room,welcome,le
    }
   }
  }
- const titles={lounge:'The lounge',dinner:'Dining room',suite:'Main bedroom',study:'The study',pool:'Pool terrace'};
- const activities={wardrobe:'Wardrobe',sleep:'Sleeping',swim:'Swimming',dinner:'Steak & whisky'};
- const work={lounge:'Driveway',study:'Start tour',suite:'Sleep',dinner:'Eat dinner',pool:'Swim'};
- const stop={sleep:'Wake up',swim:'Leave pool',dinner:'Stand up',wardrobe:'Back'};
+ const titles={lounge:'The lounge',dinner:'Dining room',suite:'Main bedroom',study:'The study',pool:'Pool terrace',bath:'Rain shower',garage:'The garage'};
+ const activities={wardrobe:'Wardrobe',sleep:'Sleeping',swim:'Swimming',dinner:'Steak & whisky',shower:'Showering'};
+ const work={lounge:'Driveway',study:'Start tour',suite:'Sleep',dinner:'Eat dinner',pool:'Swim',bath:'Take shower'};
+ const stop={sleep:'Wake up',swim:'Leave pool',dinner:'Stand up',wardrobe:'Back',shower:'Finish & change'};
  function hud(){
   const state=a.activity,walking=state==='walk',choose=state==='wardrobe';
+  const parked=a.room==='garage',bay=bays.find(b=>b.kind===a.bay);
   card.hidden=!a.welcome;drawer.hidden=!choose;
   bottom.hidden=choose||a.welcome;top.hidden=choose||a.welcome;
-  hint.hidden=choose||a.welcome||(!walking&&state!=='swim');
-  change.hidden=!walking;
+  hint.hidden=choose||a.welcome||parked||(!walking&&state!=='swim');
+  change.hidden=!walking||parked;
+  rinse.hidden=a.room!=='pool';
+  go.hidden=a.room!=='suite'||!walking||a.walkToGarage;
+  lot.hidden=!parked||a.welcome;
   act.hidden=walking&&a.room==='lounge';
-  label(act,walking?work[a.room]:stop[state]);
-  label(eyebrow,state==='sleep'?'Tatu City  /  Night':walking&&preview>0?'Wearing  /  '+outfits[a.outfit]:'Tatu City  /  No. 54');
-  label(title,walking?titles[a.room]:activities[state]);
-  label(hint,state==='swim'?'WASD  ·  Swim     /     E  ·  Leave pool':
+  label(act,parked?(a.bay==='bike'?'Ride bike':'Drive '+bay.name):walking?work[a.room]:stop[state]);
+  label(eyebrow,parked?'Garage  /  '+bay.transmission:state==='sleep'?'Tatu City  /  Night':walking&&preview>0?'Wearing  /  '+outfits[a.outfit]:'Tatu City  /  No. 54');
+  label(title,parked?bay.name:walking?titles[a.room]:activities[state]);
+  label(hint,a.walkToGarage?'Walking to the garage     /     WASD to take control':state==='swim'?'WASD  ·  Swim     /     E  ·  Leave pool':
    'WASD  ·  Walk through the side doors     /     C  ·  Wardrobe');
+  if(parked)bayButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.kind===a.bay)));
   choices.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.look===a.outfit)));
   document.body.dataset.welcome=a.welcome?'yes':'';
  }
@@ -213,12 +261,19 @@ export function createHouse({add,hero,camera,game,controls,sound,room,welcome,le
   };
   hero.root.visible=true;hero.root.rotation.set(0,-p.a,0);hero.root.position.set(p.x,p.y,p.z);
   if(mode==='dinner'){dinner.draw(a.roomTime);return;}
-  if(mode==='sleep'){
+  if(mode==='shower'){
+   hero.pose('shower',0,game.time,0);
+   at(.91,1.57,.82+slim*.84,0,1.26,-2.8,49+slim*9);
+  }else if(mode==='sleep'){
    hero.pose('sleep',0,game.time,0);
    at(1.47+slim*.12,3.12+slim*.88,-.43+slim*.72,0,.94,-2.2,48+slim*20);
   }else if(mode==='swim'){
    hero.pose('swim',0,game.time,p.speed);
    at(p.x*.88,2.27+slim*.85,p.z+3.11+slim*1.14,p.x,.075,p.z-.27,53+slim*11);
+  }else if(key==='garage'){
+   hero.pose(p.speed>2.55?'run':p.speed>.05?'walk':'idle',0,game.time,p.speed);
+   const eye=clamp(p.x*1.38,-4.3,4.3);
+   at(eye,3.61+slim*.82,p.z*.65+7.57+slim*1.24,p.x*(.58+slim*.085),.87+slim*.36,2.36,48+slim*26);
   }else if(mode==='wardrobe'||preview>0){
    hero.pose('portrait',0,game.time,0);
    const left=mode==='wardrobe'&&w>1?-.6:0;
@@ -234,9 +289,11 @@ export function createHouse({add,hero,camera,game,controls,sound,room,welcome,le
     p.x*(.7+.3*slim),near?.56:.98,p.z-(near?2.08:.91),51+slim*16);
   }
   here.root.userData.shimmer?.(game.time,mode==='swim'?hero.root.position:null,p.speed);
+  here.root.userData.shower?.(a.roomTime,mode==='shower');
   camera.updateProjectionMatrix();
  }
  function dispose(){
+  rooms.get('garage')?.root.userData.release();
   panel.remove?.();hero.outfit('classic');hero.root.visible=true;
   hero.root.rotation.set(0,0,0);hero.pose('idle',0,game.time,0);
   document.body.dataset.living=document.body.dataset.welcome='';

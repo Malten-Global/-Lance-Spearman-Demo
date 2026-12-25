@@ -12,7 +12,8 @@
 <link rel="stylesheet" href="./america.css?v=052">
 <link rel="stylesheet" href="./world.css?v=056">
 <link rel="stylesheet" href="./home-tour.css?v=057">
-<link rel="stylesheet" href="./house.css?v=057">
+<link rel="stylesheet" href="./house.css?v=058">
+<link rel="stylesheet" href="./samson.css?v=058">
 </head>
 <body data-screen="title">
 <canvas id="view" tabindex="0" aria-label="Lance Spearman 3D Nairobi game"></canvas>
@@ -42,7 +43,7 @@
   <button id="worldQuick"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.65"><circle cx="12" cy="12" r="9.6"/><ellipse cx="12" cy="12" rx="4" ry="9.6"/><path d="M2.5 12h19M4 7h16M4 17h16"/></svg> World chase</button>
  </div>
 </section>
-<footer id="foot"><div><span class="flag"></span>Nairobi CBD</div><span id="build">Browser demo &nbsp; / &nbsp; v0.5.7</span></footer>
+<footer id="foot"><div><span class="flag"></span>Nairobi CBD</div><span id="build">Browser demo &nbsp; / &nbsp; v0.5.8</span></footer>
 <div id="hud" hidden>
  <div id="mission"><div id="chapter"></div><h2 id="mname"></h2><div id="task"></div></div>
  <button id="journey" title="Travel, home and jobs (T)"><span>Travel &amp; jobs</span> <kbd>T</kbd></button>
@@ -50,6 +51,15 @@
  <div id="airTrack" hidden><b id="routeFrom"></b><div><i id="routeJet"><svg viewBox="0 0 32 32" width="23" height="23" fill="currentColor"><path d="M3 6h2l5 7h5L10 1h3l9 12h4q6 1 6 3t-6 3h-4L13 31h-3l5-12h-5l-5 7H3l2-10z"/></svg></i></div><b id="routeTo"></b></div>
  <div id="chaseTrack" title="Vehicle condition during pursuit"><b id="chaseLeg"></b><div><i id="chaseBar"></i></div></div>
  <button id="lookBack" title="Switch chase camera (C)">↶ View</button>
+ <div id="duel">
+  <div id="boutCard" hidden>
+   <div id="boutFlag"></div><h2 id="boutTitle"></h2>
+   <div id="boutInstructions"></div>
+   <div id="boutChoices"><button id="boutAction"></button><button id="boutBoard">World board</button></div>
+   <small id="boutRecord"></small>
+  </div>
+  <div id="boutCue" hidden><span id="boutSignal" role="status"></span><i id="boutClock"></i></div>
+ </div>
  <div id="pins"></div>
  <div id="flash"></div>
  <aside id="stats"><div id="ammo" hidden></div><div id="healthrow"><div id="life"><span>+</span> <strong id="hp">100</strong></div><div class="healthbar"><div id="health"></div></div></div>
@@ -71,6 +81,7 @@
  <div id="prompt"></div>
  <div id="stick"><div id="thumb"></div></div>
  <div class="group" id="onfoot">
+  <button id="wrestle" data-action="interact"><kbd>E</kbd>Wrestle</button>
   <button id="shoot" data-action="shoot" hidden><kbd>U</kbd>Shoot</button><button id="cycle" data-action="cycle" hidden><kbd>Y</kbd>Target</button><button id="reload" data-action="reload" hidden><kbd>I</kbd>Reload</button>
   <button data-action="punch"><kbd>J</kbd>Punch</button><button data-action="kick"><kbd>F</kbd>Kick</button>
   <button data-hold="block"><kbd>L</kbd>Block</button><button data-action="dodge"><kbd>Q</kbd>Dodge</button>
@@ -139,6 +150,8 @@
      </ol>
      <div id="worldCarNote"></div>
      <button class="primary" id="startChase">Start chase</button>
+     <div id="rivalRow"><span id="claimNotice"></span><button id="challengeSamson">Face Samson</button></div>
+     <button id="heldContract" hidden></button>
      <small id="worldTotals"></small>
     </div>
    </div>
@@ -183,6 +196,8 @@
     <tr><td>Chase · Escape fire within 6 seconds</td><td>E / V</td><td>X</td></tr>
     <tr><td>Tatu City · Walk or swim</td><td>WASD / arrows</td><td>Left stick</td></tr>
     <tr><td>Home · Activity / wardrobe</td><td>E / C</td><td>X / R3</td></tr>
+    <tr><td>Garage · 504, bike, 4×4</td><td>V, B, G · E to drive</td><td>D-pad right, up, left · X</td></tr>
+    <tr><td>Samson · Block, then wrestle</td><td>Hold L, then tap E</td><td>Hold LT, then X</td></tr>
     <tr><td>Home tour · Change rooms / leave</td><td>← → / E</td><td>Use screen / X</td></tr>
     <tr><td>Chase · Switch target</td><td>Y</td><td>Y during pursuit or vehicle attack</td></tr>
     <tr><td>Manual up / down</td><td>X / Z</td><td>RB / LB</td></tr>
@@ -207,5 +222,5 @@ el.hidden=false;el.innerHTML='<strong>3D view unavailable</strong><p>Use a WebGL
 }
 window.addEventListener('error',()=>{if(!document.body.dataset.ready)showFailure()});
 </script>
-<script type="module" src="./main.js?v=057" onerror="showFailure()"></script>
+<script type="module" src="./main.js?v=058" onerror="showFailure()"></script>
 </body></html>

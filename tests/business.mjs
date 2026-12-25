@@ -165,3 +165,38 @@ test('All 164 destinations rotate calls, preserve international work and pay onc
   assert.equal(game.stageNY(),'outbound');assert.equal(game.active().id,'b1');
  }
 });
+
+test('Samson claims persist for all 313 locations and cannot pay out or replace mission fees',async()=>{
+ const {courses}=await import('../chapter1/world.js');
+ const records=new Map(),local={getItem:k=>records.get(k),setItem:(k,v)=>records.set(k,v)};
+ const init=()=>createBusiness(local,()=>'Nairobi',()=>{},()=>{});
+ let b=init();
+ for(const p of courses)assert.equal(b.rival.take(p.key,'bike').place.key,p.key);
+ b=init();assert.equal(b.rival.snapshot().held.length,courses.length);
+ for(const p of courses){
+  assert.equal(b.rival.status(p.key),'stolen');
+  assert.equal(b.openChase(p.key,'bike'),null);
+  assert.ok(b.rival.resolve(p.key,true));assert.ok(!b.rival.resolve(p.key,true));
+ }
+ b=init();assert.equal(b.rival.snapshot().held.length,0);assert.equal(b.balance(),24000);
+ assert.equal(b.rival.snapshot().wins,courses.length);
+ const c=courses[3];assert.equal(b.rival.status(c.key),'returned');
+ const ticket=b.openChase(c.key,'sedan');assert.ok(b.closeChase(ticket));assert.ok(!b.closeChase(ticket));
+ assert.equal(b.balance(),24000+c.reward);
+});
+
+test('A repeat US assignment can be reclaimed after reloading, without losing the first fee',()=>{
+ const records=new Map(),local={getItem:k=>records.get(k),setItem:(k,v)=>records.set(k,v)};
+ let stolen,accepted;
+ const init=()=>createBusiness(local,()=>'Nairobi',j=>accepted=j,c=>stolen=c);
+ let b=init();
+ const key='MD-baltimore';
+ assert.ok(b.acceptUS(key));
+ for(const n of [1,2,3])assert.ok(b.advanceUS(accepted,n));
+ const cash=b.balance();accepted=null;b.acceptUS(key);
+ assert.equal(stolen.place.name,'Baltimore');assert.equal(accepted,null);
+ b=init();assert.equal(b.rival.status('patrol/'+key),'stolen');
+ assert.ok(b.rival.resolve(stolen.id,true));assert.equal(b.balance(),cash);
+ b=init();assert.ok(b.acceptUS(key));assert.equal(accepted.stage,1);assert.equal(accepted.index,1);
+ assert.equal(b.balance(),cash);
+});

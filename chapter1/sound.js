@@ -2,7 +2,7 @@ import {insideCabin,flightClock,CABIN_START,CABIN_SECONDS,FLIGHT_SECONDS} from '
 // Only play the recorded foley shipped with the game. No live audio service.
 const names = ['swish','jab','cross','sweep','kick','block','fall','scuff',
  'door','stand','sedan','bike','power','rumble','tires','brake','bump',
- 'jet','cabin','chime','wheels','ice','sidearm','reload','rotor','blast','garden','steps','linen','night','splash'];
+ 'jet','cabin','chime','wheels','ice','sidearm','reload','rotor','blast','garden','steps','linen','night','splash','shower'];
 const unit=n=>Math.max(0,Math.min(1,n));
 
 // The tachometer, road physics and engine loops share one gearbox.
@@ -166,6 +166,7 @@ export function createSound(game,button){
   }
   if(!enabled||!ctx)return;
   switch(e.type){
+   case 'slam':shot('fall',.94,.9);shot('block',.48,.69);break;
    case 'footstep':shot('steps',e.outside?.65:.54,e.outside?1.16:1);break;
    case 'linen':shot('linen',.36,.96);break;
    case 'waterEntry':shot('splash',.89);break;
@@ -262,7 +263,8 @@ export function createSound(game,button){
  }
  function homeMix(a){
   const night=a.activity==='sleep',pool=a.room==='pool',outside=a.kind==='home';
-  const name=night?'night':'garden',gain=night?.135:pool||outside?.39:.255;
+  const shower=a.activity==='shower';
+  const name=shower?'shower':night?'night':'garden',gain=shower?.52:night?.135:pool||outside?.39:.255;
   if(!residence||residence.name!==name){
    stop(residence?.air);residence={name};
   }

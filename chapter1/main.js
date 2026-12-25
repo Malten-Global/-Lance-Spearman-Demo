@@ -1,11 +1,11 @@
 import * as THREE from './three.module.js';
-import {actor} from './actors.js?v=057';
-import {vehicle} from './vehicles.js?v=057';
+import {actor} from './actors.js?v=058';
+import {vehicle} from './vehicles.js?v=058';
 import {makeCity} from './city.js?v=050';
 import {newGame,missions,vehicles,clamp,dist,angle,turn} from './simulation.js?v=056';
-import {createSound} from './sound.js?v=057';
+import {createSound} from './sound.js?v=058';
 import {daylight} from './daylight.js?v=056';
-import {travelSystem} from './journey.js?v=057';
+import {travelSystem} from './journey.js?v=058';
 import {makeStreets,curbHeight} from './streets.js?v=050';
 import {bind} from './controls.js?v=056';
 
@@ -62,7 +62,7 @@ function resize(){
 }
 addEventListener('resize',resize);resize();
 function title(){
- travel.reset();game.area=null;game.riding=null;cars[0].setDriver(false);cars[2].setDriver(false);
+ travel.reset();hero.outfit('classic');game.area=null;game.riding=null;cars[0].setDriver(false);cars[2].setDriver(false);
  controls.reset();game.status='title';document.body.dataset.screen='title';dialog='';
  sound.sync();
  $('hud').hidden=true;$('panel').hidden=true;$('play').textContent=saved?'Continue 0'+(saved+1):'Start mission';
@@ -81,7 +81,7 @@ function onEvent(e){
  sound.event(e);
  switch(e.type){
   case 'start':
-   if(!game.area){travel.reset();controls.reset();}
+   if(!game.area){travel.reset();controls.reset();hero.outfit('classic');}
    dialog='';pitch=0;was='';noticeUntil=0;
    document.body.dataset.screen='play';$('hud').hidden=false;$('panel').hidden=true;$('pause').hidden=false;
    $('notice').textContent='';$('pins').replaceChildren();
@@ -129,6 +129,7 @@ function command(action){
   else if(game.status==='playing')openDialog('paused');
   return;
  }
+ if(game.area?.kind==='samson'&&!dialog&&action!=='restart')return travel.boutAction(action);
  if(action==='accept'){
   if(dialog)closeDialog();else if(game.status==='title')start();return;
  }
@@ -184,6 +185,7 @@ $('full').onclick=async()=>{try{
 }catch{$('full').hidden=true;}};
 title();
 // Direct links use the same entry points as the home door and chase board.
+if(location.hash==='#samson')travel.rival();
 if(location.hash==='#tour')travel.inside();
 if(location.hash==='#home')travel.housePlay('lounge',true);
 if(location.hash==='#chase')travel.atlas.open('world');
@@ -469,7 +471,7 @@ function updateHUD(){
  if($('prompt').textContent!==prompt)$('prompt').textContent=prompt;
  if(game.area)travel.hud();
  if(v?.manual)$('prompt').textContent='';
- if(!['airport','lounge','road','chase'].includes(game.area?.kind))map();
+ if(!['airport','lounge','road','chase','samson'].includes(game.area?.kind))map();
 }
 let accumulator=0,sampleTime=0,frames=0;
 function frame(time){
