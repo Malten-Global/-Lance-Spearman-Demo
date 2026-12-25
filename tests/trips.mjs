@@ -36,7 +36,7 @@ globalThis.Option=class{constructor(text,value){this.text=text;this.value=value;
 const cbd=new T.Group(),{blocks}=makeCity(cbd);
 const gas={y:1},brake={jump:true};
 function setup(){
- elements.clear();storage.clear();
+ elements.clear();storage.clear();document.body.replaceChildren();
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1.6,.04,600);
  const hero=actor('hero'),cars=[vehicle('sedan'),vehicle('bike'),vehicle('landcruiser')],events=[];
  const game=newGame(blocks,e=>events.push(e));
