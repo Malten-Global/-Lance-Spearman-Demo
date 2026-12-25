@@ -2,8 +2,8 @@
 // Vehicle and actor factories retain their shared geometry across encounters.
 import * as T from './three.module.js';
 import {chaseEffects,fallSeconds,fallingPosition} from './chase-effects.js?v=055';
-import {vehicle} from './vehicles.js?v=055';
-import {actor} from './actors.js?v=055';
+import {vehicle} from './vehicles.js?v=056';
+import {actor} from './actors.js?v=056';
 
 const {cos,sin,PI,hypot,min,max}=Math,tau=PI*2,sides=[-1,1],V=T.Vector3;
 const coal=0x141c25,graphite=0x27343f,steel=0x81909a,alloy=0xc3c7c3,

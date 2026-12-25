@@ -1,14 +1,20 @@
 # Lance Spearman · Nairobi
 
-[Play Chapter 1](https://malten-global.github.io/-Lance-Spearman-Demo/chapter1/?v=055). The Courier Conspiracy is a standalone WebGL demo. The browser version uses original low-poly graphics and synchronized sound effects. It runs separately from the Unreal project.
+[Play Chapter 1](https://malten-global.github.io/-Lance-Spearman-Demo/chapter1/?v=056). The Courier Conspiracy is a standalone WebGL demo. The browser version uses original low-poly graphics and synchronized sound effects. It runs separately from the Unreal project.
 
 Choose **Practice** for a repeatable encounter with two guards, the gold 504, motorcycle and Toyota Land Cruiser. Practice preserves campaign progress and lets Lance survive at one health point. Guards return after a short delay if their starting spot is clear. Use **R** for a fresh setup at any time.
 
 For a quick combat test, stand at spawn, press **J**, wait about half a second, then press **F**. The nearest guard has three health points. Punches deal one, kicks deal two. A frontal block reduces incoming damage. Dodge the red windup cue. Wait for landing, release block and aim at a nearby opponent before striking. The next punch alternates hands if timed within the combo window.
 
+## Tatu City home
+
+[Tour Lance’s home](https://malten-global.github.io/-Lance-Spearman-Demo/chapter1/?v=056#tour) or open **Explore Kenya → Tatu City home** and press **E** at the door. The guided camera visits the lounge, dinner table, study, main suite and pool terrace. Choose **Dinner** to watch Lance take a bite of steak and sip his whisky. Selecting any room holds the camera there. Use the arrow keys or the room buttons to move around, **Play tour** to resume and **Driveway** or **E** to step outside.
+
 ## World chase
 
-Choose **World chase** from the title or Travel & jobs. Search for a city or choose a region. All 313 selectable courses share a repeating road layout and an optional roadside ambush, with regional scenery and selected landmarks. The selector includes all 50 Kenyan stops, all 164 USA jobs locations, and 99 additional places. Routes and payouts are fictional.
+Open the [chase board](https://malten-global.github.io/-Lance-Spearman-Demo/chapter1/?v=056#chase) or choose **World chase** from the title or Travel & jobs. Search for a city or choose a region. All 313 selectable courses share a repeating road layout and an optional roadside ambush, with regional scenery and selected landmarks. The selector includes all 50 Kenyan stops, all 164 USA jobs locations, and 99 additional places. Routes and payouts are fictional.
+
+Gunfire reduces vehicle condition as well as Lance’s health. Shots that miss do no damage. The motorcycle is most vulnerable and the manual Land Cruiser can withstand the most hits. Watch the percentage, impact marks and engine smoke. At zero condition Lance has **six seconds** to press **E**, **V** or the controller’s **X**, or tap **Get out now**. You can do this while the vehicle is still braking. The vehicle explodes either way. Escaping lets you finish the fight on foot. Staying inside ends the mission. A retry restores the vehicle.
 
 1. Choose the automatic 504 or motorcycle, or the manual Land Cruiser. Select first with X in the Land Cruiser. Hold W or Gas to accelerate. A and D steer. Watch for warnings and change lanes to dodge fire from both cars and the helicopter. Avoid the bikes as they close in. Each sideswipe costs six health points. The chase camera looks back at the pursuers at the start. Press C or View to switch views.
 2. Hold **U** or the left mouse button while accelerating to fire at the marked vehicle. On touch, hold **Gas** and **Shoot** together. Press **Y** or tap **Target** to change the lock. The next target locks automatically when you destroy a vehicle.
@@ -102,6 +108,6 @@ The next mission saves to browser storage when available. Restart retries the cu
 
 Run `python3 -m http.server 8123 --directory chapter1` from the repository root and open http://localhost:8123/. Three.js r160 and the fonts are served with the project. Their licenses are included here.
 
-Run `node tests/sip.mjs`, `node tests/transmission.mjs`, `node tests/game.mjs`, `node tests/business.mjs`, `node tests/actors.mjs`, `node tests/trips.mjs` and `node tests/chasecombat.mjs` for simulation tests. With Chrome, playwright-core 1.56.1 and the local server running, use `node tests/nyc.mjs`, `node tests/flight.mjs`, `node tests/browser.mjs`, `node tests/gears.mjs`, `node tests/travel.mjs`, `node tests/world.mjs` and `node tests/rolling.mjs` to exercise the actual rendered page. Set CHROME_PATH if needed. The controller test injects virtual input into the browser Gamepad API. Real controller and handset testing remain separate.
+Run `node tests/sip.mjs`, `node tests/transmission.mjs`, `node tests/game.mjs`, `node tests/business.mjs`, `node tests/actors.mjs`, `node tests/trips.mjs`, `node tests/chasecombat.mjs`, `node tests/player-damage.mjs` and `node tests/dinner.mjs` for simulation tests. With Chrome, playwright-core 1.56.1 and the local server running, use `node tests/nyc.mjs`, `node tests/flight.mjs`, `node tests/browser.mjs`, `node tests/gears.mjs`, `node tests/travel.mjs`, `node tests/world.mjs`, `node tests/rolling.mjs`, `node tests/emergency.mjs` and `node tests/tour.mjs` to exercise the actual rendered page. Set CHROME_PATH if needed. The controller test injects virtual input into the browser Gamepad API. Real controller and handset testing remain separate.
 
 The repository homepage redirects to the stable `/chapter1/` address. The previous Shadows of Africa prototype is preserved unchanged at `prototype.html`. The branch-based Pages build publishes on push. The manual deployment workflow uses the same URL layout.

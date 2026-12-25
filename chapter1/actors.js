@@ -257,6 +257,16 @@ function wardrobe(kind){
       box(officer?brass:fabric,0,.09,-.123,.053,.027,.006);
     }else if(contact)loft(0xe9d1a8,[[.048,.12,.14],[.143,.12,.131],[.17,.09,.095]]);
   });
+  if(hero){
+    // A single jaw morph moves the lower lip and chin independently of the
+    // upper lip. It is applied only during the meal.
+    const jaw=m.head.attributes.position.clone();
+    for(let i=0;i<jaw.count;i++){
+      const y=jaw.getY(i),z=jaw.getZ(i);
+      if(y<-.071&&z<0)jaw.setY(i,y-.015*Math.min(1,(-y-.071)*220)*Math.min(1,-z*10));
+    }
+    m.head.morphAttributes.position=[jaw];
+  }
   m.thigh=piece((loft,box)=>{
     loft(pants,[[-.46,.058,.063],[-.432,.074,.08],[-.397,.078,.085,-.005],
       [-.379,.077,.081,0,0,.72],[-.352,.081,.087],[-.31,.079,.089,-.005],
@@ -427,6 +437,30 @@ function tumbler(){
   return {glass,pour};
 }
 
+// The origin is the tip of the fork. Constrain the wrist to its handle while
+// the other end follows the slice of steak from the plate to the mouth.
+function dinnerFork(){
+  const fork=new THREE.Group();fork.name='dinner fork';
+  const handle=sculpt((loft,box,face,oval)=>{
+    const steel=0xe5e8e8;
+    for(let j=-1.5;j<2;j++)box(steel,-.017,0,j*.007,.039,.003,.0033);
+    box(steel,-.041,0,0,.018,.004,.026);
+    box(steel,-.095,0,0,.11,.006,.009);
+    oval(brass,-.173,0,0,.071,.008,.012,10);
+    oval(shoe,-.183,0,0,.057,.041,.041,12);
+    for(let i=0;i<4;i++)oval(0x332827,-.144-i*.02,-.007,-.019,.013,.036,.024,10);
+    oval(0x392d2b,-.151,.025,.015,.038,.019,.019,10);
+  },10);
+  fork.add(new THREE.Mesh(handle,material(0xa5a09a,55)));
+  const steak=sculpt((loft,box)=>{
+    loft(0x8d3624,[[-.011,.016,.011],[-.007,.022,.013],[.007,.021,.014],[.012,.018,.012]],10,.54);
+    box(0x502515,-.002,.012,0,.01,.002,.022);
+  },10);
+  const bite=new THREE.Mesh(steak,skinSheen);
+  bite.name='steak bite';fork.add(bite);
+  return {fork,bite};
+}
+
 // A separate two-hand grip lets the wrists follow one rigid prop. Build it only
 // for an actor who actually equips the sidearm, then share the mesh geometry.
 const pistols=[];
@@ -504,8 +538,8 @@ export function actor(kind='hero',witness=false){
   const hand=new THREE.Vector3(),pole=new THREE.Vector3();
   let clock=0,lastTime=-1;
   const fighter=kind==='guard'||kind==='boss';
-  let drink=null,weapon=null,rideGun=null,canEquip=false;
-  function seated(t,time){
+  let drink=null,weapon=null,rideGun=null,canEquip=false,meal=null;
+  function seated(t,time,dining=false){
     if(!drink){drink=tumbler();root.add(drink.glass);}
     const {glass,pour}=drink;
     glass.visible=true;shadow.visible=false;
@@ -513,10 +547,20 @@ export function actor(kind='hero',witness=false){
     const tilt=smooth((t-.39)/.11)*(1-smooth((t-.52)/.08));
     const swallow=pulse(t,.48,.54,.62),exhale=pulse(t,.62,.72,.85);
     const breath=sin(time*2.4),pitch=.17*lift+.685*tilt;
+    const dip=dining?smooth((time-.15)/1.13)*(1-smooth((time-1.53)/.5)):0;
+    const eat=dining?smooth((time-1.49)/1.72)*(1-smooth((time-3.62)/1.54)):0;
+    const chew=dining?smooth((time-3.68)/.28)*(1-smooth((time-5.32)/.66)):0;
     hips.position.set(0,.53,0);hips.rotation.set(0,0,0);
     chest.rotation.set(.078-.123*lift+.009*breath+.021*exhale,-.055*lift,0,'YXZ');
     head.rotation.set(-.1+.05*lift+.214*tilt-.048*swallow-.09*exhale,
       .24*(1-lift)-.03*lift,.023*sin(time*1.3),'YXZ');
+    if(dining){
+      chest.rotation.x-=.16*dip+.11*eat;
+      head.rotation.x-=.24*dip+.053*eat+.019*chew*sin(time*11);
+      head.rotation.y-=.17*eat;
+      head.morphTargetInfluences[0]=smooth((time-2.89)/.39)*(1-smooth((time-3.38)/.25))+
+        chew*(.22+.21*sin(time*11));
+    }
     chestQ.copy(chest.quaternion);
     // Transform the lower lip to actor space. Move the glass in an arc,
     // holding the rim to the moving lip throughout the tilt and swallow.
@@ -524,11 +568,22 @@ export function actor(kind='hero',witness=false){
       .applyQuaternion(chestQ).add(hips.position);
     glass.rotation.x=pitch;
     const pivot=axis.set(0,rimY,rimZ).applyQuaternion(glass.quaternion);
-    glass.position.set(mix(.177,lip.x-pivot.x,lift),
-      mix(.724+.004*breath,lip.y-pivot.y,lift),
-      mix(-.372,lip.z-pivot.z,lift)-.124*sin(PI*lift));
+    glass.position.set(mix(dining?.236:.177,lip.x-pivot.x,lift),
+      mix(dining?.802:.724+.004*breath,lip.y-pivot.y,lift),
+      mix(dining?-.463:-.372,lip.z-pivot.z,lift)-.124*sin(PI*lift));
     pour(pitch,smooth((t-.48)/.075));
+    if(dining){
+      if(!meal){meal=dinnerFork();root.add(meal.fork);}
+      const {fork,bite}=meal;
+      fork.visible=true;
+      fork.rotation.set(0,mix(.54,-.82,eat),mix(-.47,.34,eat),'YXZ');
+      fork.position.set(mix(-.086+.024*dip,lip.x,eat)-.046*sin(PI*eat),
+        mix(.873-.098*dip,lip.y-.007,eat),mix(-.43,lip.z,eat)-.066*sin(PI*eat));
+      bite.visible=time>=1.46&&time<3.57;
+      bite.scale.setScalar(1-smooth((time-3.32)/.25));
+    }
     for(const {s,arm,fore,thigh,shin,foot,goal} of limbs){
+      thigh.visible=true;
       goal.set(.154*s,.109,s>0?-.538:-.471);
       foot.rotation.set(0,-s*.11,0);
       pole.set(s*.094,1,-1);
@@ -537,10 +592,14 @@ export function actor(kind='hero',witness=false){
         fore.geometry=m.sleeve;
         hand.set(.078,.023,.043).applyQuaternion(glass.quaternion).add(glass.position);
         pole.set(.49+.29*lift,-1,.28);
+      }else if(dining){
+        fore.geometry=m.sleeve;
+        hand.set(-.226,0,0).applyQuaternion(meal.fork.quaternion).add(meal.fork.position);
+        pole.set(-.55-.35*eat,-1,.25);
       }else{
         hand.set(-.151,.694,-.34);pole.set(-.31,-1,.28);
       }
-      solve(chestQ,hips.position,arm,fore,hand,pole,true,null,s>0);
+      solve(chestQ,hips.position,arm,fore,hand,pole,true,null,s>0||dining);
     }
   }
   function pose(state='idle',phase=0,time=0,speed=0,range=Infinity){
@@ -554,6 +613,13 @@ export function actor(kind='hero',witness=false){
     }
     canEquip=!!m.sleeve&&['idle','walk','run','aim','shoot','reload'].includes(state);
     const t=clamp(phase),run=state==='run',walking=run||state==='walk';
+    if(state==='dinner'&&kind==='hero'){
+      seated(clamp((time-5)/7),time,true);lastTime=time;return;
+    }
+    if(meal?.fork.visible){
+      meal.fork.visible=false;limbs[0].fore.geometry=m.fore;
+      head.morphTargetInfluences[0]=0;
+    }
     if(state==='sip'&&kind==='hero'){
       seated(t,time);lastTime=time;return;
     }

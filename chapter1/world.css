@@ -117,3 +117,20 @@ body[data-chase=drive] .pin.moving i{height:5px}
  body[data-chase=drive] #speed.manual #shiftGate{display:none}
  body[data-chase=drive] #speed #driveLabel,body[data-chase=drive] #speed .revText{display:none}
 }
+
+/* Condition replaces pursuit distance in the narrow bar. The mission text
+   still reports metres left until the turnout. */
+body[data-trip=chase] #chaseTrack[data-condition=ok]{color:#8ce9c4}
+#chaseTrack[data-condition=ok] #chaseBar{background:#79e5b4}
+body[data-trip=chase] #chaseTrack[data-condition=critical]{background:#531618f5;color:#ffb39b}
+#chaseTrack[data-condition=critical] #chaseBar{background:#ff694b}
+#chaseBar{transition:width .18s}
+body[data-chase=fire] :is(#stick,#chaseTrack,#stats,#speed,#onfoot,#inCar,#notice,#journey){display:none}
+body[data-chase=fire] #mission.underFire{border-left-color:#fe5335}
+body[data-chase=fire] #mission.underFire #task{font-variant-numeric:tabular-nums;color:#ffe5be}
+body[data-chase=fire] #usePlace{bottom:calc(var(--bt) + 28px);background:#ac291a;color:white;border:2px solid #ffbc81;box-shadow:0 5px 28px #350604a6;font:23px Barlow;letter-spacing:.04em;padding:14px 28px;max-width:none}
+body[data-chase=fire] #usePlace:hover{background:#d33c1a}
+@media(max-height:540px) and (orientation:landscape){
+ body[data-chase=drive] #chaseTrack[data-condition]{display:flex;top:89px;padding:4px 8px}
+ body[data-chase=fire] #usePlace{bottom:var(--bt);font-size:18px;padding:11px 20px}
+}

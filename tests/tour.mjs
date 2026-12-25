@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import {run} from './v056-browser.mjs';
+
+await run('tour',async({open,until,picture})=>{
+ const {page,game,click}=await open();
+ await until('Tatu City tour starts in the lounge',g=>g.area?.room==='lounge'&&g.area.guided);
+ await picture('lounge');
+ await until('Guided tour reaches dinner and Lance picks up steak',g=>g.area.room==='dinner'&&g.area.roomTime>=1.18);
+ await picture('plate');
+ await until('Steak bite sequence',g=>g.area.room==='dinner'&&g.area.roomTime>=3.01&&g.area.roomTime<4);
+ await picture('steak');
+ await until('Whisky sip sequence',g=>g.area.room==='dinner'&&g.area.roomTime>=8.12&&g.area.roomTime<9.6);
+ await picture('whisky');
+ await page.keyboard.press('ArrowRight');
+ await until('Right arrow shows study and stops guided tour',g=>g.area.room==='study'&&!g.area.guided);
+ await picture('study');
+ await click('#tourNext');await until('Next room is the main suite',g=>g.area.room==='suite');
+ await picture('suite');
+ await click('#tour-pool');await until('Direct room selection reaches pool terrace',g=>g.area.room==='pool');
+ await picture('pool');
+ await click('#tourAuto');assert.equal(await game.evaluate(g=>g.area.guided),true);
+ await click('#tourLeave');await until('Driveway exit outside Tatu City home',g=>g.area.kind==='home');
+ await page.keyboard.press('e');await until('Enter tour through the front door',g=>g.area.room==='lounge');
+ await page.keyboard.press('e');await until('E exits to the driveway',g=>g.area.kind==='home');
+ const phone=await open(true);
+ await phone.click('#tour-dinner');
+ await until('Touch selection starts dinner',g=>g.area.room==='dinner'&&!g.area.guided&&g.area.roomTime>2.7);
+ await picture('mealphone');
+ assert.ok(await phone.page.evaluate(()=>document.querySelector('#tourNav').scrollWidth<=innerWidth));
+ await phone.click('#tourLeave');await until('Touch exits the tour',g=>g.area.kind==='home');
+});

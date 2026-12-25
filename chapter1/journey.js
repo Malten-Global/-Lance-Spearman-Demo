@@ -1,6 +1,6 @@
-import {createChase} from './chase.js?v=055';
+import {createChase} from './chase.js?v=056';
 import {uscity,usApproach} from './uscity.js?v=052';
-import {actor} from './actors.js?v=052';
+import {actor} from './actors.js?v=056';
 import {manhattan} from './manhattan.js?v=052';
 import {atlantic} from './atlantic.js?v=052';
 import {airscape} from './airscapes.js?v=052';
@@ -9,11 +9,12 @@ import {flightClock,overOcean,insideCabin,CABIN_START,CABIN_SECONDS,FLIGHT_SECON
 import {advance} from './transmission.js?v=052';
 import * as T from './three.module.js';
 import {stop,route,nextStop,centre} from './routes.js?v=050';
-import {makeFighter,angle,turn,dist,clamp} from './simulation.js?v=055';
-import {createBusiness,international} from './business.js?v=055';
-import {setupAtlas} from './atlas.js?v=055';
+import {makeFighter,angle,turn,dist,clamp} from './simulation.js?v=056';
+import {createBusiness,international} from './business.js?v=056';
+import {setupAtlas} from './atlas.js?v=056';
 import {countryside} from './countryside.js?v=050';
-import {residence,lounge} from './residence.js?v=050';
+import {createTour} from './home-tour.js?v=056';
+import {residence} from './residence.js?v=050';
 import {town} from './town.js?v=050';
 import {airport} from './airport.js?v=052';
 import {aircraft} from './aircraft.js?v=052';
@@ -39,7 +40,7 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
  scene.add(region);
  const witness=actor('civilian',true),prisoner=actor('guard'),officer=actor('officer');
  for(const person of [witness,prisoner,officer]){scene.add(person.root);person.root.visible=false;}
- let pursuit=null;
+ let pursuit=null,tour=null;
  let jet,ramp,air,seats,ocean,departureView,arrivalView,action=null,disposeList=[],retainedGear=null;
  const where=()=>game.area?.place||base;
  const focus=()=>$('view').focus({preventScroll:true});
@@ -47,12 +48,13 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
  const business=createBusiness(storage,()=>where().name,accept);
  const atlas=setupAtlas({game,controls,sound,business,where,depart,gate,home,focus,chase});
  function chase(place,kind){
-  pursuit=createChase({game,add,begin,region,controls,rideUI,sound,toast,officer,business,
+  pursuit=createChase({game,cars,add,begin,region,controls,rideUI,sound,toast,officer,business,
    openBoard:()=>atlas.open('world')},place,kind);
  }
  $('usePlace').onclick=()=>{if(game.status==='playing')use();};
  // Only the district currently occupied is resident. Keep the CBD and vehicle pools.
  function reset(){
+  tour?.dispose();tour=null;
   pursuit?.dispose();pursuit=null;document.body.dataset.chase='';
   const textures=new Set(),geometries=new Set(),materials=new Set();
   for(const child of disposeList)child.traverse(o=>{
@@ -105,9 +107,9 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
   }
  }
  function inside(){
-  begin({kind:'lounge',place:house,blocks:[]});add(lounge());
+  begin({kind:'lounge',place:house,blocks:[]});
   Object.assign(game.hero,{x:-1.25,z:.5,a:PI-.4});
-  toast('Home  /  Health restored',1.8);
+  tour=createTour({add,hero,camera,game,leave:()=>home()});
  }
  function assignment(){
   const phase=business.stageNY();
@@ -354,8 +356,7 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
   const p=game.hero;
   hero.root.visible=true;hero.root.position.set(p.x,p.y,p.z);hero.root.rotation.y=-p.a;
   if(a.kind==='lounge'){
-   hero.pose('idle',0,game.time,0);camera.position.set(0,1.46,4.7);
-   camera.lookAt(0,1.21,-2.15);camera.fov=camera.aspect<.85?63:53;
+   tour.draw(game.status==='playing'?dt:0);
   }else{
    const inFlight=a.phase==='flight',pos=jet.root.position;
    const wide=camera.aspect>.86,zoom=wide?1:1.5;
@@ -427,10 +428,10 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
   label=a.place.county+'  /  '+cash(business.balance());
   const job=business.active();
   switch(a.kind){
-   case 'lounge':name='Tatu City  /  Lounge';task='Home base · Check your jobs or leave for the next trip.';press='E  ·  Leave home';break;
+   case 'lounge':return tour.hud();
    case 'home':
-    name='Tatu City  /  Home';task='Your house · Drive out or open Travel & jobs.';
-    if(!v&&dist(p,door)<3.05)press='E  ·  Enter home';
+    name='Tatu City  /  Home';task='Tour the house or head out for a drive.';
+    if(!v&&dist(p,door)<3.05)press='E  ·  Tour home';
     else if(!v)hint='V  ·  504     B  ·  Bike     G  ·  Land Cruiser';
     break;
    case 'airport':
@@ -499,5 +500,5 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
   if(hint||a.kind==='airport'||a.kind==='lounge')write('prompt',hint);
   $('usePlace').hidden=!press;if(press)write('usePlace',press);
  }
- return {atlas,reset,step,drawSpecial,hud,frame,restart,where,business,focus:()=>seats?.root.visible?hero.root.position:jet?.root.position||game.hero};
+ return {atlas,inside,room:dir=>tour?.next(dir),reset,step,drawSpecial,hud,frame,restart,where,business,focus:()=>seats?.root.visible?hero.root.position:jet?.root.position||game.hero};
 }

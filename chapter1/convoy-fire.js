@@ -1,9 +1,13 @@
 // Vehicle encounters run on the same fixed clock as driving and hand-to-hand
 // combat. A vehicle only leaves the firing and lock queues once, on its last hit.
-import {angle,turn,clamp,dist} from './simulation.js?v=055';
+import {angle,turn,clamp,dist} from './simulation.js?v=056';
 const {abs,max,min,sin,cos}=Math;
 export function convoyFire(game,a,state,toast){
  const {heli,car,backup,bikes}=state,p=game.hero;
+ // Only a volley that connects can damage the player's vehicle. The hero
+ // keeps a separate health pool, including during a roadside firefight.
+ const hull=a.damage={integrity:100,hits:0,burning:false,exploded:false,fuse:6,age:0,bailed:false};
+ const losses={bike:[22,28],sedan:[18,24],landcruiser:[15,19]};
  const targets=a.targets=[heli,car,backup,...bikes];
  a.volleyCount=0;a.locked=null;a.fireWarning='';
  for(const [i,v] of targets.entries()){
@@ -78,9 +82,15 @@ export function convoyFire(game,a,state,toast){
   const damage=evaded?0:min(p.hp,v===heli?6:4);
   if(damage){
    p.hp-=damage;game.flash=.18;game.impact=.13;
+   if(moving){
+    hull.hits++;
+    hull.integrity=max(0,hull.integrity-losses[a.ride][v===heli?1:0]);
+    if(!hull.integrity)hull.burning=true;
+   }
   }
   emit('volley',v,{damage});
-  toast(v.name+(evaded?'  /  Missed':'  /  −'+damage+' HP'),.71);
+  if(moving&&!evaded&&hull.integrity<=25)toast(hull.burning?'Fire!':'Critical damage  /  '+hull.integrity+'%',1.1);
+  else toast(v.name+(evaded?'  /  Missed':'  /  −'+damage+' HP'),.71);
   if(!p.hp){
    p.mode='down';p.duration=.65;p.t=0;game.status='down';game.events({type:'down'});
   }

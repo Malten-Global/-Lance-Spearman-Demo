@@ -451,7 +451,9 @@ for(const kind of ['sedan','bike','landcruiser']){
   const b=t.business,before=b.balance();
   // A late fight must also work after passing the old forced stop.
   const late=kind==='bike';
-  until(()=>a.metres>=(late?430:12),throttle,35);
+  // Weave away from each warning to keep the bike intact on the long run.
+  until(()=>a.metres>=(late?430:12),()=>({...throttle(),x:late&&a.fireWarning?(a.volleyCount%2?-1:1):0}),35);
+  if(late)assert.equal(a.damage.integrity,100,'Avoided fire must not damage the bike');
   assert.equal(a.phase,'drive');assert.ok(ride.speed>0);
   g.status='paused';g.action('shoot');g.action('cycle');
   assert.equal(p.ammo,8);assert.equal(a.locked,a.convoy.heli);g.status='playing';
@@ -528,4 +530,68 @@ test('Damage, surviving riders and drivers carry over to an optional roadside fi
  g.action('interact');assert.equal(a.phase,'complete');
  assert.equal(b.balance(),before+a.place.reward);assert.equal(b.chaseRecord().closed,1);
  t.reset();
+});
+
+// Only normal game inputs. Leave every enemy alive and hold a straight line.
+for(const [kind,hits] of [['bike',4],['sedan',5],['landcruiser',6]]){
+ for(const bail of [true,false])test(kind+' takes progressive damage and '+(bail?'escapes on foot':'explodes with Lance inside'),()=>{
+  const {game:g,travel:t,until,tick,sceneCheck,events,a,p,throttle,scene}=movingPursuit(kind);
+  const balance=t.business.balance(),d=a.damage;
+  let hp=100;
+  for(let i=1;i<=hits;i++){
+   until(()=>d.hits>=i,throttle,30);
+   assert.ok(d.integrity<hp);hp=d.integrity;
+   assert.equal(d.burning,i===hits);t.drawSpecial(.05);sceneCheck();
+   assert.ok(scene.getObjectByName('Engine smoke and flames').visible);
+  }
+  assert.equal(a.phase,'fire');assert.equal(d.integrity,0);assert.equal(d.fuse,6);
+  assert.equal(ui('usePlace').hidden,false);
+  g.status='paused';g.action('interact');for(let n=0;n<120;n++)tick();
+  assert.equal(d.fuse,6);assert.equal(d.bailed,false);g.status='playing';
+  if(bail){
+   if(kind==='landcruiser')until(()=>d.fuse<.05);
+   g.action(kind==='bike'?'drive':'interact');
+   assert.ok(d.bailed);
+  }
+  until(()=>d.exploded,{},7);t.drawSpecial(.02);sceneCheck();
+  assert.equal(d.burning,false);assert.equal(d.fuse,0);
+  assert.equal(g.riding,null);
+  until(()=>g.status==='down'||a.phase==='shoot',{},3);
+  assert.equal(events.filter(e=>e.type==='blast'&&e.player).length,1);
+  assert.equal(t.business.balance(),balance);
+  if(bail){
+   assert.ok(p.hp>0&&p.armed);assert.equal(g.status,'playing');
+   assert.equal(g.guards.length,2);
+   assert.ok(g.sidearmTarget());g.action('shoot');until(()=>!p.cd);g.action('shoot');
+   until(()=>a.phase==='vehicles',{},5);assert.equal(a.locked,a.convoy.heli);
+  }else{
+   assert.equal(g.status,'down');assert.equal(p.hp,0);
+   g.action('interact');assert.equal(d.bailed,false);
+  }
+  t.restart();
+  assert.ok(g.riding&&g.status==='playing');assert.equal(g.area.damage.integrity,100);
+  assert.ok(!g.area.damage.exploded);t.drawSpecial(.016);sceneCheck();
+  t.reset();assert.ok(!scene.getObjectByName('Vehicle damage'));
+ });
+}
+
+test('Home tour visits five rooms, loops, pauses and cleans up on exit',()=>{
+ const {travel:t,game:g,scene,sceneCheck,tick}=setup();
+ t.inside();const a=g.area;
+ assert.ok(a.guided);
+ const seen=new Set();
+ for(let i=0;i<410;i++){
+  tick();t.drawSpecial(.1);
+  if(!seen.has(a.room)){seen.add(a.room);sceneCheck();}
+  if(a.room==='dinner')assert.ok(scene.getObjectByName('grilled sirloin').visible);
+ }
+ assert.deepEqual([...seen],['lounge','dinner','study','suite','pool']);
+ assert.equal(a.room,'lounge');t.room(-1);assert.equal(a.room,'pool');
+ assert.equal(a.guided,false);t.room(2);assert.equal(a.room,'dinner');
+ t.drawSpecial(3.27);
+ const time=a.roomTime;t.drawSpecial(0);assert.equal(a.roomTime,time);
+ assert.ok(scene.getObjectByName('steak bite').visible);
+ g.action('interact');assert.equal(g.area.kind,'home');
+ assert.ok(!scene.getObjectByName('grilled sirloin'));
+ assert.equal(scene.getObjectByName('dinner fork').visible,false);
 });

@@ -1,8 +1,9 @@
-import {makeFighter,clamp,angle,dist,turn} from './simulation.js?v=055';
-import {convoyFire} from './convoy-fire.js?v=055';
-import {advance} from './transmission.js?v=055';
-import {createPursuers} from './pursuers.js?v=055';
-import {chaseRoad} from './chase-roads.js?v=055';
+import {makeFighter,clamp,angle,dist,turn} from './simulation.js?v=056';
+import {convoyFire} from './convoy-fire.js?v=056';
+import {advance} from './transmission.js?v=056';
+import {createPursuers} from './pursuers.js?v=056';
+import {createDamageFX} from './player-damage.js?v=056';
+import {chaseRoad} from './chase-roads.js?v=056';
 const {sin,cos,PI,abs,min,max,sign,hypot,ceil}=Math;
 const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
 const mix=(a,b,t)=>a+(b-a)*t;
@@ -14,12 +15,14 @@ const vehicle=(x,z)=>({x,z,a:0,speed:0,steer:0,braking:false});
 
 // All driving and combat decisions use the simulation clock. Camera and mesh
 // updates are separate so pausing or a slower renderer never advances the chase.
-export function createChase({game,add,begin,region,controls,rideUI,sound,toast,officer,business,openBoard},place,kind){
+export function createChase({game,cars,add,begin,region,controls,rideUI,sound,toast,officer,business,openBoard},place,kind){
  const a={kind:'chase',place,ride:kind,phase:'drive',bounds:650,blocks:[],
   elapsed:0,metres:0,offset:0,parking:false,rear:null,warning:'',impacts:0};
  begin(a);
  const convoy=createPursuers();region.add(convoy.root);add(chaseRoad(place));
  const v=game.cars.find(car=>car.kind===kind),p=game.hero;
+ const rig=cars?.[game.cars.indexOf(v)];
+ const effects=rig&&createDamageFX(rig.root,kind);
  for(const car of game.cars)Object.assign(car,{x:90,z:72});
  Object.assign(v,{x:-2.1,z:0,a:0});game.riding=v;game.cam=0;
  Object.assign(p,{x:v.x,z:v.z,a:0});rideUI();
@@ -27,6 +30,7 @@ export function createChase({game,add,begin,region,controls,rideUI,sound,toast,o
   heli:{x:3,y:5.9,z:14,a:0,visible:true},target:p};
  a.convoy=state;
  const fire=convoyFire(game,a,state,toast);
+ const hull=a.damage;
  const all=[...state.bikes,state.car,state.backup];
  let side=-1,stopZ=0,parkStart,arrivals,brakeTime,parkTime,change=-1;
  const lunges=[{at:88,side:1},{at:172,side:-1},{at:258,side:1}];
@@ -101,6 +105,11 @@ export function createChase({game,add,begin,region,controls,rideUI,sound,toast,o
   a.metres=max(0,a.offset-v.z);
   if(a.phase==='escaped')return;
   pressure();pursue(dt);fire.drive();
+  if(hull.burning){
+   // Commit to a controlled skid immediately. Accept the exit command even
+   // before stopping so all six seconds of the warning are usable.
+   phase('fire');pullOver(true);return;
+  }
   if(!a.locked&&a.metres>=300&&state.heli.wreckAge>1.58&&a.targets.every(o=>o.wreckAge>.5)){
    if(business.closeChase(a.ticket,true)){
     phase('escaped');a.shot=null;
@@ -108,16 +117,17 @@ export function createChase({game,add,begin,region,controls,rideUI,sound,toast,o
    }
   }
  }
- function pullOver(){
+ function pullOver(emergency=false){
   if(a.parking||!a.locked)return;
-  if(a.metres<300){toast('Reach the marked shoulder first',1.4);return;}
-  side=v.x>0?1:-1;
+  if(!emergency&&a.metres<300){toast('Reach the marked shoulder first',1.4);return;}
+  side=v.x>0?1:-1;a.side=side;
   const x=side*10.3;
   const distance=abs(v.x-x);
   const forward=max(1.0,2.15*distance,abs(v.speed)*1.24);
   stopZ=v.z-forward;
   brakeTime=clamp(forward/max(6,abs(v.speed)*.47),1.7,3.4);
-  parkTime=brakeTime+.48;
+  if(emergency)brakeTime=min(2.25,brakeTime);
+  parkTime=brakeTime+(emergency?.12:.48);
   a.parking=true;a.elapsed=0;a.shot=a.locked=null;p.shot=p.cd=0;
   parkStart={x:v.x,z:v.z,a:v.a,speed:max(0,v.speed)};
   const slots=[[8.35,12.2],[4.55,14.7],[-.55,15.6],[-5.9,10.1]];
@@ -147,7 +157,11 @@ export function createChase({game,add,begin,region,controls,rideUI,sound,toast,o
    heli.z=mix(heli.z,stopZ-21,min(1,dt*3.5));heli.x=mix(heli.x,side*3,min(1,dt*3));
    heli.a=mix(heli.a,PI,min(1,dt*3));
   }
-  if(a.elapsed>=parkTime)exitVehicle();
+  if(a.elapsed>=parkTime){
+   if(a.phase==='fire'){
+    a.parking=false;v.speed=v.a=v.steer=0;
+   }else exitVehicle();
+  }
  }
  function phase(next){
   a.phase=next;a.elapsed=0;change=-1;
@@ -159,10 +173,40 @@ export function createChase({game,add,begin,region,controls,rideUI,sound,toast,o
   g.cd=armed?(game.guards.length===0?.55:1.34):.65;
   game.guards.push(g);
  }
+ // Simulation time (not wall time) controls the fuse, blast and recovery.
+ function emergency(dt){
+  game.impact=max(0,game.impact-dt);game.flash=max(0,game.flash-dt);
+  if(a.parking)park(dt);else game.time+=dt;
+  if(!a.parking&&hull.bailed){
+   if(game.riding){
+    game.riding=null;controls.reset();rideUI();sound.event?.({type:'ride'});
+    hull.run=0;
+   }
+   hull.run=min(1,hull.run+dt/1.05);
+   const k=hull.run,r=kind==='bike'?.65:1.28;
+   Object.assign(p,{x:side*(10.3-r-(4.7-r)*k),z:stopZ-2.6*k,a:-side*.91,
+    mode:k===1?'idle':'run',speed:k===1?0:4.4,t:k});
+  }
+  if(!hull.exploded){
+   hull.fuse=max(0,hull.fuse-dt);
+   if(hull.fuse>1e-8)return;
+   hull.fuse=0;hull.burning=false;hull.exploded=true;
+   game.events({type:'blast',vehicle:v,player:true,bike:kind==='bike',air:false,pan:0});
+   game.impact=.56;game.flash=.23;
+   if(!hull.bailed){
+    p.hp=0;game.riding=null;rideUI();p.mode='down';p.t=0;p.duration=.65;
+   }
+   return;
+  }
+  if(hull.age<1.65)return;
+  if(hull.bailed)exitVehicle();
+  else {game.status='down';game.events({type:'down'});}
+ }
  function exitVehicle(){
   a.parking=false;phase('shoot');
   v.speed=v.steer=v.a=0;game.riding=null;controls.reset();rideUI();
-  Object.assign(p,{x:side*8.47,z:stopZ-2.6,speed:0,a:-side*.39});
+  Object.assign(p,{x:side*(hull.bailed?5.6:8.47),z:stopZ-2.6,speed:0,a:-side*(hull.bailed?.16:.39),mode:'idle',t:0});
+  if(hull.bailed)a.blocks.push({x:v.x,z:v.z,w:kind==='bike'?1:2.2,d:kind==='bike'?2.3:5});
   game.cam=p.a;game.camAge=0;game.equipSidearm(true);
   for(const b of state.bikes)b.empty=true;
   if(!state.bikes[0].destroyed)addBandit(6.95,12,true,'Rider 1');
@@ -170,7 +214,7 @@ export function createChase({game,add,begin,region,controls,rideUI,sound,toast,o
   a.riders=game.guards.length;
   a.drivers=[state.car,state.backup].filter(o=>!o.destroyed);
   if(!a.riders){phase('vehicles');fire.engage();}
-  sound.event?.({type:'ride'});
+  if(!hull.bailed)sound.event?.({type:'ride'});
   // The vehicles are now parked. Keep their geometry out of the combat corridor.
   for(const o of all)if(!o.destroyed)a.blocks.push({x:o.x,z:o.z,w:o===state.car||o===state.backup?2.1:.82,
     d:o===state.car||o===state.backup?4.62:2.17});
@@ -189,6 +233,10 @@ export function createChase({game,add,begin,region,controls,rideUI,sound,toast,o
   phase('secure');p.mode='idle';p.t=p.speed=p.y=p.vy=0;p.block=false;controls.reset();
  }
  function interact(){
+  if(a.phase==='fire'){
+   if(hull.burning&&!hull.bailed){hull.bailed=true;controls.reset();}
+   return;
+  }
   if(a.phase==='drive')return pullOver();
   if(a.phase==='secure'){
    if(business.closeChase(a.ticket)){
@@ -203,6 +251,8 @@ export function createChase({game,add,begin,region,controls,rideUI,sound,toast,o
   for(const o of a.targets)if(o.destroyed&&o.coast){
    o.z-=o.coast*dt;o.coast=max(0,o.coast-dt*(o===state.heli?17:32));
   }
+  if(hull.exploded)hull.age+=dt;
+  if(a.phase==='fire'){emergency(dt);return;}
   if(a.phase==='drive'||a.phase==='escaped'){if(a.parking)park(dt);else drive(dt,c);return;}
   if(a.phase==='complete'||a.phase==='secure')game.time+=dt;
   else game.step(dt,c);
@@ -228,6 +278,7 @@ export function createChase({game,add,begin,region,controls,rideUI,sound,toast,o
   if(a.phase==='vehicles'&&fire.battle(dt))rush();
  }
  function draw(dt){
+  effects?.update(hull,game.status==='playing'?dt:0);
   convoy.update(state,game.status==='playing'?dt:0);
   if(a.phase==='secure'||a.phase==='complete'){
    const u=a.phase==='complete'?1:smooth(a.elapsed/1.7);
@@ -244,6 +295,16 @@ export function createChase({game,add,begin,region,controls,rideUI,sound,toast,o
   const paid=a.phase==='complete'||a.phase==='escaped';
   write('chapter',place.name+'  /  '+cash(paid?business.balance():place.reward));
   let title='',task='',press='',tip='';
+  if(a.phase==='fire'){
+   title=hull.exploded?(hull.bailed?'Escaped the blast':'Vehicle destroyed'):
+    hull.bailed?'Getting clear':(kind==='bike'?'Motorcycle':'Vehicle')+' on fire';
+   task=hull.exploded?(hull.bailed?'Face the remaining bandits':'Caught in the blast'):
+    'Explosion in '+(ceil(hull.fuse*10)/10).toFixed(1)+' s';
+   if(!hull.bailed&&!hull.exploded)press=touch?'Get out now':'E  ·  Get out now';
+   write('mname',title);write('task',task);write('prompt','');
+   $('usePlace').hidden=!press;if(press)write('usePlace',press);
+   return;
+  }
   if(a.phase==='drive'){
    title=a.parking?'Pulling over':!a.locked?'Convoy cleared':'Convoy pursuit  ·  '+cleared+' / 5';
    task=a.parking?'Braking on the shoulder':a.fireWarning||a.warning||
@@ -271,12 +332,17 @@ export function createChase({game,add,begin,region,controls,rideUI,sound,toast,o
   write('mname',title);write('task',task);write('prompt',tip);
   $('usePlace').hidden=!press;if(press)write('usePlace',press);
   const bar=$('chaseBar');
+  const track=$('chaseTrack');
+  if(track.dataset)track.dataset.condition=a.phase!=='drive'||a.parking?'':hull.integrity<=25?'critical':hull.integrity<=65?'warn':'ok';
+  if(a.phase==='drive'&&!a.parking){
+   if(bar.style)bar.style.width=hull.integrity+'%';
+  }else
   if(bar.style)bar.style.width=(a.phase==='drive'?min(1,a.metres/300)*30+cleared*6:
    index===1?30+6*cleared+6*(2-active):index===2?42+6*cleared:
    index===3?72+10*(2-active):index===4?92:100)+'%';
-  write('chaseLeg',['01  Pursuit','02  Riders','03  Vehicles','04  Drivers','05  Handover','05  Paid','Escaped'][index]);
+  write('chaseLeg',a.phase==='drive'&&!a.parking?(kind==='bike'?'Bike ':kind==='sedan'?'504 ':'4×4 ')+hull.integrity+'%':['01  Pursuit','02  Riders','03  Vehicles','04  Drivers','05  Handover','05  Paid','Escaped'][index]);
  }
  a.ticket=business.openChase(place.key,kind);a.interact=interact;
  phase('drive');pursue(0);hud();
- return {step,draw,hud,dispose:()=>convoy.dispose()};
+ return {step,draw,hud,dispose:()=>{effects?.dispose();convoy.dispose();}};
 }
