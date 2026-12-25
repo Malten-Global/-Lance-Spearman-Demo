@@ -9,7 +9,7 @@ export async function run(hash,test){
  });
  let stage='Open '+hash,page,game;
  const errors=[];
- async function open(touch=false){
+ async function open(touch=false,init){
   if(page)await page.context().close();
   page=await browser.newPage({viewport:touch?{width:390,height:844}:{width:960,height:600},
    isMobile:touch,hasTouch:touch,deviceScaleFactor:1});
@@ -17,6 +17,7 @@ export async function run(hash,test){
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,500));});
   page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url());});
+  if(init)await page.addInitScript(init);
   const url=(process.env.GAME_URL||'http://127.0.0.1:8123/')+'#'+hash;
   assert.ok((await page.goto(url,{waitUntil:'domcontentloaded'}))?.ok());
   await page.waitForSelector('body[data-ready=yes]',{timeout:100000});

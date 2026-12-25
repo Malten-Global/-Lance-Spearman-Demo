@@ -1,11 +1,11 @@
 import * as THREE from './three.module.js';
-import {actor} from './actors.js?v=056';
-import {vehicle} from './vehicles.js?v=056';
+import {actor} from './actors.js?v=057';
+import {vehicle} from './vehicles.js?v=057';
 import {makeCity} from './city.js?v=050';
 import {newGame,missions,vehicles,clamp,dist,angle,turn} from './simulation.js?v=056';
-import {createSound} from './sound.js?v=056';
+import {createSound} from './sound.js?v=057';
 import {daylight} from './daylight.js?v=056';
-import {travelSystem} from './journey.js?v=056';
+import {travelSystem} from './journey.js?v=057';
 import {makeStreets,curbHeight} from './streets.js?v=050';
 import {bind} from './controls.js?v=056';
 
@@ -134,6 +134,7 @@ function command(action){
  }
  if(action==='practice'){if(!dialog)start(true);return;}
  if(action==='restart'&&game.status!=='title'&&dialog!=='help'){retry();return;}
+ if(game.area?.living&&!dialog)return travel.houseAction(action);
  if(game.area?.kind==='lounge'&&!dialog&&['left','right'].includes(action))return travel.room(action==='left'?-1:1);
  if(['airport','lounge'].includes(game.area?.kind)&&action!=='interact')return;
  if(game.area?.phase==='fire'&&!['interact','drive'].includes(action))return;
@@ -184,6 +185,7 @@ $('full').onclick=async()=>{try{
 title();
 // Direct links use the same entry points as the home door and chase board.
 if(location.hash==='#tour')travel.inside();
+if(location.hash==='#home')travel.housePlay('lounge',true);
 if(location.hash==='#chase')travel.atlas.open('world');
 function ambience(dt){
  const populated=!game.area||game.area.kind==='town';

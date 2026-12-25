@@ -11,7 +11,8 @@
 <link rel="stylesheet" href="./business.css?v=052">
 <link rel="stylesheet" href="./america.css?v=052">
 <link rel="stylesheet" href="./world.css?v=056">
-<link rel="stylesheet" href="./home-tour.css?v=056">
+<link rel="stylesheet" href="./home-tour.css?v=057">
+<link rel="stylesheet" href="./house.css?v=057">
 </head>
 <body data-screen="title">
 <canvas id="view" tabindex="0" aria-label="Lance Spearman 3D Nairobi game"></canvas>
@@ -41,7 +42,7 @@
   <button id="worldQuick"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.65"><circle cx="12" cy="12" r="9.6"/><ellipse cx="12" cy="12" rx="4" ry="9.6"/><path d="M2.5 12h19M4 7h16M4 17h16"/></svg> World chase</button>
  </div>
 </section>
-<footer id="foot"><div><span class="flag"></span>Nairobi CBD</div><span id="build">Browser demo &nbsp; / &nbsp; v0.5.6</span></footer>
+<footer id="foot"><div><span class="flag"></span>Nairobi CBD</div><span id="build">Browser demo &nbsp; / &nbsp; v0.5.7</span></footer>
 <div id="hud" hidden>
  <div id="mission"><div id="chapter"></div><h2 id="mname"></h2><div id="task"></div></div>
  <button id="journey" title="Travel, home and jobs (T)"><span>Travel &amp; jobs</span> <kbd>T</kbd></button>
@@ -180,6 +181,8 @@
     <tr><td>Chase · Pull over / camera</td><td>E / C</td><td>X / R3</td></tr>
     <tr><td>Chase · Fire while driving</td><td>Hold U or left mouse</td><td>Hold B with RT for gas</td></tr>
     <tr><td>Chase · Escape fire within 6 seconds</td><td>E / V</td><td>X</td></tr>
+    <tr><td>Tatu City · Walk or swim</td><td>WASD / arrows</td><td>Left stick</td></tr>
+    <tr><td>Home · Activity / wardrobe</td><td>E / C</td><td>X / R3</td></tr>
     <tr><td>Home tour · Change rooms / leave</td><td>← → / E</td><td>Use screen / X</td></tr>
     <tr><td>Chase · Switch target</td><td>Y</td><td>Y during pursuit or vehicle attack</td></tr>
     <tr><td>Manual up / down</td><td>X / Z</td><td>RB / LB</td></tr>
@@ -204,5 +207,5 @@ el.hidden=false;el.innerHTML='<strong>3D view unavailable</strong><p>Use a WebGL
 }
 window.addEventListener('error',()=>{if(!document.body.dataset.ready)showFailure()});
 </script>
-<script type="module" src="./main.js?v=056" onerror="showFailure()"></script>
+<script type="module" src="./main.js?v=057" onerror="showFailure()"></script>
 </body></html>

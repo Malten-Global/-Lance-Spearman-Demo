@@ -1,7 +1,7 @@
 import {makeFighter,clamp,angle,dist,turn} from './simulation.js?v=056';
 import {convoyFire} from './convoy-fire.js?v=056';
 import {advance} from './transmission.js?v=056';
-import {createPursuers} from './pursuers.js?v=056';
+import {createPursuers} from './pursuers.js?v=057';
 import {createDamageFX} from './player-damage.js?v=056';
 import {chaseRoad} from './chase-roads.js?v=056';
 const {sin,cos,PI,abs,min,max,sign,hypot,ceil}=Math;

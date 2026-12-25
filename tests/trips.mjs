@@ -595,3 +595,37 @@ test('Home tour visits five rooms, loops, pauses and cleans up on exit',()=>{
  assert.ok(!scene.getObjectByName('grilled sirloin'));
  assert.equal(scene.getObjectByName('dinner fork').visible,false);
 });
+
+test('Walk each way through the doors, avoid furniture, change, swim, sleep and return to the driveway',()=>{
+ const {game:g,travel:t,tick,until,sceneCheck,scene}=setup();
+ t.housePlay('lounge',true);
+ const p=g.hero,a=g.area;
+ const walk=(x,y,n)=>{for(let i=0;i<n;i++)tick({x,y});};
+ const button=id=>{
+  const find=e=>e.id===id?e:e.children?.map(find).find(Boolean);
+  const el=find(document.body);assert.ok(el,id);el.onclick();
+ };
+ const render=()=>{t.drawSpecial(1/60);sceneCheck();};
+ walk(1,0,10);assert.equal(p.x,0);
+ button('homeStart');assert.ok(!a.welcome);
+ for(const expected of ['dinner','study','suite','pool','lounge']){
+  until(()=>a.room===expected,{x:1},5);render();
+ }
+ walk(1,0,115);walk(0,1,250);
+ assert.ok(p.z>0&&p.z<.5,'Lounge table stops movement');
+ walk(0,-1,132);
+ until(()=>a.room==='pool',{x:-1},6);
+ t.houseAction('interact');assert.equal(a.activity,'swim');render();
+ walk(0,1,570);assert.ok(p.z< -6&&p.z> -6.5);
+ walk(1,0,600);assert.ok(p.x>2&&p.x<2.8);render();
+ t.houseAction('interact');assert.equal(a.activity,'walk');assert.ok(p.z>1.9);
+ t.houseAction('center');assert.equal(a.room,'suite');render();
+ button('wear-sport');assert.equal(a.outfit,'sport');render();
+ t.houseAction('interact');render();assert.equal(a.activity,'sleep');
+ assert.equal(scene.getObjectByName('Turned-down quilt').visible,true);
+ button('homeAct');render();assert.equal(a.activity,'walk');assert.equal(a.outfit,'sport');
+ button('house-dinner');button('homeAct');walk(0,0,295);render();
+ assert.equal(a.activity,'dinner');assert.ok(scene.getObjectByName('steak bite').visible);
+ button('leaveHouse');assert.equal(g.area.kind,'home');assert.ok(!scene.getObjectByName('Moving water'));
+ g.action('interact');assert.equal(g.area.outfit,'sport');render();t.reset();
+});

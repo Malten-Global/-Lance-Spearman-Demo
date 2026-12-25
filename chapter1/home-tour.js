@@ -1,6 +1,6 @@
-import {lounge} from './residence.js?v=050';
+import {lounge} from './residence.js?v=057';
 import {createDinner} from './dinner.js?v=056';
-import {diningRoom,study,suite,pool} from './tour-rooms.js?v=056';
+import {diningRoom,study,suite,pool} from './tour-rooms.js?v=057';
 
 const stops=[
  // key, navigation, title, time, scenery, eye, aim, horizontal dolly
@@ -20,7 +20,7 @@ const button=(id,label,parent,action)=>{
  const b=node('button',id,label,parent);b.type='button';b.onclick=action;return b;
 };
 
-export function createTour({add,hero,camera,game,leave}){
+export function createTour({add,hero,camera,game,leave,play}){
  const area=game.area,rooms=[];
  let index=0,elapsed=0,dinner=null;
  area.guided=true;
@@ -28,6 +28,7 @@ export function createTour({add,hero,camera,game,leave}){
  panel.setAttribute('aria-label','Tour of Lance’s home');
  const back=button('tourLeave','←  Driveway',panel,leave);
  back.title='Exit to the driveway (E)';
+ button('tourWalk','Walk around',panel,play);
  const deck=node('div','tourDeck','',panel);
  const labels=node('div','tourHeading','',deck);
  const number=node('div','tourIndex','',labels);

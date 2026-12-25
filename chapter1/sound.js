@@ -2,7 +2,7 @@ import {insideCabin,flightClock,CABIN_START,CABIN_SECONDS,FLIGHT_SECONDS} from '
 // Only play the recorded foley shipped with the game. No live audio service.
 const names = ['swish','jab','cross','sweep','kick','block','fall','scuff',
  'door','stand','sedan','bike','power','rumble','tires','brake','bump',
- 'jet','cabin','chime','wheels','ice','sidearm','reload','rotor','blast'];
+ 'jet','cabin','chime','wheels','ice','sidearm','reload','rotor','blast','garden','steps','linen','night','splash'];
 const unit=n=>Math.max(0,Math.min(1,n));
 
 // The tachometer, road physics and engine loops share one gearbox.
@@ -23,6 +23,7 @@ export function motorMix(v,throttle){
 export function createSound(game,button){
  const Audio=window.AudioContext||window.webkitAudioContext;
  let ctx,master,bus,unavailable=!Audio,enabled=true,active=false;
+ let residence=null;
  let flight=null,pursuers=null,motor=null,braked=false,brakeTime=-5,epoch=0;
  const buffers=new Map(), loading=new Map(), missing=new Set(), playing=new Set();
  try{enabled=localStorage.getItem('lance-sfx')!=='off';}catch{}
@@ -107,7 +108,7 @@ export function createSound(game,button){
  display();
 
  // All voices have a private gain so a restart can fade and cancel scheduled clips.
- function voice(name,amount,rate,loop=false,delay=0,pan=0){
+ function voice(name,amount,rate,loop=false,delay=0,pan=0,offset=0){
   const buffer=buffers.get(name);
   if(!ctx||!enabled||!buffer||document.hidden||unavailable)return;
   const source=ctx.createBufferSource(),gain=ctx.createGain();
@@ -121,7 +122,7 @@ export function createSound(game,button){
   source.onended=()=>{
    playing.delete(handle);source.disconnect();gain.disconnect();spatial?.disconnect();
   };
-  source.start(ctx.currentTime+delay);
+  source.start(ctx.currentTime+delay,offset);
   return handle;
  }
  function stop(h){
@@ -135,7 +136,7 @@ export function createSound(game,button){
   motor=null;braked=false;
  }
  function silence(){
-  epoch++;stopMotor();flight=null;pursuers=null;
+  residence=null;epoch++;stopMotor();flight=null;pursuers=null;
   for(const h of playing)stop(h);
  }
  function shot(name,gain,rate=1,pan=0,delay=0){
@@ -165,6 +166,11 @@ export function createSound(game,button){
   }
   if(!enabled||!ctx)return;
   switch(e.type){
+   case 'footstep':shot('steps',e.outside?.65:.54,e.outside?1.16:1);break;
+   case 'linen':shot('linen',.36,.96);break;
+   case 'waterEntry':shot('splash',.89);break;
+   case 'waterExit':voice('splash',.65,.96,false,0,0,.83);break;
+   case 'stroke':voice('splash',.46,.91+.18*Math.random(),false,0,0,.77);break;
    case 'volley':{
     // The moving gunner's position determines which speaker carries the burst.
     const rate=e.air?1.13:.89;
@@ -254,12 +260,35 @@ export function createSound(game,button){
   mixLayer('rumble',a.phase==='drive'&&bikes.some(b=>!b.destroyed)?.14+.11*speed:0,.85+speed*.54,-.38);
   mixLayer('power',car.empty&&a.convoy.backup.empty?0:.095+.065*speed,.71+speed*.57,.41);
  }
+ function homeMix(a){
+  const night=a.activity==='sleep',pool=a.room==='pool',outside=a.kind==='home';
+  const name=night?'night':'garden',gain=night?.135:pool||outside?.39:.255;
+  if(!residence||residence.name!==name){
+   stop(residence?.air);residence={name};
+  }
+  const h=residence.air||=voice(name,0,1,true);
+  if(h&&h.amount!==gain){
+   h.gain.gain.setTargetAtTime(gain,ctx.currentTime,.14);h.amount=gain;
+  }
+  // The guided camera and the playable table use the same dinner animation.
+  const eating=a.room==='dinner'&&(!a.living||a.activity==='dinner');
+  if(eating){
+   const cycle=(a.roomTime||0)%12;
+   if(cycle>=6.25&&(residence.phase??0)<6.25)shot('ice',.51,.98,.12);
+   residence.phase=cycle;
+  }else residence.phase=0;
+ }
+ function enable(on){
+  if(enabled!==on)toggle();
+  else if(on)unlock();
+ }
  function tick(throttle){
   if(game.status==='victory'||game.status==='down'||game.status==='complete'){
    // Let a final blow and the delayed landing finish under the result card.
    if(pursuers)silence();else stopMotor();return;
   }
   mix();
+  if(active&&ctx?.state==='running'&&['home','lounge'].includes(game.area?.kind))homeMix(game.area);
   if(game.area?.kind==='airport'){
    if(active&&ctx?.state==='running')flightMix(game.area);
    return;
@@ -292,5 +321,5 @@ export function createSound(game,button){
   if(game.status==='title'||game.status==='paused')silence();
   mix();display();
  }
- return {event,tick,sync};
+ return {event,tick,sync,enable,state:()=>button.dataset.state};
 }

@@ -200,7 +200,7 @@ export function study(){
  return r.done();
 }
 
-export function suite(){
+export function suite(playable=false){
  const r=interior('Suite'),{box,plant,cyl,art,slats,lantern,place}=r;
  const cushion=(...args)=>place('cushion',...args);
  slats(0,5.86,42);
@@ -216,7 +216,7 @@ export function suite(){
   }
   if(s<0)plant(-1.925,.646,-3.27,.43);
   else for(let k=0;k<2;k++)box(1.96,.681+k*.057,-3.275,.464,.061,.267,k?0x963d2c:teal,'wood',k*.27);
-  plant(s*3.41,.017,-2.9,1.63);
+  if(!playable||s<0)plant(s*3.41,.017,-2.9,1.63);
  }
  r.rug(0,-.766,4.95,4.682,0xb68d5a);
  box(0,.256,-2.106,2.801,.376,3.104,0x503123,'wood');
@@ -224,24 +224,48 @@ export function suite(){
  for(let j=-3;j<=3;j++)cushion(j*.414,.932,-3.62,.405,1.098,.274,0xb68b61);
  for(const s of sides){
   cushion(s*.647,1.001,-3.328,1.223,.728,.326,ivory,'plaster',0,0,-.336);
-  cushion(s*.551,.94,-3.06,.867,.544,.303,teal,'plaster',0,0,-.452);
-  cushion(s*.304,.904,-2.82,.57,.405,.303,0xb86139,'plaster',-.127*s,.17*s,-.446);
+  if(playable) {
+   // Leave a real, flat pillow at head height when the suite is playable.
+   cushion(s*.945,.962,-3.01,.598,.46,.322,teal,'plaster',0,0,-.43);
+   cushion(s*.95,.902,-2.81,.573,.387,.282,0xb86139,'plaster',-.127*s,.17*s,-.446);
+  }else{
+   cushion(s*.551,.94,-3.06,.867,.544,.303,teal,'plaster',0,0,-.452);
+   cushion(s*.304,.904,-2.82,.57,.405,.303,0xb86139,'plaster',-.127*s,.17*s,-.446);
+  }
  }
- cushion(0,.753,-1.66,2.89,.273,2.194,0xe9e0c9);
- cushion(0,.89,-2.453,2.868,.13,.396,0xfff9ec);
- cushion(0,.88,-1.142,2.926,.096,.815,teal);
+ if(playable){
+  cushion(0,.79,-1.79,2.89,.118,2.432,0xe9e0c9);
+  cushion(0,.903,-2.742,1.124,.142,.568,ivory,'plaster',0,0,.038);
+  cushion(0,.85,-1.142,2.926,.018,.815,teal);
+ }else{
+  cushion(0,.753,-1.66,2.89,.273,2.194,0xe9e0c9);
+  cushion(0,.89,-2.453,2.868,.13,.396,0xfff9ec);
+  cushion(0,.88,-1.142,2.926,.096,.815,teal);
+ }
  for(const s of sides){
   box(1.438*s,.62,-1.142,.082,.51,.76,teal);
-  for(const a of sides)box(0,.93,-1.142+.28*a,2.874,.008,.029,0xe4b16e);
+  for(const a of sides)box(0,playable?.862:.93,-1.142+.28*a,2.874,.008,.029,0xe4b16e);
   for(const z of [-.143,.244])cyl(s*.954,.232,z,.068,.401,.067,brass,'metal');
  }
  cushion(0,.448,.058,2.212,.227,.633,0x97583b);
  return r.done();
 }
 
-export function pool(){
+export function pool(playable=false){
  const r=studio('Tatu City • Pool terrace'),{box,cyl,place,plant,art,ball,rand,choose}=r;
- box(0,-.2,-2,31,.32,24,0x577641);
+ if(playable){
+  // The swimmer needs clear depth down to the blue tiled floor.
+  for(const s of sides){
+   box(s*9.76,-.2,-2,11.48,.32,24,0x577641);
+   box(0,-.2,-3.29+8.42*s,8.05,.32,8,0x577641);
+   box(s*4,-.79,-3.29,.16,1.7,8.84,0x18808e);
+   box(0,-.79,-3.29+4.46*s,8.03,1.7,.16,0x1a8799);
+   for(let j=0;j<6;j++){
+    box(s*3.913,-.033-j*.254,-3.29,.008,.012,8.78,0x4aaaae);
+    box(0,-.033-j*.254,-3.29+4.375*s,7.91,.012,.008,0x51a7ad);
+   }
+  }
+ }else box(0,-.2,-2,31,.32,24,0x577641);
  // The low skyline sits beyond two rows of trees.
  for(let j=0;j<39;j++){
   const x=j*2-38,h=1+rand()**2*4.8,z=-18-8*rand();
@@ -249,7 +273,12 @@ export function pool(){
   for(let k=0;k<h-.39;k+=.67)box(x,k+.34,z+1,1.45,.283,.059,0x4e696d,'glass');
   ball(x,1.388,-13-rand(),2+3*rand(),2.5*rand()+1,3,choose([0x354833,0x576631,0x69763a]));
  }
- for(let j=0;j<47;j++)box(0,.032,-9.65+j*.34,20,.1,.335,choose([0xab6842,0x894a2c,0x9e5a38]),'wood');
+ for(let j=0;j<(playable?59:47);j++){
+  const z=-9.65+j*.34,tone=choose([0xab6842,0x894a2c,0x9e5a38]);
+  if(playable&&Math.abs(z+3.29)<4.56){
+   for(const s of sides)box(s*7,.032,z,6,.1,.335,tone,'wood');
+  }else box(0,.032,z,20,.1,.335,tone,'wood');
+ }
  for(const s of sides){
   for(const x of [4.82,8.1]){
    const X=s*x,H=x>6?6.1:4.42,Z=x>6?-4:-9.4;
@@ -274,10 +303,10 @@ export function pool(){
   c.strokeStyle=j%2?'#d3ffff5c':'#08506735';c.lineWidth=.8+rand()*2;
   c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+10,y+rand()*12-6,x+36,y+rand()*10-5);c.stroke();
  }
- const surface=art(c,0,.123,-3.29,7.9,8.83);
+ const surface=art(c,0,playable?-1.62:.123,-3.29,7.9,8.83);
  surface.rotation.x=-PI/2;surface.material.emissive.setHex(0x444444);
  const glints=[],glow=canvas(1,1);rect(glow,0,0,1,1,'#ffffdf');
- for(let i=0;i<18;i++){
+ for(let i=0;i<(playable?0:18);i++){
   const x=rand()*5-1,z=-7+rand()*7;
   const glint=art(glow,x,.136,z,.085+rand()*.23,.026);glint.rotation.x=-PI/2;
   glint.material.emissive.setHex(0xffffea);

@@ -1,6 +1,6 @@
-import {createChase} from './chase.js?v=056';
+import {createChase} from './chase.js?v=057';
 import {uscity,usApproach} from './uscity.js?v=052';
-import {actor} from './actors.js?v=056';
+import {actor} from './actors.js?v=057';
 import {manhattan} from './manhattan.js?v=052';
 import {atlantic} from './atlantic.js?v=052';
 import {airscape} from './airscapes.js?v=052';
@@ -13,8 +13,9 @@ import {makeFighter,angle,turn,dist,clamp} from './simulation.js?v=056';
 import {createBusiness,international} from './business.js?v=056';
 import {setupAtlas} from './atlas.js?v=056';
 import {countryside} from './countryside.js?v=050';
-import {createTour} from './home-tour.js?v=056';
-import {residence} from './residence.js?v=050';
+import {createHouse} from './house.js?v=057';
+import {createTour} from './home-tour.js?v=057';
+import {residence} from './residence.js?v=057';
 import {town} from './town.js?v=050';
 import {airport} from './airport.js?v=052';
 import {aircraft} from './aircraft.js?v=052';
@@ -106,10 +107,15 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
    if(kind===v.kind)equipped(kind,x,z,PI);
   }
  }
+ function housePlay(room='lounge',welcome=false){
+  begin({kind:'lounge',place:house,blocks:[],living:true});
+  document.body.dataset.trip='house';
+  tour=createHouse({add,hero,camera,game,controls,sound,room,welcome,leave:()=>home(),tour:inside});
+ }
  function inside(){
   begin({kind:'lounge',place:house,blocks:[]});
   Object.assign(game.hero,{x:-1.25,z:.5,a:PI-.4});
-  tour=createTour({add,hero,camera,game,leave:()=>home()});
+  tour=createTour({add,hero,camera,game,leave:()=>home(),play:()=>housePlay(game.area.room)});
  }
  function assignment(){
   const phase=business.stageNY();
@@ -204,8 +210,8 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
   if(game.area?.kind==='chase')return game.area.interact();
   if(!game.area||game.riding)return false;
   const a=game.area;
-  if(a.kind==='lounge'){home();return true;}
-  if(a.kind==='home'&&dist(game.hero,door)<3.05){inside();return true;}
+  if(a.kind==='lounge'){if(a.living)tour.action('interact');else home();return true;}
+  if(a.kind==='home'&&dist(game.hero,door)<3.05){housePlay();return true;}
   if(a.kind==='airport'){
    if(a.phase==='handover'&&business.progressNY('handover')){
     arrive(base);toast('Handover complete  /  +'+cash(international.reward),5);
@@ -240,7 +246,8 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
  }
  function restart(){
   const a=game.area;if(!a)return false;
-  if(a.kind==='chase')chase(a.place,a.ride);
+  if(a.living)housePlay();
+  else if(a.kind==='chase')chase(a.place,a.ride);
   else if(a.us)patrol(business.usCase(a.job.id));
   else if(a.hub)atJFK();
   else if(a.intl)assignment();
@@ -281,7 +288,7 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
   const a=game.area;
   if(a?.kind==='chase')return pursuit.step(dt,c);
   if(a?.kind==='airport')return board(dt);
-  if(a?.kind==='lounge'){game.time+=dt;return;}
+  if(a?.kind==='lounge'){game.time+=dt;if(a.living)tour.step(dt,c);return;}
   if(a?.kind==='road'&&game.riding&&game.riding.gear>0&&!c.x&&c.y>0){
    const v=game.riding;
    // A gentle lane assist on straight-through drives. Steering always overrides it.
@@ -430,8 +437,8 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
   switch(a.kind){
    case 'lounge':return tour.hud();
    case 'home':
-    name='Tatu City  /  Home';task='Tour the house or head out for a drive.';
-    if(!v&&dist(p,door)<3.05)press='E  ·  Tour home';
+    name='Tatu City  /  Home';task='Enter the house or head out for a drive.';
+    if(!v&&dist(p,door)<3.05)press='E  ·  Enter home';
     else if(!v)hint='V  ·  504     B  ·  Bike     G  ·  Land Cruiser';
     break;
    case 'airport':
@@ -500,5 +507,5 @@ export function travelSystem({scene,cbd,blocks,game,controls,sound,toast,hero,ca
   if(hint||a.kind==='airport'||a.kind==='lounge')write('prompt',hint);
   $('usePlace').hidden=!press;if(press)write('usePlace',press);
  }
- return {atlas,inside,room:dir=>tour?.next(dir),reset,step,drawSpecial,hud,frame,restart,where,business,focus:()=>seats?.root.visible?hero.root.position:jet?.root.position||game.hero};
+ return {atlas,inside,housePlay,houseAction:key=>tour?.action?.(key),room:dir=>tour?.next(dir),reset,step,drawSpecial,hud,frame,restart,where,business,focus:()=>seats?.root.visible?hero.root.position:jet?.root.position||game.hero};
 }

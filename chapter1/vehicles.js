@@ -1,5 +1,5 @@
 import * as THREE from './three.module.js';
-import {actor} from './actors.js?v=056';
+import {actor} from './actors.js?v=057';
 
 // Paint, steel, rubber and chrome share one draw. The UV points into an
 // eight-texel physical finish palette (green = roughness, blue = metalness).
