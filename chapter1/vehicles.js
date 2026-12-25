@@ -1,4 +1,5 @@
 import * as THREE from './three.module.js';
+import {actor} from './actors.js?v=055';
 
 // Paint, steel, rubber and chrome share one draw. The UV points into an
 // eight-texel physical finish palette (green = roughness, blue = metalness).
@@ -628,8 +629,20 @@ export function vehicle(kind='sedan',color) {
       turns.push({pivot,tire,front:axle<0});
     }
   }
-  let lean=0;
+  let lean=0,shooter,occupied=driver?.visible;
+  function clearShot(){
+    if(shooter)shooter.root.visible=false;
+    if(driver)driver.visible=occupied;
+  }
+  function ridingShot(yaw,elevation,t,side){
+    if(!occupied||!driver||!(t>=0&&t<=1)){clearShot();return null;}
+    // Only a firing player needs an articulated driver in the cabin.
+    if(!shooter){shooter=actor('hero');mount.add(shooter.root);}
+    driver.visible=false;shooter.root.visible=true;
+    return shooter.ridingShot(yaw,elevation,t,side,kind);
+  }
   function update(speed=0,steer=0,braking=false,dt=0) {
+    if(shooter)clearShot();
     for(const {pivot,tire,front} of turns){
       if(front)pivot.rotation.y=-steer*(moto?.32:.428);
       tire.rotation.x=(tire.rotation.x-speed*dt/r)%(2*Math.PI);
@@ -641,5 +654,5 @@ export function vehicle(kind='sedan',color) {
     }
   }
   update();
-  return {root,mount,update,setDriver(visible){if(driver)driver.visible=!!visible;}};
+  return {root,mount,update,ridingShot,setDriver(visible){occupied=!!visible;clearShot();}};
 }

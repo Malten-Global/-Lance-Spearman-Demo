@@ -9,6 +9,7 @@ const keys={KeyY:'cycle',KeyU:'shoot',KeyI:'reload',KeyG:'landcruiser',KeyJ:'pun
 export function bind(game,send,look){
  const active=new Map(),view=$('view'),stick=$('stick'),thumb=$('thumb');
  let joystick=null,camera=null,jx=0,jy=0,prev=[],padIndex=-1;
+ const rolling=()=>game.area?.kind==='chase'&&game.area.phase==='drive'&&!!game.riding&&!game.area.parking;
  const dispatch=key=>{if(!key)return;
   if(['cycle','shoot','reload','punch','kick','jump','dodge','interact','drive','bike','landcruiser','shiftUp','shiftDown','center'].includes(key)){
    const b=document.querySelector('.group:not([hidden]) [data-action="'+key+'"]');
@@ -37,6 +38,9 @@ export function bind(game,send,look){
  view.addEventListener('pointerdown',e=>{
   if(game.status!=='playing')return;
   e.preventDefault();view.setPointerCapture(e.pointerId);
+  if(e.button===0&&e.pointerType==='mouse'&&rolling()){
+   active.set('p'+e.pointerId,'shoot');dispatch('shoot');return;
+  }
   if(e.button===2){active.set('rightmouse','block');return;}
   if(!camera)camera={id:e.pointerId,x:e.clientX,y:e.clientY,dist:0,click:e.pointerType==='mouse'&&e.button===0};
  });
@@ -89,9 +93,10 @@ export function bind(game,send,look){
   const axis=i=>{const a=pad?.axes[i]||0;return Math.abs(a)>.16?Math.sign(a)*(Math.abs(a)-.16)/.84:0;};
   if(pad){
    if(game.status==='playing'){
-    for(const [i,k] of [[0,'jump'],[1,'punch'],[2,'interact'],[3,game.area?.phase==='vehicles'?'cycle':'kick'],[4,'shiftDown'],[5,game.riding?.manual?'shiftUp':'dodge'],[8,'pause'],[9,'restart'],[11,'center'],[12,'bike'],[14,'landcruiser'],[15,'drive']]){
+    for(const [i,k] of [[0,'jump'],[1,rolling()?'shoot':'punch'],[2,'interact'],[3,game.area?.phase==='vehicles'||rolling()?'cycle':'kick'],[4,'shiftDown'],[5,game.riding?.manual?'shiftUp':'dodge'],[8,'pause'],[9,'restart'],[11,'center'],[12,'bike'],[14,'landcruiser'],[15,'drive']]){
      if(edge(i))dispatch(k);
     }
+    if(rolling()&&edge(13))dispatch('reload');
     if((game.area?.us||game.area?.kind==='chase')&&!game.riding){
      if(edge(7))dispatch('shoot');
      if(edge(13))dispatch('reload');
@@ -106,7 +111,7 @@ export function bind(game,send,look){
    x:Math.max(-1,Math.min(1,jx+axis(0)+held('right')-held('left'))),
    y:Math.max(-1,Math.min(1,jy-axis(1)+held('gas')-held('reverse')+drivePad)),
    jump:held('jump')||btn(0),block:held('block')||btn(6),
-   sprint:held('sprint')||btn(4)
+   sprint:held('sprint')||btn(4),shoot:rolling()&&(held('shoot')||btn(1))
   };
   for(const b of buttons)if(b.dataset.hold)b.classList.toggle('held',!!inputs[b.dataset.hold]||held(b.dataset.hold));
   return inputs;

@@ -87,3 +87,33 @@ body[data-trip=chase] #mission.underFire #task{color:#ffdbb2;font-weight:bold}
  body[data-chase=vehicles] #notice{top:auto;bottom:calc(var(--bt) + 46px)}
  body[data-chase=vehicles] #prompt{bottom:var(--bt)}
 }
+/* Keep the trigger and throttle under separate fingers. Reloading never
+   disables the held trigger or changes the position of the driving controls. */
+#driveShoot{min-width:72px;gap:0;color:#fff1cb;border:1px solid #ffd277;background:#693820ed;line-height:1.04}
+#driveShoot.held{color:#162333;background:var(--gold)}
+#driveRounds{font:14px Barlow;white-space:nowrap}
+#driveCycle{color:#89f5df;border-color:#76d9c3;background:#0a2936ee}
+body[data-chase=drive] #notice,body[data-chase=escaped] #notice{top:12%;font-size:16px}
+body[data-chase=drive] #usePlace,body[data-chase=escaped] #usePlace{bottom:calc(var(--bt) + 95px)}
+body[data-chase=drive] .pin.moving{font-size:15px}
+body[data-chase=drive] .pin.moving i{height:5px}
+@media(pointer:coarse),(max-width:760px){
+ body[data-chase=drive] #inCar{grid-template-columns:repeat(3,1fr)}
+ body[data-chase=drive] #inCar.manual{grid-template-columns:repeat(4,1fr)}
+ body[data-chase=drive] #inCar.manual #driveShoot{grid-column:span 2}
+ body[data-chase=drive] #driveShoot{min-width:0;width:100%}
+ body[data-chase=drive] #driveRounds{font-size:12px}
+ body[data-chase=drive] #stats,body[data-chase=escaped] #stats{display:grid;left:var(--margin);right:auto;top:95px;width:102px}
+ body[data-chase=drive] #chaseTrack,body[data-chase=escaped] #chaseTrack{top:127px}
+ body[data-chase=drive] .pin.moving{font-size:13px}
+ body[data-chase=drive] #notice,body[data-chase=escaped] #notice{top:auto;bottom:calc(var(--bt) + 211px);font-size:14px}
+ body[data-chase=drive] #usePlace,body[data-chase=escaped] #usePlace{bottom:calc(var(--bt) + 248px)}
+}
+@media(max-height:540px) and (orientation:landscape){
+ body[data-chase=drive] #chaseTrack,body[data-chase=escaped] #chaseTrack{display:none}
+ body[data-chase=drive] #notice,body[data-chase=escaped] #notice{bottom:calc(var(--bt) + 50px);max-width:33vw}
+ body[data-chase=drive] #usePlace,body[data-chase=escaped] #usePlace{bottom:var(--bt);max-width:33vw}
+ body[data-chase=drive] #speed,body[data-chase=escaped] #speed{bottom:calc(var(--bt) + 101px)}
+ body[data-chase=drive] #speed.manual #shiftGate{display:none}
+ body[data-chase=drive] #speed #driveLabel,body[data-chase=drive] #speed .revText{display:none}
+}

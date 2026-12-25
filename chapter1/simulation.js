@@ -34,6 +34,9 @@ const collision=(p,r,box)=>hypot(max(0,abs(p.x-box.x)-box.w/2),max(0,abs(p.z-box
 const patrol=area=>area?.kind==='town'&&!!area.us;
 const chase=area=>area?.kind==='chase';
 const firearmPhase=area=>patrol(area)||(chase(area)&&(area.phase==='shoot'||area.phase==='vehicles'));
+// Driving fire is limited to the live World Chase convoy. The driver
+// stays seated and in control of the transmission throughout the shot.
+const driverFire=s=>!!(s.riding&&chase(s.area)&&s.area.phase==='drive'&&!s.area.parking&&s.area.locked);
 const meleePhase=area=>!chase(area)||area.phase==='fight';
 const capacity=8,range=18,recoil=.24;
 // Civilians are separate from the combat roster. They also obstruct a shot.
@@ -225,6 +228,18 @@ export function newGame(blocks=[],events=()=>{}){
    return drive(key==='drive'?undefined:key);
   }
   if(key==='interact')return interact();
+  if(driverFire(s)&&p.hp>0){
+   if(key==='cycle')return s.area.cycle();
+   if(key==='reload')return reload(p);
+   if(key==='shoot'){
+    if(p.cd>0||p.reload)return;
+    if(!p.ammo)return reload(p);
+    p.ammo--;p.cd=.48;p.shot=.32;
+    s.area.hitVehicle(s.area.locked);
+    if(!p.ammo&&s.area.locked)reload(p);
+    return;
+   }
+  }
   if(key==='cycle'&&chase(s.area)&&s.area.phase==='vehicles'&&p.armed&&!s.riding&&p.hp>0)return s.area.cycle();
   if(s.riding||p.hp<=0||p.y>0||p.vy>0||p.mode==='hurt'||p.mode==='dodge')return;
   if(firearmPhase(s.area)&&p.armed){
@@ -270,16 +285,19 @@ export function newGame(blocks=[],events=()=>{}){
   result('hurt',{blocked,damage});
   if(!p.hp){pose(p,'down',.65);s.status='down';result('down');}
  }
- function tickHero(dt,c){
-  const p=s.hero;
-  p.t+=dt;p.cd=max(0,p.cd-dt);
-  if(p.armed){
+ function tickWeapon(p,dt){
+  p.cd=max(0,p.cd-dt);
+  if(p.armed||chase(s.area)){
    p.shot=max(0,p.shot-dt);
    if(p.reload>0){
     p.reload=max(0,p.reload-dt);
     if(!p.reload)p.ammo=capacity;
    }
   }
+ }
+ function tickHero(dt,c){
+  const p=s.hero;
+  p.t+=dt;tickWeapon(p,dt);
   if(p.mode==='shoot'&&p.t>=p.duration)pose(p,'idle',1);
   if(p.mode==='dodge'){
    const k=dt*8.7*(1-.65*p.t/p.duration);
@@ -428,7 +446,13 @@ export function newGame(blocks=[],events=()=>{}){
  function step(dt,c){
   if(s.status!=='playing')return;
   s.time+=dt;s.camAge+=dt;s.impact=max(0,s.impact-dt);s.chain=max(0,s.chain-dt);s.flash=max(0,s.flash-dt);
-  if(s.riding)tickCar(s.riding,dt,c);else tickHero(dt,c);
+  if(s.riding){
+   if(chase(s.area)){
+    tickWeapon(s.hero,dt);
+    if(c.shoot&&driverFire(s))action('shoot');
+   }
+   tickCar(s.riding,dt,c);
+  }else tickHero(dt,c);
   for(const g of s.guards){if(s.status!=='playing')break;tickGuard(g,dt);}
  }
  Object.assign(s,{start,action,step,free,sight,nearCar,target,sidearmTarget,equipSidearm});

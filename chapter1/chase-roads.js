@@ -90,8 +90,8 @@ function road(s){
  for(const y of [100,194,735,829]){
   path(bay,'#b1ded0',[61,y+44],[192,y-8],[323,y+44],[323,y+77],[192,y+25],[61,y+77]);
  }
- lettering(bay,'PULL',192,391,107,255,'#f3efdb');
- lettering(bay,'OVER',192,514,104,255,'#f3efdb');
+ lettering(bay,'EXIT',192,391,107,255,'#f3efdb');
+ lettering(bay,'BAY',192,514,104,255,'#f3efdb');
  rect(bay,65,599,252,24,'#ffbd37');flecks(bay,21700);
  const faded=canvas(256,256);
  rect(faded,0,0,256,256,'#635d57');
@@ -417,11 +417,11 @@ function signs(s,p){
  const tint=p.zone==='desert'?'#8a4f2a':p.zone==='metro'?'#1d4563':'#1c5944';
  const cfg=[
   [p.name,p.state,tint],
-  ['200 m','PULL OVER','#104758'],
-  ['100 m','PULL OVER','#104758'],
-  ['50 m','PULL OVER','#104758'],
-  ['PULL OVER','STOP HERE','#126761'],
-  ['END OF BAY','STOP','#993826'],
+  ['200 m','EXIT BAY','#104758'],
+  ['100 m','EXIT BAY','#104758'],
+  ['50 m','EXIT BAY','#104758'],
+  ['EXIT BAY','OPTIONAL','#126761'],
+  ['END OF BAY','CONTINUE','#126761'],
   [p.name,p.region||p.state,tint],
   [p.name,'ROAD PATROL',tint]
  ];

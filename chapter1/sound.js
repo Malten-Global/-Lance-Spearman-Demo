@@ -251,7 +251,7 @@ export function createSound(game,button){
   const fall=heli.destroyed?unit(heli.wreckAge/1.55):0;
   mixLayer('rotor',heli.visible?Math.min(.67,10.5/d)*(1-fall*fall):0,1+.023*Math.sin(game.time*1.8)-fall*.54,0);
   const speed=unit(bikes[0].speed/32);
-  mixLayer('rumble',a.phase==='drive'?.14+.11*speed:0,.85+speed*.54,-.38);
+  mixLayer('rumble',a.phase==='drive'&&bikes.some(b=>!b.destroyed)?.14+.11*speed:0,.85+speed*.54,-.38);
   mixLayer('power',car.empty&&a.convoy.backup.empty?0:.095+.065*speed,.71+speed*.57,.41);
  }
  function tick(throttle){

@@ -1,6 +1,6 @@
 // Vehicle encounters run on the same fixed clock as driving and hand-to-hand
 // combat. A vehicle only leaves the firing and lock queues once, on its last hit.
-import {angle,turn,clamp,dist} from './simulation.js?v=054';
+import {angle,turn,clamp,dist} from './simulation.js?v=055';
 const {abs,max,min,sin,cos}=Math;
 export function convoyFire(game,a,state,toast){
  const {heli,car,backup,bikes}=state,p=game.hero;
@@ -38,17 +38,31 @@ export function convoyFire(game,a,state,toast){
    a.locked=v;break;
   }
  }
- a.cycle=()=>{if(a.phase==='vehicles'&&a.locked)select(a.locked);};
+ select();
+ const driveFire=()=>a.phase==='drive'&&!a.parking&&!!game.riding;
+ a.cycle=()=>{if((a.phase==='vehicles'||driveFire())&&a.locked)select(a.locked);};
  a.hitVehicle=v=>{
-  if(v!==a.locked||v.destroyed||a.phase!=='vehicles')return;
-  const elevation=Math.atan2((v.y||v.aimHeight)-1.42,dist(p,v));
+  const driving=driveFire();
+  if(v!==a.locked||v.destroyed||(!driving&&a.phase!=='vehicles'))return;
+  const seat=driving?(game.riding.manual?1.52:game.riding.kind==='bike'?1.37:1.23):1.42;
+  const elevation=Math.atan2((v.y||v.aimHeight)-seat,dist(p,v));
+  const bearing=angle(p,v);
   p.aimPitch=elevation;
-  v.origin={x:p.x+.75*sin(p.a)*cos(elevation),y:1.48+.75*sin(elevation),z:p.z-.75*cos(p.a)*cos(elevation)};
+  v.origin={x:p.x+.75*sin(bearing)*cos(elevation),y:seat+.06+.75*sin(elevation),z:p.z-.75*cos(bearing)*cos(elevation)};
+  if(driving){
+   const yaw=turn(game.riding.a,bearing);
+   a.shot={yaw,elevation,side:game.riding.kind==='bike'&&yaw<0?-1:1,target:v};
+  }
   v.incoming=.22;v.flash=.21;v.hp--;
   game.impact=.09;
   emit('vehicleHit',v);
   if(v.hp)return;
   v.destroyed=true;v.empty=true;v.aiming=v.firing=0;
+  // Wrecks coast briefly, then remain at the point of impact as Lance drives away.
+  if(driving){
+   v.coast=max(0,game.riding.speed);
+   v.steer=v.speed=0;
+  }
   if(v===heli)emit('falling',v);else blast(v);
   toast(v.name+(v===heli?' down':' destroyed'),.68);
   select(v);
@@ -75,8 +89,12 @@ export function convoyFire(game,a,state,toast){
  let pass=0,lane;
  function drive(){
   for(const v of [heli,car,backup])if(v.firing)v.impact.z=p.z;
-  if(pass===passes.length)return;
-  const [source,at]=passes[pass],left=at-a.metres;
+  if(!a.locked)return;
+  const [source,at]=passes[pass%passes.length],left=at+Math.floor(pass/passes.length)*300-a.metres;
+  if(source.destroyed){
+   if(left<=0){pass++;lane=null;}
+   return;
+  }
   if(left>35)return;
   if(lane==null)lane=p.x;
   source.aiming=clamp(1-left/35,.01,1);
@@ -102,7 +120,7 @@ export function convoyFire(game,a,state,toast){
  }
  function engage(){
   select();
-  game.cam=angle(p,a.locked);game.camAge=0;
+  if(a.locked)game.cam=angle(p,a.locked);game.camAge=0;
  }
  function battle(dt){
   if(a.locked){

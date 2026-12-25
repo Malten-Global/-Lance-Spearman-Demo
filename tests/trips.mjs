@@ -351,7 +351,7 @@ for(const [city,kind,right] of [['Nairobi','sedan',false],['Baltimore','bike',tr
   assert.equal(ui('worldCity').value,dest.key);
   select('worldRide',kind);click('startChase');
   assert.equal(g.riding.kind,kind);assert.ok(!g.hero.armed);
-  g.action('drive');assert.ok(g.riding);g.action('shoot');assert.equal(g.hero.ammo,8);
+  g.action('drive');assert.ok(g.riding);assert.equal(g.hero.ammo,8);
   t.drawSpecial(.016);sceneCheck();
   if(kind==='landcruiser')g.action('shiftUp');
   until(()=>g.area.metres>=304,()=>{
@@ -414,3 +414,118 @@ for(const [city,kind,right] of [['Nairobi','sedan',false],['Baltimore','bike',tr
   assert.equal(b.balance(),before+dest.reward);t.reset();
  });
 }
+
+function movingPursuit(kind){
+ const run=setup(),{game:g,click,select}=run;
+ click('worldQuick');select('worldRide',kind);click('startChase');
+ const ride=g.riding,a=g.area,p=g.hero;
+ assert.equal(ride.kind,kind);assert.equal(a.phase,'drive');
+ assert.equal(a.locked,a.convoy.heli);assert.equal(p.ammo,8);
+ if(ride.manual)g.action('shiftUp');
+ function throttle(){
+  assert.equal(g.riding,ride);assert.ok(!a.parking);
+  if(ride.manual&&ride.rpm>3700&&ride.gear<5)g.action('shiftUp');
+  return gas;
+ }
+ function target(v){
+  for(let n=0;n<5&&a.locked!==v;n++)g.action('cycle');
+  assert.equal(a.locked,v,'Live vehicles must be selectable from the driver’s seat');
+ }
+ function fire(){
+  run.until(()=>!p.cd&&!p.reload,throttle,4);
+  const v=a.locked,hp=v.hp,ammo=p.ammo;
+  assert.ok(ride.speed>0&&ammo>0&&!v.destroyed);
+  g.action('shoot');g.action('shoot');
+  assert.equal(p.ammo,ammo-1,'Recoil prevents a second shot in the same tick');
+  assert.equal(v.hp,hp-1);assert.equal(v.destroyed,hp===1);
+  assert.equal(g.riding,ride);assert.ok(ride.speed>0);
+  assert.ok(!a.locked||!a.locked.destroyed);
+  run.tick(throttle());
+ }
+ return {...run,ride,a,p,throttle,target,fire};
+}
+
+for(const kind of ['sedan','bike','landcruiser']){
+ test(kind+' clears the convoy while driving and collects a single automatic payout',()=>{
+  const {game:g,travel:t,tick,until,sceneCheck,events,ride,a,p,throttle,target,fire}=movingPursuit(kind);
+  const b=t.business,before=b.balance();
+  // A late fight must also work after passing the old forced stop.
+  const late=kind==='bike';
+  until(()=>a.metres>=(late?430:12),throttle,35);
+  assert.equal(a.phase,'drive');assert.ok(ride.speed>0);
+  g.status='paused';g.action('shoot');g.action('cycle');
+  assert.equal(p.ammo,8);assert.equal(a.locked,a.convoy.heli);g.status='playing';
+  target(a.convoy.car);
+  const start=a.metres;
+  for(let i=0;i<9;i++){
+   fire();
+   if(i===0){
+    assert.equal(a.convoy.car.hp,1);assert.equal(a.convoy.heli.hp,3);
+    if(ride.manual){
+     until(()=>!p.cd,throttle,2);g.action('reload');assert.ok(p.reload>0);
+    }
+   }
+   if(i===7&&!ride.manual){
+    assert.equal(p.ammo,0);assert.ok(p.reload>0,'Empty magazine triggers reload');
+   }
+   if(p.reload){
+    const next=a.locked,hp=next.hp,m=a.metres;
+    g.action('shoot');until(()=>!p.reload,throttle,3);
+    assert.equal(next.hp,hp);assert.equal(p.ammo,8);assert.ok(a.metres>m);
+   }
+   if(i===3||i===8){t.drawSpecial(.016);sceneCheck();}
+  }
+  assert.ok(a.metres>start);assert.ok(a.targets.every(v=>v.destroyed));
+  assert.equal(b.balance(),before);
+  if(!late)assert.ok(a.metres<300,'Early clear still requires reaching the finish');
+  const attacks=a.volleyCount,impacts=a.impacts;
+  until(()=>a.phase==='escaped',throttle,30);
+  assert.ok(a.metres>=300);assert.equal(g.riding,ride);assert.equal(g.guards.length,0);
+  if(ride.manual)assert.equal(ride.gear,5);
+  assert.equal(a.volleyCount,attacks);assert.equal(a.impacts,impacts);
+  assert.equal(events.filter(e=>e.type==='blast').length,5);
+  assert.equal(b.balance(),before+a.place.reward);assert.equal(b.chaseRecord().closed,1);
+  const ammo=p.ammo;
+  g.action('shoot');for(let i=0;i<100;i++)tick(gas);
+  assert.equal(p.ammo,ammo);assert.equal(b.closeChase(a.ticket),false);
+  assert.equal(b.balance(),before+a.place.reward);
+  t.restart();assert.equal(g.hero.ammo,8);assert.ok(g.area.targets.every(v=>v.hp===v.max));
+  assert.equal(b.balance(),before+a.place.reward);t.reset();
+ });
+}
+
+test('Damage, surviving riders and drivers carry over to an optional roadside fight',()=>{
+ const {game:g,travel:t,tick,until,events,a,p,throttle,target,fire}=movingPursuit('sedan');
+ const b=t.business,before=b.balance(),{heli,car,bikes}=a.convoy;
+ // Shooting from the starting position and then driving must share one magazine.
+ g.action('shoot');assert.equal(heli.hp,2);assert.equal(p.ammo,7);
+ until(()=>a.metres>=10,throttle);target(car);fire();fire();target(bikes[0]);fire();
+ until(()=>a.metres>=305,throttle);
+ assert.equal(car.shots,0,'A destroyed gunner cannot shoot from a wreck');
+ assert.equal(heli.hp,2);assert.equal(p.ammo,4);
+ g.action('interact');assert.ok(a.parking);
+ const hp=a.targets.map(v=>v.hp);
+ g.action('shoot');tick();assert.equal(p.ammo,4);
+ until(()=>a.phase==='shoot',{},6);
+ assert.deepEqual(a.targets.map(v=>v.hp),hp);
+ assert.equal(g.riding,null);assert.equal(g.guards.filter(v=>v.hp&&v.armed).length,1);
+ assert.ok(g.sidearmTarget());g.action('shoot');
+ until(()=>a.phase==='vehicles',{},4);
+ assert.equal(a.locked,heli);assert.equal(heli.hp,2);
+ for(let i=0;i<5;i++){
+  until(()=>!p.cd&&!p.reload&&p.mode!=='hurt',{},4);
+  assert.ok(a.locked&&!a.locked.destroyed);
+  g.action('shoot');tick();
+ }
+ until(()=>a.phase==='fight',{},5);
+ assert.equal(g.guards.filter(v=>v.hp).length,1);
+ assert.equal(events.filter(e=>e.type==='blast').length,5);
+ for(let n=0;n<5&&g.guards.some(v=>v.hp);n++){
+  until(()=>!p.cd&&p.mode!=='hurt'&&g.target(2.3),{},9);
+  g.action('kick');for(let i=0;i<27;i++)tick();
+ }
+ until(()=>a.phase==='secure',{},3);assert.equal(b.balance(),before);
+ g.action('interact');assert.equal(a.phase,'complete');
+ assert.equal(b.balance(),before+a.place.reward);assert.equal(b.chaseRecord().closed,1);
+ t.reset();
+});

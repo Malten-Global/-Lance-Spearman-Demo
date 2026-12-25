@@ -141,12 +141,12 @@ export function createBusiness(persist,location,acceptFight){
   state.pursuit.last=key;state.pursuit.ride=ride;save();
   return ticket;
  }
- function closeChase(receipt){
+ function closeChase(receipt,escaped=false){
   if(!ticket||ticket!==receipt)return false;
   const {place}=ticket;ticket=null;
   state.pursuit.closed++;
   post('World chase · '+place.name,place.reward);
-  message=place.name+' handover · +'+money(place.reward);save();return true;
+  message=place.name+(escaped?' escape · +':' handover · +')+money(place.reward);save();return true;
  }
  function active(){return jobById(state.job)||null;}
  function offers(type){

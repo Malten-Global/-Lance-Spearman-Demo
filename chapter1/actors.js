@@ -429,9 +429,10 @@ function tumbler(){
 
 // A separate two-hand grip lets the wrists follow one rigid prop. Build it only
 // for an actor who actually equips the sidearm, then share the mesh geometry.
-let pistol;
-function makeSidearm(){
-  if(pistol)return pistol.clone();
+const pistols=[];
+function makeSidearm(single=false){
+  const slot=single?1:0;
+  if(pistols[slot])return pistols[slot].clone();
   const blueSteel=0x273643,edge=0x65727c,grip=0x181b22,stitch=0x4f4038;
   const model=sculpt((loft,box,face,oval)=>{
     loft(grip,[[-.080,.019,.029,.020],[-.073,.022,.031,.019],
@@ -452,16 +453,18 @@ function makeSidearm(){
     // Gloved palms, cuffs and overlapped fingers.
     oval(shoe,.029,-.006,.019,.039,.047,.052,12);
     oval(shoe,.048,-.008,.061,.042,.043,.035,12);
-    oval(shoe,-.034,-.015,-.014,.038,.048,.056,12);
-    oval(shoe,-.063,-.026,.025,.046,.041,.044,12);
-    oval(stitch,-.034,.017,-.031,.016,.013,.048,12);
+    if(!single){
+      oval(shoe,-.034,-.015,-.014,.038,.048,.056,12);
+      oval(shoe,-.063,-.026,.025,.046,.041,.044,12);
+      oval(stitch,-.034,.017,-.031,.016,.013,.048,12);
+    }
     oval(stitch,.027,.018,-.052,.014,.014,.053,12);
     for(let i=0;i<3;i++){
       oval(0x342925,.011,-.046+i*.020,-.037,.042,.012,.019,12);
-      oval(0x392f2c,-.008,-.053+i*.020,-.059,.048,.012,.015,12);
+      if(!single)oval(0x392f2c,-.008,-.053+i*.020,-.059,.048,.012,.015,12);
     }
   },12);
-  pistol=new THREE.Mesh(model,leather);
+  const pistol=pistols[slot]=new THREE.Mesh(model,leather);
   pistol.name='sidearm';pistol.castShadow=true;
   const flare=sculpt((_,box,face,oval)=>{
     oval(0xfff4c6,0,0,-.032,.029,.029,.073,10);
@@ -501,7 +504,7 @@ export function actor(kind='hero',witness=false){
   const hand=new THREE.Vector3(),pole=new THREE.Vector3();
   let clock=0,lastTime=-1;
   const fighter=kind==='guard'||kind==='boss';
-  let drink=null,weapon=null,canEquip=false;
+  let drink=null,weapon=null,rideGun=null,canEquip=false;
   function seated(t,time){
     if(!drink){drink=tumbler();root.add(drink.glass);}
     const {glass,pour}=drink;
@@ -541,6 +544,10 @@ export function actor(kind='hero',witness=false){
     }
   }
   function pose(state='idle',phase=0,time=0,speed=0,range=Infinity){
+    if(rideGun?.visible){
+      rideGun.visible=false;
+      for(const {fore} of limbs)fore.geometry=m.fore;
+    }
     if(weapon?.visible){
       weapon.visible=false;
       for(const {fore} of limbs)fore.geometry=m.fore;
@@ -780,5 +787,68 @@ export function actor(kind='hero',witness=false){
     }
   }
   pose();
-  return {root,pose,sidearm};
+  // One-handed aim overlays the seated pose. The other hand stays on its
+  // grip, and both leg chains remain exactly as the rider pose set them.
+  function ridingShot(yaw,elevation,t,side,cabin=null){
+    if(kind!=='hero'||!(t>=0&&t<=1))return null;
+    if(!rideGun){rideGun=makeSidearm(true);root.add(rideGun);}
+    const car=!!cabin,suv=cabin==='landcruiser';
+    const s=car?(sin(yaw)<-.14?-1:1):side<0?-1:1;
+    const recoil=pulse(t,0,.2,.65),lower=smooth((t-.65)/.35);
+    const lift=Math.min(1.15,Math.max(-.56,elevation))+.124*recoil-.29*lower;
+    const sweep=Math.min(PI,abs(yaw));
+    if(car){
+      shadow.visible=false;
+      for(const {thigh} of limbs)thigh.visible=false;
+      // The wheel is on the right. For a target on the other side, lean
+      // across the dash while keeping the right glove on the wheel.
+      hips.position.set(s<0?.193+.12*lower:suv?.452:.419,suv?.842:.546,-.136);
+      hips.rotation.set(0,0,0);
+      chest.rotation.set(-.09,-s*.37,-s*((s<0?.48:.28)-.08*lower),'YXZ');
+      head.rotation.set(.12+lift*.31,-s*(.42+.12*recoil),s*.16,'YXZ');
+    }else{
+      const turn=(.14+.32*sweep)*(1-.76*lower);
+      chest.rotation.set(-.28+.05*recoil,-s*turn,-s*.087*(1-lower),'YXZ');
+      head.rotation.set(.21+lift*.42,-s*Math.min(.88,.35*sweep)*(1-lower),s*.07,'YXZ');
+    }
+    chestQ.multiplyQuaternions(hips.quaternion,chest.quaternion);
+    rideGun.visible=true;
+    rideGun.scale.x=s;
+    rideGun.rotation.set(lift,-yaw,-s*.09*recoil,'YXZ');
+    const flash=rideGun.children[0];
+    flash.visible=t<.31;
+    flash.scale.setScalar(1.58-.52*smooth(t/.31));
+    for(const limb of limbs){
+      const {arm,fore}=limb;
+      if(limb.s!==s){
+        fore.geometry=m.fore;
+        if(car)hand.set(.392-s*.148,suv?1.32:1.046,-.491);
+        else hand.set(-s*.32,1.10,-.43);
+        pole.set(-s*.55,-1,.21);
+        solve(chestQ,hips.position,arm,fore,hand,pole,true);
+        continue;
+      }
+      fore.geometry=m.sleeve;
+      const reach=1-.10*recoil-.22*lower;
+      if(car){
+        const reachX=s<0?-.787:(suv?1.044:.978)+.188*Math.max(0,sin(yaw))*reach;
+        hand.set(reachX-s*.073*lower,(suv?1.407:1.124)+.17*sin(lift),
+          (s<0?-.253:-.17)-.209*cos(yaw)*reach);
+      }else{
+        hand.copy(arm.position).applyQuaternion(chestQ).add(hips.position);
+        hand.x+=s*.098+sin(yaw)*cos(lift)*.503*reach;
+        hand.y+=.035+.503*sin(lift)*reach-.137*lower;
+        hand.z-=cos(yaw)*cos(lift)*.503*reach;
+        hand.lerp(origin.set(s*.32,1.10,-.43),lower);
+      }
+      pole.set(s*.45,-1,.18);
+      solve(chestQ,hips.position,arm,fore,hand,pole,true,null,true);
+      // Seat the prop on the solved wrist instead of stretching the forearm.
+      const wrist=origin.set(0,-.33,0).applyQuaternion(fore.quaternion).add(fore.position)
+        .applyQuaternion(arm.quaternion).add(arm.position).applyQuaternion(chestQ).add(hips.position);
+      rideGun.position.set(-s*.048,.008,-.061).applyQuaternion(rideGun.quaternion).add(wrist);
+    }
+    return flash;
+  }
+  return {root,pose,sidearm,ridingShot};
 }
