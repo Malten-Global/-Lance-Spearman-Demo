@@ -52,6 +52,7 @@ await run('samson',async({open,until,picture})=>{
  await fingers(block);
  try{
   await until('Block held on phone',g=>g.hero.mode==='block',20000);
+  assert.ok(await phone.page.locator('#healthrow').evaluate(el=>el.getBoundingClientRect().height<48),'Phone health bar stays clear of the fighters');
   await picture('samguard');
   await until('Touch block sets up the pin',g=>g.area.ready&&!document.getElementById('wrestle').disabled,45000);
   await fingers(block,await center('#wrestle',2));

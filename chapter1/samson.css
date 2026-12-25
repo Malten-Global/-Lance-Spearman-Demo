@@ -25,7 +25,7 @@ body[data-trip=samson]:is([data-bout=intro],[data-bout=won],[data-bout=lost],[da
 body[data-trip=samson] #onfoot [data-hold=block]{border-color:var(--gold)}
 body[data-trip=samson] #onfoot [data-hold=block].held{color:#0d181e;background:#ffc956}
 @media(pointer:coarse),(max-width:760px){
- body[data-trip=samson] #stats{bottom:calc(var(--bt) + 142px);width:110px}
+ body[data-trip=samson] #stats{bottom:auto;width:110px}
  body[data-trip=samson] #onfoot{grid-template-columns:repeat(2,1fr);grid-template-rows:auto;min-width:149px}
  #onfoot #wrestle{grid-column:1/-1}
  #boutCue{bottom:calc(var(--bt) + 202px);font-size:16px;padding:8px 12px}
@@ -47,7 +47,6 @@ body[data-trip=samson] #onfoot [data-hold=block].held{color:#0d181e;background:#
  #boutRecord{display:none}
  #boutFlag,#boutInstructions{font-size:14px}
  #boutCue{bottom:8px;font-size:14px;max-width:37vw}
- body[data-trip=samson] #stats{bottom:calc(var(--bt) + 114px)}
  body[data-trip=samson] #stick{width:100px}
  body[data-trip=samson] #mission{max-width:38vw}
 }
