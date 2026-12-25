@@ -1,7 +1,8 @@
 import * as T from '../chapter1/three.module.js';
+import {buildCockpit} from './cockpit.js?v=061';
 import {airframe} from './airframes.js';
 import {airfield} from './airfield.js';
-import {clamp,padX,padZ} from './air-sim.js';
+import {clamp,padX,padZ} from './air-sim.js?v=061';
 
 const {PI,sin,cos,max,min}=Math;
 const vector=(...v)=>new T.Vector3(...v);
@@ -84,6 +85,8 @@ export function airView(renderer,environment){
  scene.add(new T.HemisphereLight(0xddecff,0xd7bc95,1.68),sun,fill,dome);
  const drones=Array.from({length:5},(_,i)=>drone(i));
  drones.forEach(d=>scene.add(d.group));
+ let cockpit,seatAspect=0;
+ function releaseCockpit(){if(cockpit)release(cockpit.cabin);cockpit=null;}
  let field,site,model,shade,kind,time=0,orbit=-2.10,tilt=.136,chase=0,drift=0;
  const origin=vector(),target=vector(),end=vector(),delta=vector();
  const flashes=[],rounds=[];
@@ -118,13 +121,14 @@ export function airView(renderer,environment){
    field=airfield(place);site=place;scene.add(field);
   }
   if(type!==kind){
-   if(model){release(model.root);release(shade);}
+   if(model){release(model.root);release(shade);releaseCockpit();}
    kind=type;model=airframe(type);shade=shadow(type);scene.add(model.root,shade);
   }
   rounds.concat(flashes).forEach(f=>f.age=5);
   resetLook();return field.userData.obstacles;
  }
- function rotate(dx,dy,hangar){
+ function rotate(dx,dy,hangar,pilot){
+  if(pilot){chase=clamp(chase+dx*.002,-.19,.19);drift=clamp(drift+dy*.002,-.21,.16);return;}
   if(hangar){orbit+=dx*.008;tilt=clamp(tilt+dy*.004,.045,.56);}
   else {chase+=dx*.007;drift=clamp(drift+dy*.004,-.09,.8);}
  }
@@ -134,7 +138,8 @@ export function airView(renderer,environment){
   const {x,y,z}=s;
   if(!paused)time+=dt;
   camera.aspect=aspect;camera.clearViewOffset();
-  model.root.visible=!manual;
+  const pilot=!hangar&&!manual&&s.view===1;
+  model.root.visible=!manual&&!pilot;
   model.root.position.set(x,y+.02,z);
   model.root.rotation.set(s.pitch,-s.heading,s.bank,'YXZ');
   model.update(paused?0:dt,hangar?{rpm:.018,time}:s);
@@ -149,13 +154,24 @@ export function airView(renderer,environment){
    camera.position.set(sin(alpha)*radius,tilt*radius,cos(alpha)*radius).add(target);
    camera.fov=39;camera.lookAt(target);
    camera.setViewOffset(w,h,tall?0:-w*.18,tall?h*.225:0,w,h);
+  }else if(pilot){
+   if(!cockpit||seatAspect!==aspect){
+    releaseCockpit();cockpit=buildCockpit(heli,aspect);seatAspect=aspect;
+   }
+   // Local seat offsets are measured from the landing gear origin.
+   camera.position.set(heli?.33:-.285,heli?1.93:1.84,heli?-1.94:-.68);
+   camera.position.applyQuaternion(model.root.quaternion).add(model.root.position);
+   camera.fov=53.13;
+   camera.rotation.set(-.16+s.pitch*.52,-s.heading,s.bank,'YXZ');
+   camera.rotateY(-chase);camera.rotateX(drift);
+   cockpit.update(s,chase,drift);
   }else if(manual){
    camera.fov=44;
    camera.position.set(x+sin(s.heading)*4.55,y+.64,z-cos(s.heading)*4.55);
    camera.rotation.set(s.gunPitch,-s.heading-s.gunYaw,0,'YXZ');
   }else{
-   const a=s.heading+chase+(s.view===1?-.99:0),dist=(heli?18:15)*(s.view===2?1.7:1)*max(1,.96/aspect);
-   const level=.225+min(.135,y*.003)+drift+(s.view===2?.25:0);
+   const a=s.heading+chase+(s.view===2?-.99:0),dist=(heli?18:15)*(s.view===3?1.7:1)*max(1,.96/aspect);
+   const level=.225+min(.135,y*.003)+drift+(s.view===3?.25:0);
    camera.position.set(x-sin(a)*dist*cos(level),y+1.9+sin(level)*dist,z+cos(a)*dist*cos(level));
    camera.fov=54+clamp(s.speed/9,0,6);
    camera.lookAt(x+sin(a)*3,y+2.53,z-cos(a)*3);
@@ -165,7 +181,7 @@ export function airView(renderer,environment){
   dome.position.copy(camera.position);
   const project=(tag,u,v,t)=>{
    target.set(u,v,t).project(camera);
-   const show=target.z>-1&&target.z<1&&Math.abs(target.x)<.975&&Math.abs(target.y)<.94;
+   const show=(!pilot||target.y>-.015)&&target.z>-1&&target.z<1&&Math.abs(target.x)<.975&&Math.abs(target.y)<.94;
    tag.hidden=!show;
    if(show)tag.style.transform='translate(-50%,-50%) translate('+((target.x+1)*w*.5).toFixed(1)+'px,'+((1-target.y)*h*.5).toFixed(1)+'px)';
   };
@@ -198,6 +214,12 @@ export function airView(renderer,environment){
    f.mesh.scale.setScalar(1+3.5*f.age);f.mesh.material.opacity=1-f.age;
   }
   renderer.render(scene,camera);
+  if(pilot){
+   const wasAutoClear=renderer.autoClear;
+   renderer.autoClear=false;
+   try{renderer.clearDepth();renderer.render(cockpit.cabin,cockpit.eye);}
+   finally{renderer.autoClear=wasAutoClear;}
+  }
  }
- return {load,draw,rotate,resetLook,shot,burst,dispose:()=>release(scene)};
+ return {load,draw,rotate,resetLook,shot,burst,dispose:()=>{releaseCockpit();release(scene);}};
 }

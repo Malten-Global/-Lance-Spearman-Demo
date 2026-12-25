@@ -1,4 +1,4 @@
-import {createAviation} from './aviation.js?v=060';
+import {createAviation} from './aviation.js?v=061';
 import * as THREE from '../chapter1/three.module.js';
 import {actor} from '../chapter1/actors.js?v=058';
 import {vehicle} from '../chapter1/vehicles.js?v=058';

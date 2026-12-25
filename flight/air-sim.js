@@ -114,7 +114,11 @@ export function sortie(kind,from,to,emit=()=>{}){
  function action(key){
   if(['crash','landed','crossing'].includes(s.phase))return;
   if(key==='assist')assist();
-  if(key==='camera'){s.view=(s.view+1)%3;if(s.mode===1)s.mode=0;}
+  if(key==='camera'){
+   if(s.mode===1)s.mode=0;
+   else s.view=(s.view+1)%4;
+  }
+  if(key==='seat'){s.view=s.mode===1||s.view!==1?1:0;if(s.mode===1)s.mode=0;}
   if(!heli)return;
   if(key==='mode'){
    s.mode=(s.mode+1)%modes.length;

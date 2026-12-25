@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="../chapter1/home-tour.css?v=057">
 <link rel="stylesheet" href="../chapter1/house.css?v=058">
 <link rel="stylesheet" href="../chapter1/samson.css?v=058">
-<link rel="stylesheet" href="./air.css?v=060">
+<link rel="stylesheet" href="./air.css?v=061">
 </head>
 <body data-screen="title">
 <canvas id="view" tabindex="0" aria-label="Lance Spearman 3D Nairobi game"></canvas>
@@ -45,7 +45,7 @@
   <button id="worldQuick"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.65"><circle cx="12" cy="12" r="9.6"/><ellipse cx="12" cy="12" rx="4" ry="9.6"/><path d="M2.5 12h19M4 7h16M4 17h16"/></svg> World chase</button>
  </div>
 </section>
-<footer id="foot"><div><span class="flag"></span>Nairobi CBD</div><span id="build">Browser demo &nbsp; / &nbsp; v0.6.0</span></footer>
+<footer id="foot"><div><span class="flag"></span>Nairobi CBD</div><span id="build">Browser demo &nbsp; / &nbsp; v0.6.1</span></footer>
 <div id="hud" hidden>
  <div id="mission"><div id="chapter"></div><h2 id="mname"></h2><div id="task"></div></div>
  <button id="journey" title="Travel, home and jobs (T)"><span>Travel &amp; jobs</span> <kbd>T</kbd></button>
@@ -238,7 +238,7 @@
  <div id="airHUD" hidden>
   <div id="afStats"><div><span>Speed</span><b id="afSpeed"></b> km/h</div><div><span>Altitude</span><b id="afAlt"></b> m</div><div><span>Heading</span><b id="afCourse"></b></div></div>
   <div id="afRoute"><strong id="afRouteName"></strong><div id="afProgress"><i></i></div><small id="afLeg"></small></div>
-  <div id="afTop"><button id="afView" class="af-small">View <kbd>C</kbd></button><button id="afPause" class="af-small">Pause <kbd>P</kbd></button></div>
+  <div id="afTop"><button id="afSeat" class="af-small"><span id="afSeatLabel">Cockpit</span> <kbd>V</kbd></button><button id="afView" class="af-small">View <kbd>C</kbd></button><button id="afPause" class="af-small">Pause <kbd>P</kbd></button></div>
   <div id="afMarkers"></div><div id="afReticle" hidden></div>
   <div id="afFireInfo"><span id="afWeapon"></span><div><i></i></div></div>
   <div id="afMessage" role="status"></div>
@@ -263,5 +263,5 @@ el.hidden=false;el.innerHTML='<strong>3D view unavailable</strong><p>Use a WebGL
 }
 window.addEventListener('error',()=>{if(!document.body.dataset.ready)showFailure()});
 </script>
-<script type="module" src="./main.js?v=060" onerror="showFailure()"></script>
+<script type="module" src="./main.js?v=061" onerror="showFailure()"></script>
 </body></html>

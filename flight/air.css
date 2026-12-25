@@ -123,3 +123,28 @@ body[data-air=hangar] #view{cursor:grab}body[data-air=hangar] #view:active{curso
  #aviation #afFly{justify-content:center}
 }
 @media(max-height:610px) and (orientation:portrait){#afDetails,#afDestLabel{display:none}}
+
+/* Keep the instrument panel visible from the pilot seat. */
+body[data-clean] :is(#bar,#afStats,#afRoute,#afMessage,#afTop,#afFireInfo,#afNav,#afGuns,#afAssist,#afMarkers){display:none!important}
+body[data-pilot] #afStats,body[data-pilot] #afFireInfo{display:none}
+body[data-pilot] #afRoute{left:14px;transform:none;padding:6px 12px;width:auto;text-align:left}
+body[data-pilot] #afRoute strong{font-size:16px}
+body[data-pilot] #afProgress{display:none}
+body[data-pilot] #afLeg{font-size:12px}
+body[data-pilot] #afMessage{top:12vh;bottom:auto;font-size:15px;padding:5px 10px}
+body[data-pilot] #afTop button{min-height:36px;font-size:16px;padding:0 10px}
+@media(min-width:850px) and (pointer:fine){
+ body[data-pilot] #afNav,body[data-pilot] #afGuns{opacity:.16;transition:opacity .15s}
+ body[data-pilot] :is(#afNav,#afGuns):is(:hover,:focus-within){opacity:1}
+ body[data-pilot] #afNav button,body[data-pilot] #afGuns button{min-height:32px;min-width:35px;flex-direction:row;gap:5px;font-size:13px;padding:3px 7px}
+ body[data-pilot] #afAssist{top:13px;bottom:auto;min-height:36px;height:36px;font-size:16px}
+}
+@media(max-width:1180px){#afTop{gap:4px}#afTop button{padding:0 8px;font-size:15px;gap:5px}#afTop kbd{display:none}}
+@media(max-width:1040px){#afRoute{top:76px;left:8px;transform:none;width:auto;padding:5px 9px}#afRoute strong{font-size:15px}body[data-pilot] #afRoute{top:12px}}
+@media(max-width:850px){body[data-pilot] #afMessage{top:22%}body[data-pilot] #afRoute{display:none}}
+@media(max-width:570px){
+ #afTop{top:9px}#afTop button,body[data-pilot] #afTop button{font-size:14px;padding:0 7px}
+ #afStats{top:57px}#afRoute{top:117px}
+ body[data-pilot] #afTop{left:8px;right:auto}
+ body[data-pilot] #afMessage{top:70px;left:8px;transform:none;max-width:calc(100% - 116px)}
+}

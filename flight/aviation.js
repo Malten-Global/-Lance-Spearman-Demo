@@ -1,11 +1,11 @@
 import {courses,courseByKey} from '../chapter1/world.js?v=058';
-import {sortie,modes,clamp} from './air-sim.js';
-import {airView} from './air-view.js';
+import {sortie,modes,clamp} from './air-sim.js?v=061';
+import {airView} from './air-view.js?v=061';
 
 const $=id=>document.getElementById(id);
 const write=(id,s)=>{if($(id).textContent!==s)$(id).textContent=s;};
 const storeKey='lance-hangar-v1';
-const shortcut={KeyC:'camera',KeyG:'mode',KeyY:'target',KeyE:'assist'};
+const shortcut={KeyC:'camera',KeyV:'seat',KeyG:'mode',KeyY:'target',KeyE:'assist'};
 const held={KeyW:'gas',KeyS:'brake',KeyA:'left',KeyD:'right',ArrowLeft:'left',ArrowRight:'right',
  ArrowUp:'up',ArrowDown:'down',KeyU:'fire',Space:'fire'};
 const sorted=courses.slice().sort((a,b)=>a.label.localeCompare(b.label));
@@ -13,6 +13,7 @@ const find=name=>courses.find(c=>c.name===name);
 const num=x=>String(Math.round(x));
 export function createAviation({renderer,environment,controls,sound,game,view,travel}){
  const ui=$('aviation'),selector=$('afDest'),hangar=$('hangar'),hud=$('airHUD'),box=$('afDialog');
+ let directSeat=new URLSearchParams(location.search).get('view')==='cockpit',quiet=false;
  let requestedAircraft=new URLSearchParams(location.search).get('aircraft');
  let panel='',sort,origin,kind,previous,from,saved={},graphics,acc=0,drag=null,prevKeys=[],debrief=0;
  const keys=new Map();
@@ -34,6 +35,10 @@ export function createAviation({renderer,environment,controls,sound,game,view,tr
   sound.silence();sound.sync();
   hangar.hidden=!menu;hud.hidden=!flying;box.hidden=flying||menu;
   document.body.dataset.air=mode;
+  if(!flying){
+   quiet=false;delete document.body.dataset.pilot;delete document.body.dataset.clean;
+   write('afSeatLabel','Cockpit');
+  }
   if(flying)view.focus({preventScroll:true});
  }
  function open(){
@@ -47,6 +52,7 @@ export function createAviation({renderer,environment,controls,sound,game,view,tr
   requestedAircraft=null;
   ui.hidden=false;
   graphics=airView(renderer,environment);menu();
+  if(directSeat){directSeat=false;selector.value=origin.key;launch(false,true);}
  }
  function exit(place){
   const p=place||null;
@@ -93,13 +99,16 @@ export function createAviation({renderer,environment,controls,sound,game,view,tr
    saved.place=sort.s.place.key;saved.route=saved.place;saved.kind=kind;remember();
   }
  }
- function launch(retry=false){
+ function launch(retry=false,preview=false){
+  const inSeat=preview||retry&&sort.s.view===1;
   if(!retry){
-   from=origin;saved.route=selector.value;saved.kind=kind;remember();
+   from=origin;
+   if(!preview){saved.route=selector.value;saved.kind=kind;remember();}
   }
   const to=retry?sort.s.to:courseByKey(selector.value);
   sort=sortie(kind,from,to,event);sort.s.obstacles=graphics.load(from,kind);
-  const s=sort.s;debrief=0;
+  const s=sort.s;debrief=0;quiet=false;
+  if(inSeat)s.view=1;
   switchTo('play');$('afGuns').hidden=$('afFireInfo').hidden=!s.heli;
   write('afRouteName',s.local?from.name+'  /  Free flight':from.name+'  →  '+s.to.name);
   $('afCloud').style.opacity=0;
@@ -110,7 +119,7 @@ export function createAviation({renderer,environment,controls,sound,game,view,tr
   if(landed)origin=s.place;
   write('afHeading',isPause?'Flight paused':landed?s.place.name:'Flight interrupted');
   write('afKicker',isPause?(s.heli?'Helicopter':'Cessna 172'):landed?'Touchdown   /   '+s.place.country:'Back to the airfield');
-  write('afHint',isPause?'W / S controls speed. A / D turns. ↑ / ↓ changes altitude. E toggles assistance. Drag to look around. '+
+  write('afHint',isPause?'W / S controls speed. A / D turns. ↑ / ↓ changes altitude. E toggles assistance. V toggles the pilot seat. C cycles views. H hides or restores the controls. Drag to look around. '+
    (s.heli?'G switches between pilot assist, manual gunner view with hover hold and automatic fire. Y selects a drone. Hold U or the mouse button to fire. Allow the gun to cool.':'Hold W on the runway for automatic liftoff. Slow to 95–145 km/h to land.'):
    landed?(s.local?'Local flight complete. ':'Flight from '+s.from.name+' complete. ')+(s.heli?s.score+' of 5 drones down. ':'')+
     'Your next flight can depart from '+s.place.name+'.':s.reason);
@@ -124,6 +133,8 @@ export function createAviation({renderer,environment,controls,sound,game,view,tr
   if(panel!=='play'||debrief>0)return;
   if(k==='pause')return dialog('pause');
   if(k==='restart')return launch(true);
+  if(k==='clean'){quiet=!quiet;return;}
+  if(['seat','camera','mode'].includes(k))quiet=false;
   graphics.resetLook();sort.action(k);
  }
  const btn=(id,fn)=>$(id).onclick=fn;
@@ -132,7 +143,7 @@ export function createAviation({renderer,environment,controls,sound,game,view,tr
  btn('afFly',()=>launch());selector.onchange=highlight;
  btn('afRetry',()=>launch(true));btn('afHangar',menu);btn('afContinue',resume);
  btn('afExit',()=>exit());btn('afBack',()=>exit());
- for(const [id,op] of Object.entries({afAssist:'assist',afPause:'pause',afView:'camera',afMode:'mode',afTarget:'target'}))btn(id,()=>action(op));
+ for(const [id,op] of Object.entries({afAssist:'assist',afPause:'pause',afView:'camera',afSeat:'seat',afMode:'mode',afTarget:'target'}))btn(id,()=>action(op));
  function interact(){
   if(panel==='hangar')launch();else if(panel==='play')action('assist');else resume();
  }
@@ -151,6 +162,7 @@ export function createAviation({renderer,environment,controls,sound,game,view,tr
   else if(e.code==='Enter')interact();
   else if(panel==='hangar'&&['Digit1','Digit2'].includes(e.code))configure(e.code==='Digit1'?'plane':'heli');
   else if(panel==='play'){
+   if(e.code==='KeyH')action('clean');
    if(shortcut[e.code])action(shortcut[e.code]);
    if(e.code==='KeyR')action('restart');
    if(held[e.code])keys.set(e.code,held[e.code]);
@@ -176,7 +188,7 @@ export function createAviation({renderer,environment,controls,sound,game,view,tr
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;
   const s=sort.s;
   if(s.mode===1){s.gunYaw=clamp(s.gunYaw+dx*.0033,-1.32,1.32);s.gunPitch=clamp(s.gunPitch-dy*.0033,-1,.76);}
-  else graphics.rotate(dx,dy,panel==='hangar');
+  else graphics.rotate(dx,dy,panel==='hangar',s.view===1);
  }
  function release(e){
   if(!panel)return;
@@ -209,6 +221,12 @@ export function createAviation({renderer,environment,controls,sound,game,view,tr
    aimX:manual?turn+axis(2):0,aimY:manual?lift-axis(3):0,fire:k.has('fire')||down(5)||(manual&&down(7))};
  }
  function instruments(s){
+  const pilot=s.view===1&&s.mode!==1;
+  if(pilot!==document.body.hasAttribute('data-pilot')){
+   document.body.toggleAttribute('data-pilot',pilot);
+   write('afSeatLabel',pilot?'Outside':'Cockpit');
+  }
+  if(quiet!==document.body.hasAttribute('data-clean'))document.body.toggleAttribute('data-clean',quiet);
   write('afSpeed',num(Math.abs(s.speed)*3.6));write('afAlt',num(s.y));write('afCourse',String((Math.round(s.heading*180/Math.PI)+360)%360).padStart(3,'0')+'°');
   const inbound=s.phase==='approach',mingun=s.mode===1;
   const phase=({ready:'On the ground',depart:'Takeoff',flight:s.local?'Local flight':'Departure',crossing:'Transit',approach:'Final approach',landed:'Landed',crash:'Stopped'})[s.phase];
@@ -224,6 +242,7 @@ export function createAviation({renderer,environment,controls,sound,game,view,tr
   else if(s.heli&&s.y>3&&s.score===0)hint='U fires at the marked drone   /   G switches gunner';
   else if(s.local)hint='Free flight   /   E to return to the airfield';
   else hint=s.y<12?'Climb to 12 m to continue':num(Math.max(0,850-s.distance))+' m until transit';
+  if(pilot&&s.phase==='ready')hint='E to take off   /   H to hide controls';
   if(s.phase==='crossing')hint='';
   write('afMessage',hint);
   write('afAssist',s.auto?'E   Manual':inbound||s.local&&s.airtime>1.2?'E   Land':'E   Assist');

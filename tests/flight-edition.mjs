@@ -94,8 +94,13 @@ for(const kind of types){
   assert.ok(s.heading<0 && s.bank>0);
   f.action('camera');
   assert.equal(s.view,1);
-  f.action('camera');
-  f.action('camera');
+  for(const next of [2,3,0]){
+    f.action('camera');
+    assert.equal(s.view,next);
+  }
+  f.action('seat');
+  assert.equal(s.view,1);
+  f.action('seat');
   assert.equal(s.view,0);
   f.action('assist');
   until(f,ended,40);
@@ -198,6 +203,9 @@ assert.deepEqual(modes,['Pilot assist','Gunner view','Auto gunner']);
   assert.ok(lockedOn.hp<6);
   f.action('camera');
   assert.equal(s.mode,0);
+  assert.equal(s.view,0);
+  f.action('seat'); f.action('mode'); f.action('camera');
+  assert.equal(s.mode,0); assert.equal(s.view,1);
 }
 
 // AI gunner fires only at targets. No player trigger is held on this flight.

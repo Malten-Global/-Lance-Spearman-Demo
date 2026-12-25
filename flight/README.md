@@ -1,6 +1,8 @@
-# Lance Spearman · Flight Edition 0.6.0
+# Lance Spearman · Flight Edition 0.6.1
 
 [Open the hangar](https://malten-global.github.io/-Lance-Spearman-Demo/flight/) or start with the [Cessna 172](https://malten-global.github.io/-Lance-Spearman-Demo/flight/?aircraft=cessna) or the [helicopter](https://malten-global.github.io/-Lance-Spearman-Demo/flight/?aircraft=helicopter) selected.
+
+Go straight to free flight in the [helicopter cockpit](https://malten-global.github.io/-Lance-Spearman-Demo/flight/?aircraft=helicopter&view=cockpit) or [Cessna cockpit](https://malten-global.github.io/-Lance-Spearman-Demo/flight/?aircraft=cessna&view=cockpit). Press **V** to switch between the pilot seat and the outside camera. Press **H** to hide or restore the on-screen controls. The instruments use current flight data. The Cessna's radio frequencies and switch labels are decorative.
 
 Pick a destination and choose **Enter aircraft**. Press **E** for assisted takeoff and landing. On a local free flight, you take control after liftoff. Press **E** again to return. Longer routes skip the cruise between airfields. The hangar remembers your last landing when browser storage is available.
 
