@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#101c26">
+<title>Lance Spearman · Flight Edition — The Courier Conspiracy</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%230f1b24' d='M0 0h48v48H0z'/%3E%3Cpath fill='%23ffbd43' d='M5 38 21 9h8L17 31h23l-4 7Z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../chapter1/game.css?v=052">
+<link rel="stylesheet" href="../chapter1/travel.css?v=052">
+<link rel="stylesheet" href="../chapter1/business.css?v=052">
+<link rel="stylesheet" href="../chapter1/america.css?v=052">
+<link rel="stylesheet" href="../chapter1/world.css?v=056">
+<link rel="stylesheet" href="../chapter1/home-tour.css?v=057">
+<link rel="stylesheet" href="../chapter1/house.css?v=058">
+<link rel="stylesheet" href="../chapter1/samson.css?v=058">
+<link rel="stylesheet" href="./air.css?v=060">
+</head>
+<body data-screen="title">
+<canvas id="view" tabindex="0" aria-label="Lance Spearman 3D Nairobi game"></canvas>
+<div id="fade"></div>
+<header id="bar">
+ <div class="wordmark"><svg width="38" height="32" viewBox="0 0 46 32" fill="currentColor"><path d="M0 28 15 2h8L12 21h5l6 7zM24 2h22l-4 7H27l-2 3h12q4 0 2 4l-6 10q-1 2-5 2h-3l-5-7h9l2-3H19l-3-3z"/></svg><span>Malten Global</span></div>
+ <div id="system"><button id="help" aria-label="Controls" title="Controls (H)"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M5 9h2m2 0h2m2 0h2m2 0h2M5 12h2m2 0h2m2 0h2m2 0h2M8 15h8"/></svg><span>Controls</span></button>
+ <button id="sound" type="button" aria-label="Sound effects" aria-pressed="true" aria-keyshortcuts="M" title="Mute sound (M)">
+  <svg viewBox="0 0 24 24" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">
+   <path fill="currentColor" d="M2.5 9h4L12 4.5v15L6.5 15h-4z"/>
+   <path class="waves" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9.2 9.2 0 0 1 0 13"/>
+   <path class="muted" d="m16 9.5 5 5m0-5-5 5"/>
+   <path class="unavailable" d="M18 7v6m0 3.5v.2" stroke-width="2.5"/>
+  </svg>
+ </button>
+ <button id="full" aria-label="Fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
+ <button id="pause" aria-label="Pause" title="Pause (P)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h3v14H6zm9 0h3v14h-3z"/></svg></button></div>
+</header>
+<section id="title">
+ <div class="eyebrow"><i></i> Chapter 01 <b>/</b> Nairobi, Kenya</div>
+ <h1>Lance<br><span>Spearman</span></h1>
+ <div class="subtitle">The Courier Conspiracy</div>
+ <div class="actions"><button class="primary" id="play">Start mission</button><button id="practice" class="secondary">Practice</button></div>
+ <button id="explore"><svg viewBox="0 0 24 24" width="23" height="23" stroke="currentColor" fill="none" stroke-width="1.6"><circle cx="12" cy="12" r="9.5"/><path d="m16.5 7.5-3 6-6 3 3-6z" fill="currentColor"/></svg> Explore Kenya <span>Travel &amp; jobs</span></button>
+ <button id="airQuick"><span>✈</span> Private hangar <small>Plane &amp; helicopter</small></button>
+ <div id="specialJobs">
+  <button id="usQuick"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2 3 6v6q1 6 9 10 8-4 9-10V6Z"/><path d="m8 12 3 3 5-6"/></svg> USA jobs</button>
+  <button id="worldQuick"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.65"><circle cx="12" cy="12" r="9.6"/><ellipse cx="12" cy="12" rx="4" ry="9.6"/><path d="M2.5 12h19M4 7h16M4 17h16"/></svg> World chase</button>
+ </div>
+</section>
+<footer id="foot"><div><span class="flag"></span>Nairobi CBD</div><span id="build">Browser demo &nbsp; / &nbsp; v0.6.0</span></footer>
+<div id="hud" hidden>
+ <div id="mission"><div id="chapter"></div><h2 id="mname"></h2><div id="task"></div></div>
+ <button id="journey" title="Travel, home and jobs (T)"><span>Travel &amp; jobs</span> <kbd>T</kbd></button>
+ <button id="usePlace" hidden></button>
+ <div id="airTrack" hidden><b id="routeFrom"></b><div><i id="routeJet"><svg viewBox="0 0 32 32" width="23" height="23" fill="currentColor"><path d="M3 6h2l5 7h5L10 1h3l9 12h4q6 1 6 3t-6 3h-4L13 31h-3l5-12h-5l-5 7H3l2-10z"/></svg></i></div><b id="routeTo"></b></div>
+ <div id="chaseTrack" title="Vehicle condition during pursuit"><b id="chaseLeg"></b><div><i id="chaseBar"></i></div></div>
+ <button id="lookBack" title="Switch chase camera (C)">↶ View</button>
+ <div id="duel">
+  <div id="boutCard" hidden>
+   <div id="boutFlag"></div><h2 id="boutTitle"></h2>
+   <div id="boutInstructions"></div>
+   <div id="boutChoices"><button id="boutAction"></button><button id="boutBoard">World board</button></div>
+   <small id="boutRecord"></small>
+  </div>
+  <div id="boutCue" hidden><span id="boutSignal" role="status"></span><i id="boutClock"></i></div>
+ </div>
+ <div id="pins"></div>
+ <div id="flash"></div>
+ <aside id="stats"><div id="ammo" hidden></div><div id="healthrow"><div id="life"><span>+</span> <strong id="hp">100</strong></div><div class="healthbar"><div id="health"></div></div></div>
+ <div id="mapbox"><canvas width="300" height="300" id="map"></canvas></div></aside>
+ <section id="speed" hidden aria-label="Vehicle instruments">
+  <div id="shiftGate" role="group" aria-label="Manual gear selector" hidden>
+   <button data-gear="1" aria-label="First gear">1</button><button data-gear="3" aria-label="Third gear">3</button><button data-gear="5" aria-label="Fifth gear">5</button>
+   <button data-gear="0" aria-label="Neutral">N</button>
+   <button data-gear="2" aria-label="Second gear">2</button><button data-gear="4" aria-label="Fourth gear">4</button><button data-gear="-1" aria-label="Reverse">R</button>
+  </div>
+  <div id="dials">
+   <div id="driveLabel"></div>
+   <div class="readouts"><span id="gear"></span><strong id="kmh">0</strong><span>km/h</span></div>
+   <div class="revBar"><div id="revFill"></div></div>
+   <div class="revText"><span id="driveHint"></span><span id="rpm"></span></div>
+  </div>
+ </section>
+ <div id="notice" aria-live="polite"></div>
+ <div id="prompt"></div>
+ <div id="stick"><div id="thumb"></div></div>
+ <div class="group" id="onfoot">
+  <button id="wrestle" data-action="wrestle"><kbd>E</kbd>Wrestle</button>
+  <button id="shoot" data-action="shoot" hidden><kbd>U</kbd>Shoot</button><button id="cycle" data-action="cycle" hidden><kbd>Y</kbd>Target</button><button id="reload" data-action="reload" hidden><kbd>I</kbd>Reload</button>
+  <button data-action="punch"><kbd>J</kbd>Punch</button><button data-action="kick"><kbd>F</kbd>Kick</button>
+  <button data-hold="block"><kbd>L</kbd>Block</button><button data-action="dodge"><kbd>Q</kbd>Dodge</button>
+  <button data-action="jump"><kbd>Space</kbd>Jump</button><button data-hold="sprint"><kbd>Shift</kbd>Sprint</button>
+  <button data-action="interact"><kbd>E</kbd>Use</button><button data-action="drive" id="carKey"><kbd>V</kbd>Drive</button>
+  <button data-action="bike"><kbd>B</kbd>Bike</button>
+  <button data-action="landcruiser" id="lcKey" title="Drive Toyota Land Cruiser (G)"><kbd>G</kbd>4×4</button>
+ </div>
+ <div class="group" id="inCar" hidden>
+  <button id="driveCycle" data-action="cycle" hidden><kbd>Y</kbd>Target</button>
+  <button id="driveReload" data-action="reload" hidden><kbd>I</kbd>Reload</button>
+  <button id="driveShoot" data-action="shoot" data-hold="shoot" title="Hold to shoot while driving" hidden><kbd>U</kbd>Shoot<span id="driveRounds"></span></button>
+  <button id="shiftDown" data-action="shiftDown" hidden><kbd>Z</kbd>Shift −</button>
+  <button id="shiftUp" data-action="shiftUp" hidden><kbd>X</kbd>Shift +</button>
+  <button data-hold="gas"><kbd>W</kbd>Gas</button><button id="reverseKey" data-hold="reverse"><kbd>S</kbd>Reverse</button>
+  <button data-hold="jump"><kbd>Space</kbd>Brake</button><button data-action="drive"><kbd>V</kbd>Exit</button>
+ </div>
+</div>
+<div id="atlas" hidden>
+ <section role="dialog" aria-modal="true" aria-labelledby="atlasTitle">
+  <header><div><div id="regionLabel" class="eyebrow">NAIROBI</div><h2 id="atlasTitle">Explore Kenya</h2></div>
+    <div id="balance"></div><button aria-label="Close travel" id="atlasClose">×</button></header>
+  <nav><button id="roadsTab">Roads</button><button id="airTab">Flights</button><button id="jobsTab">Jobs</button><button id="usTab">USA jobs</button><button id="worldTab">World chase</button><button id="hangarTab">Hangar</button><button id="homeVisit">Tatu City home</button></nav>
+  <div id="pages">
+   <div id="routePage">
+    <div id="chart"><svg viewBox="0 0 360 366" id="country" aria-label="Schematic Kenya route map"></svg><span>KENYA &nbsp; / &nbsp; GAME MAP</span></div>
+    <div id="options">
+     <div class="eyebrow" id="origin"></div>
+     <div id="roadFields">
+      <label for="roadPlace">Drive to</label>
+      <select id="roadPlace"></select>
+      <div id="quickPicks"></div>
+     </div>
+     <div id="airFields" hidden>
+      <label for="carrier">Airline</label><select id="carrier"><option value="KQ">Kenya Airways · KQ</option><option value="Jambojet">Jambojet</option></select>
+      <label for="flightPlace">Fly to</label><select id="flightPlace"></select>
+     </div>
+     <div id="directions"></div>
+     <div id="driveButtons"><button id="byCar" class="primary">Gold 504<small>5-speed auto</small></button><button id="byBike" class="secondary">Motorcycle<small>6-speed auto</small></button><button id="byLandCruiser" class="secondary">Land Cruiser<small>5-speed manual</small></button></div>
+     <button class="primary" id="toGate">Go to gate</button>
+     <p id="tripNote"></p>
+     <button id="nyFlight" hidden>KQ · Nairobi ⇄ New York <b>Inspector General case →</b></button>
+    </div>
+   </div>
+   <div id="jobPage" hidden></div>
+   <div id="worldPage" hidden>
+    <div class="world-select">
+     <label for="worldRegion">Region</label><select id="worldRegion"></select>
+     <label id="worldCount" for="worldSearch">Location</label>
+     <input id="worldSearch" type="search" maxlength="60" placeholder="Find a city or country" autocomplete="off">
+     <select id="worldCity" aria-label="Chase location"></select>
+     <div id="worldPicks"></div>
+     <label for="worldRide">Lance’s vehicle</label>
+     <select id="worldRide">
+      <option value="sedan">Gold 504 · Automatic</option><option value="landcruiser">Land Cruiser · Manual</option><option value="bike">Motorcycle · Automatic</option>
+     </select>
+    </div>
+    <div class="world-brief">
+     <div id="worldPlace"></div>
+     <div class="world-line"><h3 id="worldName"></h3><b id="worldFee"></b></div>
+     <ol>
+      <li>Hold <b>W</b> to drive and <b>U</b> to fire. On touch, hold Gas and Shoot together.</li>
+      <li>Switch targets with <b>Y</b>. Press <b>I</b> to reload or let Lance reload automatically.</li>
+      <li>Destroy the helicopter, both cars and both bikes. Drive 300 m to earn your reward.</li>
+      <li>Press <b>E</b> to pull over after 300 m. If you catch fire, get out within <b>6 seconds</b> with <b>E</b> or tap <b>Get out now</b>.</li>
+     </ol>
+     <div id="worldCarNote"></div>
+     <button class="primary" id="startChase">Start chase</button>
+     <div id="rivalRow"><span id="claimNotice"></span><button id="challengeSamson">Face Samson</button></div>
+     <button id="heldContract" hidden></button>
+     <small id="worldTotals"></small>
+    </div>
+   </div>
+   <div id="usPage" hidden>
+    <div class="dispatch-map">
+     <div class="dispatch-top"><b id="usCarrier">Delta</b> <span>New York dispatch</span></div>
+     <div class="dispatch-flight">JFK <i></i>
+       <svg width="27" height="27" viewBox="0 0 32 32" fill="currentColor"><path d="M3 6h2l5 7h5L10 1h3l9 12h4q6 1 6 3t-6 3h-4L13 31h-3l5-12h-5l-5 7H3l2-10z"/></svg>
+       <i></i> <span id="usCode"></span></div>
+     <label for="usSearch" id="usCount">Find a city</label>
+     <input id="usSearch" type="search" placeholder="City, state code or airport" autocomplete="off" maxlength="50">
+     <select id="usCity" aria-label="American destination"></select>
+     <div id="usPicks"></div>
+    </div>
+    <div class="dispatch-call">
+     <div class="dispatch-line"><span id="usClient"></span><span id="usFee"></span></div>
+     <h3 id="usTitle"></h3><div id="usLocation"></div>
+     <p id="usBrief"></p>
+     <div class="dispatch-tag">✦ &nbsp; Licensed sidearm <small>U Shoot &nbsp; · &nbsp; I Reload</small></div>
+     <button class="primary" id="usAccept">Go to JFK</button>
+     <div id="usSummary"></div>
+    </div>
+   </div>
+  </div>
+ </section>
+</div>
+<div id="panel" hidden>
+ <section role="dialog" aria-modal="true" aria-labelledby="ptitle">
+  <div class="eyebrow" id="overline"></div><h2 id="ptitle"></h2><p id="desc"></p>
+  <div id="helpcontent" hidden>
+   <table><thead><tr><th>Action</th><th>Keys / Mouse</th><th>Xbox pad</th></tr></thead><tbody>
+    <tr><td>Punch</td><td>J / left click</td><td>B</td></tr><tr><td>Kick</td><td>F or K</td><td>Y</td></tr>
+    <tr><td>Block</td><td>Hold L / right click</td><td>LT</td></tr><tr><td>Dodge</td><td>Q / left Ctrl</td><td>RB</td></tr>
+    <tr><td>Move</td><td>WASD / arrows</td><td>Left stick</td></tr><tr><td>Jump / sprint</td><td>Space / hold Shift</td><td>A / LB</td></tr>
+    <tr><td>Look / centre</td><td>Drag / C</td><td>Right stick / R3</td></tr>
+    <tr><td>Interact</td><td>E</td><td>X</td></tr><tr><td>Drive / exit</td><td>V near vehicle</td><td>D-pad right</td></tr>
+    <tr><td>Motorcycle</td><td>B near bike</td><td>D-pad up</td></tr><tr><td>Toyota Land Cruiser</td><td>G near 4×4</td><td>D-pad left</td></tr>
+    <tr><td>Automatic gas / reverse</td><td>W / S</td><td>RT / LT</td></tr>
+    <tr><td>Sidearm · Shoot / Reload</td><td>U / I</td><td>RT / D-pad down</td></tr>
+    <tr><td>Chase · Pull over / camera</td><td>E / C</td><td>X / R3</td></tr>
+    <tr><td>Chase · Fire while driving</td><td>Hold U or left mouse</td><td>Hold B with RT for gas</td></tr>
+    <tr><td>Chase · Escape fire within 6 seconds</td><td>E / V</td><td>X</td></tr>
+    <tr><td>Tatu City · Walk or swim</td><td>WASD / arrows</td><td>Left stick</td></tr>
+    <tr><td>Home · Activity / wardrobe</td><td>E / C</td><td>X / R3</td></tr>
+    <tr><td>Garage · 504, bike, 4×4</td><td>V, B, G · E to drive</td><td>D-pad right, up, left · X</td></tr>
+    <tr><td>Samson · Block, then wrestle</td><td>Hold L, then tap E</td><td>Hold LT, then X</td></tr>
+    <tr><td>Home tour · Change rooms / leave</td><td>← → / E</td><td>Use screen / X</td></tr>
+    <tr><td>Chase · Switch target</td><td>Y</td><td>Y during pursuit or vehicle attack</td></tr>
+    <tr><td>Manual up / down</td><td>X / Z</td><td>RB / LB</td></tr>
+    <tr><td>Manual gas / brake</td><td>W / S</td><td>RT / LT</td></tr>
+    <tr><td>Gear / neutral / reverse</td><td>1–5 / N / 0</td><td>Use gear selector</td></tr>
+    <tr><td>Steer / brake</td><td>A, D / Space</td><td>Left stick / A</td></tr>
+    <tr><td>Pause / restart</td><td>P or Esc / R</td><td>View / Menu</td></tr>
+    <tr><td>Travel, home &amp; jobs</td><td>T</td><td>Use Travel &amp; jobs</td></tr>
+    <tr><td>Mute / unmute</td><td>M / speaker icon</td><td>—</td></tr>
+   </tbody></table>
+   <p>The 504 and bike shift automatically. The Land Cruiser starts in neutral with clutch assist. Tap a gear on the selector or shift up to first, then press Gas. Stop before choosing R and use Gas to back up. Select first again after a stop.</p>
+   <p>Touch the buttons or use the left stick and drag the scene to look around. Tap attacks separately. Get close and release block to strike. Brake before exiting.</p>
+  </div>
+  <div class="actions"><button id="resume" class="primary">Resume</button><button id="retry" class="secondary">Restart</button><button id="menu" class="secondary">Main menu</button></div>
+ </section>
+</div>
+<section id="aviation" hidden aria-label="Lance Spearman flight deck">
+ <div id="hangar">
+  <div class="af-brand"><svg width="46" height="31" viewBox="0 0 46 32" fill="currentColor"><path d="M0 28 15 2h8L12 21h5l6 7zM24 2h22l-4 7H27l-2 3h12q4 0 2 4l-6 10q-1 2-5 2H19l-3-3 4-6h5l2 2h5l2-4H20Z"/></svg>Lance Spearman</div>
+  <button id="afBack" class="af-small">Main menu</button>
+  <div class="af-config">
+   <div class="af-eyeline"><i></i> Private hangar <span>/</span> <b id="afBase"></b></div>
+   <h2 id="afName">Cessna 172</h2>
+   <div id="afDetails"></div>
+   <div id="afTypes">
+    <button id="afPlane"><svg viewBox="0 0 64 40"><path d="M6 19Q8 15 22 15L28 9H43L48 16 55 15 59 6H63L62 21 40 24 31 29H18L6 24ZM24 9H18L17 6H48V9ZM3 9H5V34H3ZM15 29H20V32H15ZM34 29H38V32H34Z"/><path d="M27 15L31 11H35V15ZM37 11H42L45 16H37Z" fill="#182832"/></svg>Plane</button>
+    <button id="afHeli"><svg viewBox="0 0 64 40"><path d="M2 23Q5 11 23 11H32L40 16 55 14 60 6H63L61 20 41 22 33 28H9Q2 28 2 23ZM4 5H48V7H4ZM24 7H27V12H24ZM11 27H14V32H11ZM29 27H32V32H29ZM6 31H38V34H6Z"/><path d="M7 21Q10 15 17 14L15 21ZM20 14H27V21H18Z" fill="#182832"/></svg>Helicopter</button>
+   </div>
+   <div id="afDestLabel"><label for="afDest">Destination</label><span id="afCount">313 locations</span></div>
+   <div class="af-select"><svg width="20" height="22" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.6"/></svg><select id="afDest"></select></div>
+   <div id="afPicks"></div>
+   <button id="afFly">Enter aircraft <kbd>Enter</kbd></button>
+  </div>
+  <div id="afOrbit"><svg viewBox="0 0 32 22" width="29" height="19" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 16C-6 12 3 4 16 4s22 8 5 12M22 11l-4 5 6 3"/></svg> Drag to rotate</div>
+ </div>
+ <div id="airHUD" hidden>
+  <div id="afStats"><div><span>Speed</span><b id="afSpeed"></b> km/h</div><div><span>Altitude</span><b id="afAlt"></b> m</div><div><span>Heading</span><b id="afCourse"></b></div></div>
+  <div id="afRoute"><strong id="afRouteName"></strong><div id="afProgress"><i></i></div><small id="afLeg"></small></div>
+  <div id="afTop"><button id="afView" class="af-small">View <kbd>C</kbd></button><button id="afPause" class="af-small">Pause <kbd>P</kbd></button></div>
+  <div id="afMarkers"></div><div id="afReticle" hidden></div>
+  <div id="afFireInfo"><span id="afWeapon"></span><div><i></i></div></div>
+  <div id="afMessage" role="status"></div>
+  <div id="afNav"><button data-hold="gas"><kbd>W</kbd>Throttle</button><button data-hold="brake"><kbd>S</kbd>Slow</button><button data-hold="left"><kbd>A</kbd>Left</button><button data-hold="right"><kbd>D</kbd>Right</button><button data-hold="up"><kbd>↑</kbd>Climb</button><button data-hold="down"><kbd>↓</kbd>Descend</button></div>
+  <button id="afAssist" class="af-small">Assist</button>
+  <div id="afGuns"><button id="afMode"><kbd>G</kbd><span>Pilot assist</span></button><button id="afTarget"><kbd>Y</kbd>Target</button><button data-hold="fire"><kbd>U</kbd>Fire MG</button></div>
+  <div id="afCloud"></div>
+ </div>
+ <div id="afDialog" hidden role="dialog" aria-modal="true" aria-labelledby="afHeading">
+  <section>
+   <div class="af-eyeline" id="afKicker"></div><h2 id="afHeading"></h2>
+   <p id="afHint"></p>
+   <div><button id="afContinue"></button><button id="afRetry">Restart flight</button><button id="afHangar">Hangar</button><button id="afExit">Main menu</button></div>
+  </section>
+ </div>
+</section>
+<div id="loading">Loading Nairobi…</div>
+<script>
+function showFailure(){
+const el=document.getElementById('loading');
+el.hidden=false;el.innerHTML='<strong>3D view unavailable</strong><p>Use a WebGL-enabled browser with hardware acceleration. Check your connection and reload.</p><button class="primary" onclick="location.reload()">Reload</button>';
+}
+window.addEventListener('error',()=>{if(!document.body.dataset.ready)showFailure()});
+</script>
+<script type="module" src="./main.js?v=060" onerror="showFailure()"></script>
+</body></html>

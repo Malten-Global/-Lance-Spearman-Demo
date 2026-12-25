@@ -1,0 +1,125 @@
+#airQuick{display:flex;align-items:center;gap:10px;background:#0e3445e8;border:1px solid #7eb0c7aa;border-radius:5px;padding:10px 18px;pointer-events:auto;font:20px Barlow;letter-spacing:.04em;color:#fcfcf6;text-transform:uppercase;width:min(342px,87vw);margin-top:9px}
+#airQuick:hover{background:#23637c}#airQuick span{color:var(--gold);line-height:1}#airQuick small{margin-left:auto;font-size:15px;color:var(--gold)}
+body[data-screen=title] #title{transform:translateY(-49%)}body[data-screen=title] h1{font-size:min(10.5vw,14vh)}
+body[data-screen=title] .subtitle{margin-bottom:3.5vh}
+#atlas #hangarTab{color:#8ee1ee}
+@media(max-width:760px){#airQuick{padding:7px 12px;font-size:17px;width:min(290px,87vw)}#airQuick small{font-size:13px}#atlas nav{flex-wrap:wrap}#atlas nav button{flex-basis:24%;height:35px}}
+@media(max-aspect-ratio:4/5){body[data-screen=title] #title{transform:none}body[data-screen=title] h1{font-size:min(18vw,10.8vh)}}
+@media(max-height:610px) and (orientation:landscape){#airQuick{padding:5px 11px;font-size:16px;margin-top:5px}body[data-screen=title] h1{font-size:12vh}body[data-screen=title] .subtitle{margin-bottom:1.8vh}}
+body[data-air] :is(#title,#foot,#hud,#fade,#panel,#bar .wordmark,#bar #help,#bar #pause){display:none!important}
+body[data-air] #bar{right:clamp(16px,3vw,48px);top:max(20px,env(safe-area-inset-top));z-index:32}
+body[data-air]:not([data-air=hangar]) #bar{right:13px;top:13px}
+body[data-air] #system button{width:40px;height:40px;padding:6px;min-width:0;border:1px solid #fffffe54;background:#0b192bd6}
+body[data-air=hangar] #view{cursor:grab}body[data-air=hangar] #view:active{cursor:grabbing}
+#aviation{position:absolute;inset:0;z-index:30;pointer-events:none;font:18px Barlow,sans-serif;--side:clamp(22px,5.2vw,104px);color:#fffbf2}
+#aviation :is(button,select){pointer-events:auto;text-transform:uppercase;font:inherit;letter-spacing:.035em}
+#aviation button:focus-visible,#aviation select:focus-visible{outline:2px solid #ffdc7e;outline-offset:3px}
+#hangar,#airHUD,#afDialog,#afCloud,#afMarkers{position:absolute;inset:0}
+#hangar{background:linear-gradient(90deg,#081a29fc,#0c2437ee 19%,#0e263ac4 30%,#0e263a12 58%,transparent 74%),linear-gradient(0deg,#0416239e,transparent 18%,transparent 80%,#081e354f)}
+.af-brand,#afOrbit,.af-small,#afNav button,#afGuns button,.af-eyeline,#afTypes,#afTypes button,#afFly,#afPicks,#afDestLabel{display:flex;align-items:center}
+.af-brand{position:absolute;top:24px;left:var(--side);gap:13px;letter-spacing:.16em;font-size:20px;text-transform:uppercase}
+.af-brand svg{color:var(--gold)}
+.af-small,#afNav button,#afGuns button,#afDialog button{background:#081d2ede;border:1px solid #f1ffff52;border-radius:5px;justify-content:center;padding:0 14px;min-height:40px;gap:10px}
+#aviation .af-small:hover,#afNav button:hover,#afGuns button:hover,#afDialog button:hover{background:#27435a}
+#aviation #afBack{position:absolute;top:max(20px,env(safe-area-inset-top));right:calc(clamp(16px,3vw,48px) + 98px);font-size:16px}
+.af-config{position:absolute;top:51%;left:var(--side);width:clamp(320px,30vw,465px);transform:translateY(-47%)}
+.af-eyeline{font-size:16px;letter-spacing:.13em;color:#ffca5c;gap:11px;text-transform:uppercase}
+.af-eyeline i{width:32px;height:3px;background:currentColor}.af-eyeline b{font-weight:400}.af-eyeline span{color:#ffffff80}
+#aviation h2{font:normal clamp(56px,5.55vw,95px)/1.1 Anton,Impact,sans-serif;text-transform:uppercase;margin:16px 0 9px;letter-spacing:-.012em;transform:skew(-5deg);white-space:nowrap}
+#afDetails{color:#f1f7fa;text-transform:uppercase;letter-spacing:.11em;font-size:clamp(14px,1.2vw,18px);white-space:pre}
+#afTypes{gap:9px;margin:clamp(15px,3.4vh,38px) 0}
+#afTypes button{flex:1;gap:8px;justify-content:center;padding:12px 6px;background:#081a29c4;border:1px solid #b2d1e260;border-radius:5px}
+#afTypes svg{width:40px;height:30px;fill:currentColor}
+#afTypes button[aria-pressed=true]{background:#ffca5621;border-color:#ffc353;color:#ffc353;box-shadow:0 0 0 1px #ffc353 inset}
+#afTypes button:hover,#afPicks button:hover{border-color:#fff}
+#afDestLabel{justify-content:space-between;margin-bottom:8px;text-transform:uppercase;letter-spacing:.075em;font-size:16px}
+#afCount{font-size:14px;color:#c0d5df}
+.af-select{position:relative}.af-select svg{position:absolute;color:var(--gold);top:50%;transform:translateY(-50%);left:15px}
+#aviation #afDest{appearance:none;display:block;width:100%;font-size:20px;background:#0c2032df;border:1px solid #a9c0d282;color:white;border-radius:4px;padding:11px 34px 11px 46px;cursor:pointer;text-transform:none}
+#afDest option{background:#0b1d2e}
+.af-select:after{content:'';position:absolute;right:18px;top:40%;width:7px;height:7px;border:solid #ffcb68;border-width:0 2px 2px 0;transform:rotate(45deg)}
+#afPicks{gap:6px;justify-content:space-between;margin:10px 0 clamp(17px,3.5vh,38px)}
+#aviation #afPicks button{border:1px solid #c6dfea4d;color:#efeff1;border-radius:4px;background:#0b2332b5;padding:6px 4px;flex:auto;white-space:nowrap;font-size:clamp(13px,1.06vw,16px)}
+#aviation #afPicks button[aria-pressed=true]{color:#ffcd6c;border-color:#ffd0769c}
+#aviation #afFly{width:100%;padding:14px 18px;font-size:22px;background:#ffc04b;color:#111f2e;justify-content:space-between;border-radius:4px;box-shadow:0 6px 24px #05172840}
+#aviation #afFly:hover{background:#ffd482}#afFly kbd{color:#111f2e;border:1px solid #402b0b7d;border-radius:3px;padding:2px 6px}
+#afOrbit{position:absolute;bottom:max(4vh,18px);right:3vw;gap:8px;font-size:15px;letter-spacing:.09em;text-transform:uppercase;text-shadow:0 2px 4px #001}
+#afStats,#afRoute,#afFireInfo,#afMessage{position:absolute;background:#091c2ce6;border-radius:4px;padding:10px 16px;font-variant-numeric:tabular-nums}
+#afStats{top:13px;left:13px;display:flex;gap:22px;font-size:14px;border-left:3px solid #ffc44a}
+#afStats b{font:24px Anton;letter-spacing:.04em}
+#afStats span,#afLeg{display:block;font-size:14px;text-transform:uppercase;letter-spacing:.08em;color:#ffcf6d}
+#afRoute{top:13px;left:50%;transform:translateX(-50%);text-align:center;width:clamp(224px,27vw,420px)}
+#afRoute strong{font-size:19px;font-weight:400}#afProgress,#afFireInfo div{height:3px;background:#bfd8e53d;margin:6px 0}
+#afProgress i,#afFireInfo i{display:block;height:100%;background:#ffc752}
+#afTop{position:absolute;top:13px;right:111px;display:flex;gap:6px}
+#afFireInfo{right:14px;bottom:85px;text-transform:uppercase;font-size:16px;color:#fff5e4}
+#afNav,#afGuns{display:flex;position:absolute;gap:5px;bottom:max(16px,env(safe-area-inset-bottom))}
+#afNav{left:15px}#afGuns{right:15px}
+#afNav button,#afGuns button{min-width:51px;padding:6px 10px;flex-direction:column;gap:1px}
+#aviation button.held,#aviation #afContinue,#aviation #afAssist{color:#0c2033;background:var(--gold)}
+#aviation button.held kbd{color:inherit}#aviation #afAssist{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);min-height:53px;min-width:118px}
+#afMessage{left:50%;transform:translateX(-50%);bottom:91px;text-align:center;max-width:60%;width:max-content;background:#071522ca}
+#afMessage:empty{display:none}
+#afReticle{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:50px;height:50px;border-radius:50%;border:2px solid #c5ff98;box-shadow:0 0 4px #0118}
+#afReticle:before,#afReticle:after{content:'';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:70px;height:2px;background:#c5ff98}
+#afReticle:after{transform:translate(-50%,-50%) rotate(90deg)}
+#afMarkers{overflow:hidden}.af-pad,.af-mark{position:absolute;left:0;top:0;width:28px;height:28px;border:1.5px solid #ff6845;box-shadow:0 0 3px #112b3b}
+.af-mark.lock{border:2px solid #ffba45;width:38px;height:38px}.af-mark.impact{background:#fa933a66}
+.af-mark b,.af-pad b{position:absolute;top:100%;left:50%;transform:translateX(-50%);background:#101d29dd;border-radius:2px;font:14px Barlow;white-space:nowrap;padding:1px 4px}
+.af-pad{border:2px solid #6ffff1;border-radius:50%;width:42px;height:42px}
+#afCloud{background:#e8f5f8;opacity:0}
+#afDialog{display:grid;place-items:center;background:#09183099;pointer-events:auto;backdrop-filter:blur(5px)}
+#afDialog section{width:min(92%,530px);background:#0e2132;border-top:4px solid var(--gold);padding:26px;max-height:94dvh;overflow:auto;touch-action:pan-y}
+#aviation #afDialog h2{font-size:clamp(32px,4vw,48px);white-space:normal}
+#afDialog p{font:16px/1.45 Arial;color:#d6e5ed}
+#afDialog section>div:last-child{display:flex;gap:8px;flex-wrap:wrap}
+#aviation #afDialog button{font-size:16px}
+@media(max-width:1040px),(pointer:coarse){
+ #afNav{display:grid;grid-template-columns:repeat(3,auto);left:10px}
+ #afGuns{display:grid;grid-template-columns:auto auto;right:10px}
+ #afGuns #afMode{grid-column:1/3}
+ #afFireInfo{bottom:135px;font-size:14px;padding:5px 8px}
+ #afNav button,#afGuns button{padding:5px;font-size:16px;min-height:42px}
+ #afMessage{bottom:138px;font-size:16px;padding:5px 7px;max-width:54%}
+ #afStats{gap:10px;padding:6px 8px}#afStats b{font-size:19px}
+ #afTop{right:108px}#afTop button{padding:0 8px;font-size:15px}#afTop kbd{display:none}
+}
+@media(max-aspect-ratio:93/100){
+ #hangar{background:linear-gradient(0deg,#081928 0%,#0d2537fc 38%,#0a1c2ad1 51%,transparent 65%,transparent 87%,#0c253b91)}
+ .af-config{transform:none;top:auto;bottom:max(3vh,env(safe-area-inset-bottom));width:min(90vw,500px);left:50%;transform:translateX(-50%)}
+ #aviation h2{font-size:min(6.8vh,12vw);margin:1vh 0 .5vh}
+ #afTypes{margin:1.6vh 0}#afTypes button{padding:5px 3px}#afPicks{margin:1vh 0 1.6vh}
+ #afDestLabel{margin-bottom:4px}#aviation #afFly,#aviation #afDest{padding-top:8px;padding-bottom:8px}
+ #afOrbit{display:none}.af-brand{left:4vw;font-size:15px;gap:7px;letter-spacing:.05em;top:23px}.af-brand svg{width:29px}
+ #aviation #afBack{padding:0 8px;right:calc(clamp(16px,3vw,48px) + 53px)}
+ body[data-air=hangar] #full{display:none}
+}
+@media(max-width:760px),(max-height:535px){
+ .af-config{font-size:16px}.af-eyeline{font-size:14px}
+ #afStats{top:9px;left:8px;gap:10px;font-size:12px}#afStats b{font-size:17px}#afStats span{font-size:12px}
+ #afRoute{top:70px;left:8px;transform:none;width:auto;padding:6px 9px}#afRoute strong{font-size:16px}#afLeg{font-size:12px}
+ #afNav button,#afGuns button{min-width:44px;font-size:15px}#afNav,#afGuns{bottom:10px}
+ #afNav kbd,#afGuns kbd,#afFly kbd{display:none}
+ #afFireInfo{right:10px;bottom:110px}
+ #afMessage{font-size:14px;bottom:111px;max-width:55%}
+ #aviation #afAssist{min-height:42px;bottom:10px;min-width:85px;padding:0 6px;font-size:16px}
+ #afTop button{font-size:14px;min-height:35px}
+}
+@media(max-height:620px) and (min-aspect-ratio:93/100){
+ .af-brand{top:13px;font-size:16px}#aviation #afBack,body[data-air=hangar] #bar{top:10px}
+ .af-config{width:min(43vw,338px);top:55%}
+ #aviation h2{font-size:9vh;margin:1vh 0}#afDetails{font-size:12px}
+ #afTypes{margin:2vh 0}#afTypes button{padding:3px}#afPicks{margin:1vh 0 2.5vh}
+ #aviation #afDest,#aviation #afFly{padding-top:5px;padding-bottom:5px;font-size:18px}
+ #afDestLabel{font-size:14px;margin-bottom:3px}.af-eyeline{font-size:13px}
+ #aviation #afPicks button{font-size:12px;padding:4px}
+}
+@media(max-width:570px){
+ body[data-air=play] #full{display:none}#afTop{right:63px}
+ #afMessage{bottom:160px;max-width:90%}#afFireInfo{bottom:110px}
+ #aviation #afAssist{left:auto;transform:none;right:10px;top:68px;bottom:auto;height:42px}
+ #afRoute{max-width:62vw}#afNav{gap:3px}#afNav button{min-width:38px}
+ #afGuns button{font-size:14px;min-width:39px}
+ #aviation #afFly{justify-content:center}
+}
+@media(max-height:610px) and (orientation:portrait){#afDetails,#afDestLabel{display:none}}
